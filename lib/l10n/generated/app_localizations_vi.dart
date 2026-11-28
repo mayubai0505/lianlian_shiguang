@@ -3478,7 +3478,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get shop_unknown_item => 'Mục không xác định';
 
   @override
-  String get shop_first_purchase_bonus => 'Thưởng 20% cho lần mua đầu!';
+  String get shop_first_purchase_bonus => 'Mua đầu +100%';
 
   @override
   String get story_summary_title => 'Câu chuyện của chúng ta';
@@ -3557,7 +3557,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String shop_log_top_up_double(int points) {
-    return 'Nạp điểm: $points điểm (bao gồm thưởng thêm 20% cho lần mua đầu tiên)';
+    return 'Nạp điểm: $points điểm (bao gồm thưởng thêm 100% cho lần mua đầu tiên)';
   }
 
   @override
@@ -3575,7 +3575,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get shop_purchase_success_double_bonus =>
-      'Chúc mừng! Bạn đã nhận được ưu đãi thưởng thêm 20% cho lần mua đầu tiên!';
+      'Chúc mừng! Bạn đã nhận được ưu đãi thưởng thêm 100% cho lần mua đầu tiên!';
 
   @override
   String get shop_purchase_awesome => 'Tuyệt quá';
@@ -3831,7 +3831,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get passGuideTitle => 'Cẩm nang độc quyền Thẻ Tháng Luyến Luyến';
+  String get passGuideTitle => 'Tại sao bạn cần có Thẻ Tháng?';
 
   @override
   String get passGuideRegenerateTitle =>
@@ -3850,7 +3850,7 @@ class AppLocalizationsVi extends AppLocalizations {
       'Trong game, độ hảo cảm là chiếc chìa khóa duy nhất để mở khóa \"bí mật sâu kín\" và \"ảnh riêng tư thân mật\" của nhân vật. Việc được cộng thêm 20% sẽ giúp bạn bước vào sâu trong tim anh ấy nhanh hơn những người khác.';
 
   @override
-  String get passGuideUnlockButton => 'Mình đã hiểu, mở khóa ngay!';
+  String get passGuideUnlockButton => 'Đóng';
 
   @override
   String get pleaseWait => 'Vui lòng chờ';
@@ -8676,17 +8676,17 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String character_edit_message_character_settings(Object value1) {
-    return '【角色性格與設定】\n$value1';
+    return '[Tính cách và thiết lập nhân vật]\n$value1';
   }
 
   @override
   String character_edit_message(Object value1) {
-    return '【說話語氣與風格】\n$value1';
+    return '[Giọng điệu và phong cách nói]\n$value1';
   }
 
   @override
   String character_edit_message_variant_b(Object value1) {
-    return '【社交與環境互動】\n$value1';
+    return '[Tương tác xã hội và môi trường]\n$value1';
   }
 
   @override
@@ -8696,92 +8696,95 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String character_edit_message_back(Object result) {
-    return '🚪 返回原本的 ProfilePage：$result';
+    return '🚪 Quay lại ProfilePage ban đầu: $result';
   }
 
   @override
   String character_edit_save_character_message(Object value1) {
-    return '📦 準備搬移 $value1 則記憶碎片：';
+    return '📦 Chuẩn bị chuyển $value1 mảnh ký ức:';
   }
 
   @override
   String character_edit_message_complete(Object value1) {
-    return '✅ 已完成搬移 $value1 則記憶碎片';
+    return '✅ Đã chuyển xong $value1 mảnh ký ức';
   }
 
   @override
   String character_edit_preload_first_voice_sample_message_background_start(
       Object voiceId) {
-    return '⏳ 開始背景預載第一個 Voice：$voiceId';
+    return '⏳ Bắt đầu tải trước Voice đầu tiên trong nền: $voiceId';
   }
 
   @override
   String get character_edit_preload_first_voice_sample_message_update =>
-      '⚠️ Voice 清單已更新，略過舊的預載結果';
+      '⚠️ Danh sách Voice đã cập nhật; bỏ qua kết quả tải trước cũ';
 
   @override
   String
       get character_edit_preload_first_voice_sample_message_background_complete =>
-          '✅ 第一個 Voice 已背景預載完成';
+          '✅ Đã tải trước Voice đầu tiên trong nền';
 
   @override
   String get character_edit_preload_first_voice_sample_message_failed =>
-      '⚠️ 第一個 Voice 預載失敗：';
+      '⚠️ Không thể tải trước Voice đầu tiên:';
 
   @override
   String character_edit_preload_first_voice_sample_message(Object value1) {
-    return '✅ matchVoiceFromBank 回傳：$value1';
+    return '✅ matchVoiceFromBank trả về: $value1';
   }
 
   @override
-  String get character_edit_error_voice => '語音服務回傳格式錯誤';
+  String get character_edit_error_voice =>
+      'Định dạng phản hồi của dịch vụ giọng nói không hợp lệ';
 
   @override
-  String get character_edit_error_voice_variant_b => '語音服務沒有回傳 previews';
+  String get character_edit_error_voice_variant_b =>
+      'Dịch vụ giọng nói không trả về previews';
 
   @override
   String character_edit_message_success_voice_match(Object value1) {
-    return '✅ 成功配對 $value1 個 Voice Bank 聲音';
+    return '✅ Đã khớp thành công $value1 giọng nói Voice Bank';
   }
 
   @override
   String get character_edit_message_failed_match =>
-      '========== Voice Bank 配對失敗 ==========';
+      '========== Ghép giọng Voice Bank thất bại ==========';
 
   @override
   String get character_edit_message_error_match =>
-      '========== Voice Bank 配對未知錯誤 ==========';
+      '========== Lỗi ghép giọng Voice Bank không xác định ==========';
 
   @override
-  String get character_edit_preview_voice_sample_error_preview => '試聽服務回傳格式錯誤';
+  String get character_edit_preview_voice_sample_error_preview =>
+      'Định dạng phản hồi của dịch vụ nghe thử không hợp lệ';
 
   @override
   String get character_edit_preview_voice_sample_error_preview_variant_b =>
-      '試聽音訊資料為空';
+      'Dữ liệu âm thanh nghe thử trống';
 
   @override
   String get character_edit_preview_voice_sample_error_failed_preview =>
-      '試聽音訊解析失敗';
+      'Không thể phân tích âm thanh nghe thử';
 
   @override
   String get character_edit_test_voice_settings_message_failed =>
-      '========== testVoiceSettings 失敗 ==========';
+      '========== testVoiceSettings thất bại ==========';
 
   @override
   String character_edit_confirm_voice_selection_message_selected(
       Object realVoiceId) {
-    return '✅ Voice選定正式 Voice ID：$realVoiceId';
+    return '✅ Đã chọn Voice ID thực: $realVoiceId';
   }
 
   @override
   String
       get character_edit_confirm_voice_selection_message_save_failed_select =>
-          '========== 儲存 Voice Bank 選擇失敗 ==========';
+          '========== Không thể lưu lựa chọn Voice Bank ==========';
 
   @override
   String
       get character_edit_confirm_voice_selection_message_failed_voice_selected =>
-          '========== 選定 Voice Bank 聲音失敗 ==========';
+          '========== Không thể chọn giọng nói Voice Bank ==========';
 
   @override
   String get character_to_map_message_creator => 'Nhà sáng tạo bí ẩn';
@@ -13664,4 +13667,906 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get characterEditWorldLoreHint =>
       'Ví dụ: bối cảnh thế giới, phe phái và tổ chức, quy tắc đặc biệt, sự kiện quan trọng…';
+
+  @override
+  String get shop_monthly_v2_name => 'Khế Ước Ánh Trăng';
+
+  @override
+  String get shop_monthly_v2_renewal =>
+      'Hiệu lực 30 ngày. Gia hạn thủ công, không tự động trừ tiền.';
+
+  @override
+  String get monthly_v2_daily_title => 'Quà tặng hằng ngày';
+
+  @override
+  String get monthly_v2_daily_desc =>
+      'Nhận 30 Hoa mỗi ngày trong Nhật ký rung động suốt 30 ngày thẻ có hiệu lực.';
+
+  @override
+  String get monthly_v2_topup_title => 'Ưu đãi nạp của thành viên';
+
+  @override
+  String get monthly_v2_topup_desc =>
+      'Nhận thêm 5% cho mỗi gói Hoa trong thời gian hiệu lực, không giới hạn số lần mua. Có thể cộng dồn với ưu đãi mua lần đầu của từng gói.';
+
+  @override
+  String get monthly_v2_collection_title => 'Bộ sưu tập độc quyền';
+
+  @override
+  String get monthly_v2_collection_desc =>
+      'Khung ảnh đại diện, 8 nhãn dán và nền trò chuyện. Nhận từ hộp thư để sở hữu vĩnh viễn. Mỗi bộ chỉ nhận được một lần.';
+
+  @override
+  String get monthly_v2_badge_title => 'Huy hiệu Khế Ước Ánh Trăng';
+
+  @override
+  String get monthly_v2_badge_desc =>
+      'Hiển thị khi thẻ còn hiệu lực và tự ẩn khi hết hạn.';
+
+  @override
+  String get monthly_v2_max_total => 'Tối đa 1.150 Hoa nếu nhận đủ mỗi ngày';
+
+  @override
+  String get shop_v2_preview =>
+      'Bản thử nghiệm ngày 1/12 · Vui lòng dùng thanh toán thử nghiệm của nền tảng';
+
+  @override
+  String shop_first_bonus_percent(int percent) {
+    return 'Mua đầu +$percent%';
+  }
+
+  @override
+  String shop_member_bonus_percent(int percent) {
+    return 'Hội viên +$percent%';
+  }
+
+  @override
+  String get monthly_v2_task_locked =>
+      'Kích hoạt Khế Ước Ánh Trăng để mở nhiệm vụ này.';
+
+  @override
+  String get heartbeat_tasks_load_failed =>
+      'Không tải được nhiệm vụ. Hãy quay lại và thử lại.';
+
+  @override
+  String get passGuideV2Title => 'Thẻ phù hợp với ai?';
+
+  @override
+  String get passGuideV2Content =>
+      'Nếu bạn trò chuyện mỗi ngày, thường xuyên nạp hoặc thích sưu tập, thẻ giúp bạn lên kế hoạch chi tiêu cho trò chuyện. Nếu quà miễn phí đã đủ, bạn không cần vội mua.';
+
+  @override
+  String get monthly_v2_collection_claim =>
+      'Nhận bộ sưu tập độc quyền trong hộp thư.';
+
+  @override
+  String reward_claim_named(String name) {
+    return 'Đã nhận: $name';
+  }
+
+  @override
+  String get comment_photo_reload => 'Tải lại';
+
+  @override
+  String get limited_memory_permission =>
+      'Hiện chưa thể tạo kỷ niệm này. Hãy kiểm tra điều kiện sự kiện và nhân vật.';
+
+  @override
+  String get limited_memory_conditions =>
+      'Sự kiện, chi phí hoặc số hoa có thể đã thay đổi. Hãy kiểm tra rồi thử lại.';
+
+  @override
+  String get limited_memory_data_changed =>
+      'Dữ liệu đã thay đổi. Hãy kiểm tra lại ảnh nhân vật và cài đặt sự kiện.';
+
+  @override
+  String get limited_memory_status_unknown =>
+      'Chưa thể xác nhận kết quả. Hãy kiểm tra lại trạng thái.';
+
+  @override
+  String get limited_memory_refunded =>
+      'Lần tạo trước thất bại. Đã hoàn tất hoàn hoa.';
+
+  @override
+  String get limited_memory_generate_again => 'Tạo thêm kỷ niệm độc quyền';
+
+  @override
+  String get limited_memory_generate => 'Tạo kỷ niệm độc quyền';
+
+  @override
+  String limited_memory_confirm_cost(int cost) {
+    return 'Tốn $cost hoa. Mỗi thẻ có thể khác nhau, thẻ đã lưu không bị ghi đè; lỗi sẽ tự động hoàn hoa. Tạo ngay?';
+  }
+
+  @override
+  String get limited_memory_confirm_generate => 'Xác nhận tạo';
+
+  @override
+  String get limited_memory_pending_short =>
+      'Một kỷ niệm đang được xử lý. Hãy kiểm tra sau.';
+
+  @override
+  String get limited_memory_weaving => 'Đang dệt nên kỷ niệm riêng của bạn…';
+
+  @override
+  String limited_memory_count(int count) {
+    return 'Đã lưu $count kỷ niệm độc quyền';
+  }
+
+  @override
+  String get limited_memory_latest => 'Xem kỷ niệm mới nhất';
+
+  @override
+  String get limited_memory_all_collection => 'Xem toàn bộ bộ sưu tập';
+
+  @override
+  String get limited_memory_pending =>
+      'Tài khoản đang xử lý một kỷ niệm. Hãy kiểm tra lại sau. Không thanh toán hai lần.';
+
+  @override
+  String get limited_memory_refresh => 'Kiểm tra lại trạng thái';
+
+  @override
+  String get limited_memory_reference => 'Chọn ảnh tham chiếu nhân vật';
+
+  @override
+  String get limited_memory_no_image =>
+      'Nhân vật này hiện không có ảnh khả dụng.';
+
+  @override
+  String limited_memory_cost(int cost) {
+    return 'Mỗi lần tạo: $cost hoa';
+  }
+
+  @override
+  String limited_memory_generate_again_cost(int cost) {
+    return 'Tạo lại · $cost hoa';
+  }
+
+  @override
+  String limited_memory_generate_cost(int cost) {
+    return 'Tạo kỷ niệm độc quyền · $cost hoa';
+  }
+
+  @override
+  String get limited_memory_regenerate_note =>
+      'Có thể tạo lại trong sự kiện hoặc xóa thẻ không muốn giữ trong bộ sưu tập.';
+
+  @override
+  String get limited_memory_unavailable =>
+      'Sự kiện hoặc chương chưa mở tính năng tạo. Vẫn có thể xem bộ sưu tập hiện có.';
+
+  @override
+  String get limited_memory_image_retry =>
+      'Chưa tải được ảnh. Hãy thử lại từ bộ sưu tập.';
+
+  @override
+  String get limited_memory_saved => 'Đã lưu vĩnh viễn vào hồ sơ Shiguang';
+
+  @override
+  String get limited_memory_view_collection => 'Xem bộ sưu tập';
+
+  @override
+  String get limited_memory_delete_title => 'Xóa kỷ niệm độc quyền?';
+
+  @override
+  String get limited_memory_delete_notice =>
+      'Không thể khôi phục sau khi xóa, hoa đã dùng không được hoàn. Có thể trả phí tạo lại trong sự kiện. Các bộ sưu tập khác không bị ảnh hưởng.';
+
+  @override
+  String get limited_memory_delete => 'Xóa kỷ niệm độc quyền';
+
+  @override
+  String get role_agreement_call_loading => 'Cuộc gọi nhân vật · Đang tải…';
+
+  @override
+  String get role_agreement_call_decline => 'Từ chối';
+
+  @override
+  String get role_agreement_call_answer => 'Nghe máy';
+
+  @override
+  String get role_agreement_call_connecting => 'Đang kết nối…';
+
+  @override
+  String get role_agreement_call_title => 'Hẹn Shiguang · Cuộc gọi nhân vật';
+
+  @override
+  String get role_agreement_call_ringing => 'Đang gọi cho bạn…';
+
+  @override
+  String get role_agreement_call_cost => 'Trừ 20 hoa khi kết nối';
+
+  @override
+  String role_agreement_call_decline_error(String error) {
+    return 'Không thể từ chối: $error';
+  }
+
+  @override
+  String role_agreement_call_answer_error(String error) {
+    return 'Không thể nghe máy: $error';
+  }
+
+  @override
+  String role_agreement_call_open_error(String error) {
+    return 'Không thể mở cuộc gọi đã hẹn: $error';
+  }
+
+  @override
+  String get role_agreement_call_missing =>
+      'Không tìm thấy cuộc gọi đã hẹn. Hãy tạo lại lịch hẹn.';
+
+  @override
+  String get role_agreement_call_unavailable =>
+      'Hiện không thể nghe máy. Hãy thử lại sau.';
+
+  @override
+  String get role_agreement_call_already_answered =>
+      'Cuộc gọi này đã được trả lời.';
+
+  @override
+  String get role_agreement_call_closed => 'Màn hình cuộc gọi đã đóng';
+
+  @override
+  String get role_agreement_missing => 'Không tìm thấy lịch hẹn nhân vật';
+
+  @override
+  String get role_agreement_call_ended_or_early =>
+      'Cuộc gọi đã hẹn đã kết thúc hoặc chưa đến giờ';
+
+  @override
+  String get role_agreement_call_character_missing =>
+      'Không tìm thấy nhân vật gọi đến';
+
+  @override
+  String get role_agreement_modify_confirm => 'Đổi lịch hẹn Shiguang?';
+
+  @override
+  String role_agreement_original_time(String time) {
+    return 'Ban đầu: $time';
+  }
+
+  @override
+  String role_agreement_new_time(String time) {
+    return 'Đổi thành: $time';
+  }
+
+  @override
+  String get role_agreement_keep_call => 'Giữ phương thức gọi ban đầu';
+
+  @override
+  String get role_agreement_keep_notification =>
+      'Giữ nhắc nhở tin nhắn miễn phí ban đầu';
+
+  @override
+  String get role_agreement_modify_note =>
+      'Trước khi xác nhận, lịch hẹn cũ không đổi và không tạo cuộc gọi thứ hai.';
+
+  @override
+  String get role_agreement_keep_original => 'Giữ lịch hẹn cũ';
+
+  @override
+  String get role_agreement_future_time => 'Chọn thời gian hẹn trong tương lai';
+
+  @override
+  String role_agreement_modify_error(String error) {
+    return 'Đổi thất bại. Lịch hẹn cũ giữ nguyên: $error';
+  }
+
+  @override
+  String get role_agreement_updating => 'Đang cập nhật…';
+
+  @override
+  String get role_agreement_create => 'Tạo lịch hẹn Shiguang?';
+
+  @override
+  String get role_agreement_confirm_datetime => 'Xác nhận ngày và giờ';
+
+  @override
+  String get role_agreement_free_notification =>
+      'Nhắc nhở tin nhắn nhân vật (miễn phí)';
+
+  @override
+  String get role_agreement_paid_call =>
+      'Cuộc gọi nhân vật (20 hoa khi nghe máy)';
+
+  @override
+  String get role_agreement_schedule_note =>
+      'Thông báo sẽ được lên lịch sau khi xác nhận. Chỉ trừ 20 hoa khi bạn xác nhận nghe máy.';
+
+  @override
+  String role_agreement_save_error(String error) {
+    return 'Không thể lưu lịch hẹn: $error';
+  }
+
+  @override
+  String get role_agreement_confirm => 'Xác nhận lịch hẹn';
+
+  @override
+  String get role_agreement_modified =>
+      'Đã đổi lịch hẹn. Không nhắc vào giờ cũ nữa.';
+
+  @override
+  String get role_agreement_created =>
+      'Đã tạo lịch hẹn! Xem Lịch hẹn nhân vật trong ghi chú nhân vật.';
+
+  @override
+  String get role_agreement_dnd_on => 'Đã bật không làm phiền (23:00–08:00)';
+
+  @override
+  String get role_agreement_dnd_settings => 'Cài đặt không làm phiền';
+
+  @override
+  String get role_agreement_dnd_title => 'Không làm phiền lịch hẹn';
+
+  @override
+  String get role_agreement_dnd_disable_note =>
+      'Đã bật không làm phiền 23:00–08:00. Lịch hẹn trong giờ này không gửi nhắc nhở hay gọi lại sau. Tắt không?';
+
+  @override
+  String get role_agreement_dnd_enable_note =>
+      'Bật không làm phiền 23:00–08:00? Lịch hẹn sẽ được đánh dấu chưa gửi trong giờ không làm phiền và không gọi bù.';
+
+  @override
+  String get role_agreement_dnd_disable => 'Tắt không làm phiền';
+
+  @override
+  String get role_agreement_dnd_enable => 'Bật không làm phiền';
+
+  @override
+  String role_agreement_dnd_error(String error) {
+    return 'Không thể cài đặt không làm phiền: $error';
+  }
+
+  @override
+  String get role_agreement_cancel_title => 'Hủy lịch hẹn nhân vật?';
+
+  @override
+  String get role_agreement_cancel_note =>
+      'Sau khi hủy, lịch hẹn sẽ không được thực hiện.';
+
+  @override
+  String get role_agreement_confirm_cancel => 'Xác nhận hủy';
+
+  @override
+  String get role_agreement_cancelled => 'Đã hủy lịch hẹn nhân vật';
+
+  @override
+  String get role_agreement_cannot_edit =>
+      'Lịch hẹn đã bắt đầu hoặc không thể chỉnh sửa';
+
+  @override
+  String get role_agreement_chat_missing =>
+      'Không tìm thấy thông tin phòng chat của lịch hẹn';
+
+  @override
+  String get role_agreement_edit => 'Chỉnh sửa lịch hẹn nhân vật';
+
+  @override
+  String get role_agreement_edit_datetime => 'Chạm để đổi ngày và giờ';
+
+  @override
+  String get role_agreement_keep_time => 'Giữ giờ cũ';
+
+  @override
+  String get role_agreement_time_updated => 'Đã cập nhật giờ hẹn';
+
+  @override
+  String get role_agreement_delete_title => 'Xóa lịch hẹn nhân vật?';
+
+  @override
+  String get role_agreement_delete_note =>
+      'Nhắc nhở chưa gửi cũng bị hủy. Không thể hoàn tác sau khi xóa.';
+
+  @override
+  String get role_agreement_deleted => 'Đã xóa lịch hẹn nhân vật';
+
+  @override
+  String get role_agreement_sign_in => 'Đăng nhập để xem lịch hẹn nhân vật';
+
+  @override
+  String role_agreement_load_error(String error) {
+    return 'Không thể tải lịch hẹn: $error';
+  }
+
+  @override
+  String get role_agreement_empty => 'Chưa có lịch hẹn nhân vật';
+
+  @override
+  String get role_agreement_empty_note =>
+      'Hẹn giờ nhắc nhở trong chế độ trò chuyện thường và xác nhận. Lịch hẹn sẽ hiện ở đây.';
+
+  @override
+  String get role_agreement_incoming => 'Cuộc gọi nhân vật';
+
+  @override
+  String get role_agreement_reminder => 'Nhắc nhở tin nhắn';
+
+  @override
+  String get role_agreement_no_content => 'Chưa có nội dung lịch hẹn';
+
+  @override
+  String get role_agreement_charge_note =>
+      'Xác nhận trừ 20 hoa trước khi nghe; không nghe thì không mất hoa.';
+
+  @override
+  String get role_agreement_time_pending => 'Giờ chờ xác nhận';
+
+  @override
+  String get role_agreement_status_scheduled => 'Đã hẹn';
+
+  @override
+  String get role_agreement_status_pending => 'Nhắc nhở chờ kích hoạt';
+
+  @override
+  String get role_agreement_status_missed => 'Không nghe máy';
+
+  @override
+  String get role_agreement_status_ringing => 'Chờ nghe máy';
+
+  @override
+  String get role_agreement_status_accepted => 'Đang gọi';
+
+  @override
+  String get role_agreement_status_refunded => 'Kết nối thất bại (đã hoàn hoa)';
+
+  @override
+  String get role_agreement_status_delivery_failed => 'Gửi thông báo thất bại';
+
+  @override
+  String get role_agreement_status_dnd => 'Không gửi trong giờ không làm phiền';
+
+  @override
+  String role_agreement_status_unknown(String status) {
+    return 'Trạng thái: $status';
+  }
+
+  @override
+  String get role_agreement_status_completed => 'Đã hoàn thành';
+
+  @override
+  String get role_agreement_status_cancelled => 'Đã hủy';
+
+  @override
+  String get ui_sign_in_again => 'Đăng nhập lại rồi thử lại.';
+
+  @override
+  String world_regenerate_insufficient(int price) {
+    return 'Không đủ hoa. Tạo lại cần $price hoa.';
+  }
+
+  @override
+  String world_regenerate_paid_confirm(int price) {
+    return 'Đã hết 3 lượt tạo lại miễn phí hôm nay. Chế độ trả lời ban đầu tốn $price hoa. Tiếp tục?';
+  }
+
+  @override
+  String world_mode_cost_success(int price) {
+    return '$price hoa mỗi phản hồi thành công';
+  }
+
+  @override
+  String get world_photo_unavailable =>
+      'AI thế giới chưa hỗ trợ tải lên và nhận diện ảnh. Ảnh không được gửi và không trừ hoa cho đến khi API media sẵn sàng.';
+
+  @override
+  String world_character_state(String name) {
+    return '$name · Trạng thái nhân vật';
+  }
+
+  @override
+  String world_delete_segment_confirm(String speaker) {
+    return 'Chỉ xóa đoạn này của “$speaker”? Nhân vật khác và lời dẫn vẫn giữ nguyên. Không thể hoàn tác.';
+  }
+
+  @override
+  String world_delete_selected_confirm(int count) {
+    return 'Xóa $count đoạn hội thoại đã chọn? Nhân vật và lời dẫn chưa chọn vẫn giữ nguyên. Không thể hoàn tác.';
+  }
+
+  @override
+  String world_screenshot_title(String name) {
+    return 'Khoảnh khắc riêng cùng $name';
+  }
+
+  @override
+  String world_selected_count(int count) {
+    return 'Đã chọn $count đoạn (chạm để chọn thêm)';
+  }
+
+  @override
+  String get world_regenerate_tooltip =>
+      'Tạo lại (3 lần miễn phí mỗi ngày, sau đó tính theo chế độ)';
+
+  @override
+  String get world_continue_tooltip =>
+      'Tiếp tục phản hồi (tính phí theo chế độ hiện tại)';
+
+  @override
+  String world_retry_after_back(String error) {
+    return '$error\nQuay lại rồi thử lại.';
+  }
+
+  @override
+  String get world_brand_footer => 'Luyến Luyến Thập Quang · Thế giới mở';
+
+  @override
+  String get activity_daily_checkin => 'Điểm danh sự kiện hằng ngày';
+
+  @override
+  String get activity_daily_note =>
+      'Điểm danh hằng ngày để nhận thưởng (đặt lại 00:00 giờ Đài Loan).';
+
+  @override
+  String activity_checkin_success(int amount, String reward) {
+    return 'Điểm danh thành công! Nhận $amount $reward!';
+  }
+
+  @override
+  String get activity_checkin_failed => 'Điểm danh thất bại. Hãy thử lại sau.';
+
+  @override
+  String get activity_checkin_closed => 'Điểm danh sự kiện hiện chưa mở';
+
+  @override
+  String get activity_checkin_login =>
+      'Đăng nhập để nhận thưởng điểm danh sự kiện';
+
+  @override
+  String get activity_checkin_load_failed => 'Không thể tải lịch sử điểm danh';
+
+  @override
+  String activity_today_reward(String reward) {
+    return 'Thưởng hôm nay: $reward';
+  }
+
+  @override
+  String activity_checkin_days(int days) {
+    return 'Tổng ngày điểm danh sự kiện: $days';
+  }
+
+  @override
+  String get activity_checkin_claim => 'Nhận thưởng điểm danh hôm nay';
+
+  @override
+  String get creator_monthly_combined_note =>
+      'Công khai tổng cộng 3 nhân vật hoặc thế giới để nhận 300 hoa.';
+
+  @override
+  String creator_monthly_breakdown(int characters, int worlds) {
+    return 'Nhân vật công khai: $characters · Thế giới công khai: $worlds';
+  }
+
+  @override
+  String creator_monthly_progress(int count) {
+    return 'Tác phẩm công khai tháng này: $count / 3';
+  }
+
+  @override
+  String get creator_monthly_claim => 'Nhận 300 hoa';
+
+  @override
+  String get creator_monthly_count_rule =>
+      'Nhân vật và thế giới công khai được tính chung. Mỗi tác phẩm tính một lần; tác phẩm riêng tư hoặc chưa công khai không được tính.';
+
+  @override
+  String get creator_monthly_verify_note =>
+      'Sau 3 tác phẩm công khai, nhận 300 hoa; máy chủ xác minh trạng thái nhận thưởng.';
+
+  @override
+  String get role_agreement_tab_memo => 'Ghi chú của tôi';
+
+  @override
+  String get role_agreement_tab_appointments => 'Lịch hẹn nhân vật';
+
+  @override
+  String get role_agreement_notice_call => 'Hẹn Shiguang · Cuộc gọi nhân vật';
+
+  @override
+  String get role_agreement_notice_reminder => 'Nhắc lịch hẹn Shiguang';
+
+  @override
+  String get role_agreement_notice_due => 'Đã đến giờ hẹn';
+
+  @override
+  String get role_agreement_notice_view_call => 'Xem cuộc gọi';
+
+  @override
+  String get role_agreement_notice_view_reminder => 'Xem nhắc nhở';
+
+  @override
+  String creator_monthly_remaining(int count) {
+    return 'Còn thiếu $count tác phẩm công khai';
+  }
+
+  @override
+  String get limited_memory_character_partial_failure =>
+      'Một số nhân vật không tải được. Kéo xuống để làm mới.';
+
+  @override
+  String get limited_memory_character_prompt =>
+      'Chọn nhân vật từng trò chuyện để tạo kỷ niệm riêng của sự kiện.';
+
+  @override
+  String limited_memory_character_searching(int checked, int total) {
+    return 'Đang tìm nhân vật từng trò chuyện… $checked / $total';
+  }
+
+  @override
+  String get limited_memory_character_public_chatted =>
+      'Nhân vật công khai từng trò chuyện';
+
+  @override
+  String get limited_memory_character_chat_first =>
+      'Trò chuyện với nhân vật yêu thích trước rồi tạo kỷ niệm độc quyền.';
+
+  @override
+  String get limited_memory_character_chatted => 'Nhân vật từng trò chuyện';
+
+  @override
+  String get social_promotion_invite_title =>
+      'Chúc mừng bạn đã công khai tác phẩm!';
+
+  @override
+  String get social_promotion_invite_body =>
+      'Bạn muốn nhiều người chơi biết đến tác phẩm hơn? Chúng tôi sẵn lòng quảng bá miễn phí!';
+
+  @override
+  String get social_promotion_invite_later => 'Để lần sau';
+
+  @override
+  String get social_promotion_invite_accept => 'Đăng ký quảng bá';
+
+  @override
+  String get social_promotion_unsupported_format =>
+      'Định dạng không hỗ trợ. Chọn JPG, PNG, WEBP, MP4 hoặc MOV.';
+
+  @override
+  String get social_promotion_media_limit =>
+      'Ảnh tối đa 10 MB, video tối đa 50 MB.';
+
+  @override
+  String get social_promotion_media_size_invalid =>
+      'Kích thước tệp không đúng giới hạn.';
+
+  @override
+  String get social_promotion_incomplete =>
+      'Điền nội dung, tải tệp, điền tên và ID nhà sáng tạo rồi xác nhận đồng ý.';
+
+  @override
+  String get social_promotion_submitted =>
+      'Đã gửi yêu cầu quảng bá. Cảm ơn bạn đã sáng tạo!';
+
+  @override
+  String get social_promotion_title => 'Chương trình quảng bá chính thức';
+
+  @override
+  String get social_promotion_hero_title =>
+      'Để nhiều người biết đến tác phẩm của bạn';
+
+  @override
+  String get social_promotion_hero_subtitle =>
+      'Mỗi tác phẩm đều xứng đáng được nhiều người biết đến.';
+
+  @override
+  String get social_promotion_intro =>
+      'Cảm ơn bạn đã tạo câu chuyện độc đáo trong Lianlian Shiguang! Để được quảng bá chính thức miễn phí, hãy gửi nội dung và một tệp đa phương tiện. Tên và ID nhà sáng tạo sẽ tự động được thêm ở cuối.';
+
+  @override
+  String get social_promotion_no_works =>
+      'Chưa có tác phẩm công khai đủ điều kiện. Hãy công khai nhân vật hoặc thế giới trước.';
+
+  @override
+  String get social_promotion_work => 'Tác phẩm quảng bá';
+
+  @override
+  String get social_promotion_world => 'Thế giới';
+
+  @override
+  String get social_promotion_published => 'Đã quảng bá';
+
+  @override
+  String get social_promotion_pending => 'Đã gửi · Chờ duyệt';
+
+  @override
+  String get social_promotion_return_reason => 'Lý do trả lại: ';
+
+  @override
+  String get social_promotion_incomplete_previous =>
+      'Lần gửi trước chưa hoàn tất. Hãy chọn lại tệp rồi gửi.';
+
+  @override
+  String get social_promotion_caption => 'Nội dung quảng bá';
+
+  @override
+  String get social_promotion_caption_hint =>
+      'Giới thiệu nhân vật hoặc thế giới của bạn với người chơi.';
+
+  @override
+  String get social_promotion_not_set => 'Chưa thiết lập';
+
+  @override
+  String get social_promotion_creator_id => 'ID nhà sáng tạo';
+
+  @override
+  String get social_promotion_appended =>
+      'Tự động thêm vào cuối nội dung, không cần nhập lại.';
+
+  @override
+  String get social_promotion_identity_required =>
+      'Hãy đặt biệt danh và ID người chơi trong hồ sơ trước.';
+
+  @override
+  String get social_promotion_media => 'Tệp quảng bá';
+
+  @override
+  String get social_promotion_video => 'Video';
+
+  @override
+  String get social_promotion_image => 'Ảnh';
+
+  @override
+  String get social_promotion_preview => 'Xem trước tệp';
+
+  @override
+  String get social_promotion_preview_unavailable =>
+      'Thiết bị không thể xem trước tệp này nhưng vẫn có thể tải tệp gốc lên.';
+
+  @override
+  String get social_promotion_preview_original => 'Xem tệp gốc';
+
+  @override
+  String get social_promotion_upload => 'Tải lên một ảnh hoặc video';
+
+  @override
+  String get social_promotion_replace => 'Thay tệp';
+
+  @override
+  String get social_promotion_format_limits =>
+      'JPG / PNG / WEBP: 10 MB · MP4 / MOV: 50 MB';
+
+  @override
+  String get social_promotion_media_use => 'Cách chúng tôi sử dụng tệp';
+
+  @override
+  String get social_promotion_images_use =>
+      'Ảnh: chúng tôi sẽ thêm tên trò chơi Lianlian Shiguang, thông báo nhân vật hoặc thế giới mới và tên nhà sáng tạo.';
+
+  @override
+  String get social_promotion_videos_use =>
+      'Video: giữ nguyên tác phẩm gốc, không chỉnh sửa thêm. Tệp sẽ dùng để quảng bá trên Instagram và Threads chính thức.';
+
+  @override
+  String get social_promotion_consent =>
+      'Tôi xác nhận có quyền sử dụng tệp và đồng ý để đội ngũ chính thức dùng nội dung cùng tệp đã gửi nhằm quảng bá trên mạng xã hội theo cách nêu trên.';
+
+  @override
+  String get social_promotion_sending => 'Đang gửi… Vui lòng không rời trang';
+
+  @override
+  String get social_promotion_submit => 'Gửi yêu cầu quảng bá';
+
+  @override
+  String get social_promotion_footer =>
+      'Miễn phí · Tự nguyện · Đăng sau khi được duyệt';
+
+  @override
+  String get social_promotion_studio_entry =>
+      'Đăng ký quảng bá chính thức miễn phí';
+
+  @override
+  String social_promotion_load_failed(String error) {
+    return 'Không thể tải tác phẩm: $error';
+  }
+
+  @override
+  String social_promotion_status_failed(String error) {
+    return 'Không thể tải trạng thái yêu cầu: $error';
+  }
+
+  @override
+  String social_promotion_select_failed(String error) {
+    return 'Không thể chọn tệp: $error';
+  }
+
+  @override
+  String social_promotion_submit_failed(String error) {
+    return 'Không thể hoàn tất yêu cầu: $error';
+  }
+
+  @override
+  String get social_promotion_file_type => 'Ảnh / video';
+
+  @override
+  String get world_secret_required_field => 'Trường này là bắt buộc';
+
+  @override
+  String get world_secret_editor_explanation =>
+      'Viết nội dung chương bí mật. AI ưu tiên đối chiếu với sự kiện thực sự đã xảy ra trong truyện. Bạn có thể thêm điều kiện mở khóa dự phòng để xét lại khi nội dung không đạt. Cả hai đều cần bằng chứng thực tế trong truyện.';
+
+  @override
+  String get world_secret_backup_condition =>
+      'Điều kiện mở khóa dự phòng (không bắt buộc)';
+
+  @override
+  String get world_secret_condition_hint =>
+      'Chỉ mở khóa khi điều kiện thực sự đạt được trong truyện; không thể chỉ nhập số hoặc từ khóa.';
+
+  @override
+  String get world_secret_locked_toast => 'Chưa mở khóa tình tiết này';
+
+  @override
+  String get world_secret_untitled => 'Chương chưa đặt tên';
+
+  @override
+  String world_secret_chapter_label(String number, String title) {
+    return 'Chương $number · $title';
+  }
+
+  @override
+  String world_secret_unlock_count(int unlocked, int total) {
+    return 'Đã mở khóa $unlocked / $total';
+  }
+
+  @override
+  String get call_realtime_status => 'Đang gọi trực tiếp';
+
+  @override
+  String call_realtime_speaking(String name) {
+    return '$name đang nói';
+  }
+
+  @override
+  String call_realtime_unavailable(String name) {
+    return '$name hiện không thể nghe máy.';
+  }
+
+  @override
+  String get role_agreement_no_reschedule_target =>
+      'Không có lịch hẹn sắp tới để sửa. Hãy tạo lịch hẹn trước.';
+
+  @override
+  String get role_agreement_multiple_reschedule_targets =>
+      'Có nhiều lịch hẹn. Hãy chọn lịch cần sửa trong danh sách.';
+
+  @override
+  String get role_agreement_reschedule_time_unknown =>
+      'Không thể tự xác định thời gian mới. Hãy chọn ngày và giờ trong hộp thoại tiếp theo.';
+
+  @override
+  String get role_agreement_lookup_failed =>
+      'Không thể tải lịch hẹn. Vui lòng thử lại sau.';
+
+  @override
+  String get mail_reward_limited_frame => 'Khung ảnh đại diện giới hạn';
+
+  @override
+  String get mail_reward_limited_sticker => 'Nhãn dán giới hạn';
+
+  @override
+  String get character_public_intro_description =>
+      'Hiển thị trên thẻ hồ sơ công khai của nhân vật. Hãy viết phần giới thiệu cho người chơi.';
+
+  @override
+  String get character_public_intro_hint =>
+      'Giới thiệu bối cảnh, câu chuyện nhân vật và những điều người chơi cần biết…';
+
+  @override
+  String get desktop_chat_select_room => 'Hãy chọn một phòng trò chuyện!';
+
+  @override
+  String get world_new_story_failed =>
+      'Không thể bắt đầu câu chuyện mới. Vui lòng thử lại.';
+
+  @override
+  String creator_support_case_load_error(String error) {
+    return 'Không thể tải yêu cầu hỗ trợ của nhà sáng tạo: $error';
+  }
+
+  @override
+  String get legal_web_document_hint =>
+      'Mở tài liệu chính thức trong tab mới để đọc đầy đủ.';
+
+  @override
+  String get legal_web_open_document => 'Mở tài liệu chính thức';
 }

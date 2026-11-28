@@ -1,3 +1,5 @@
+const sharedStoryClock = require('../open_world/story_clock');
+const {updateCreatorCountdown: updateRegularCreatorCountdown} = require('../open_world/creator_countdown');
 // Explicit elapsed SCENE time, not a future plan or remembered event.
 // Keep the expression anchored to a scene clause so incidental dialogue
 // mentioning an hour does not advance the story clock.
@@ -190,7 +192,10 @@ const {resolvePlayerIdentityFromUserData, resolveEffectivePlayerProfileId} = cre
 const {normalizeNotificationLocale, getUserNotificationLocale, getNotificationText} = require('./notification_texts')(db);
 const {createDeviceDelivery} = require('./notifications/device_delivery');
 const {createAdminSupportReportNotification} = require('./notifications/admin_support_report_notification');
-const {getUserFcmTokens, sendToUserDevices} = createDeviceDelivery({db, getMessaging});
+const {getUserFcmTokens, sendToUserDevices} = createDeviceDelivery({db, getMessaging, FieldValue});
+const {createPushDeviceBindingHandler} = require('./notifications/push_device_binding');
+exports.syncPushDeviceBinding = onCall({region: REGION, timeoutSeconds: 30, memory: '256MiB', maxInstances: 5},
+    createPushDeviceBindingHandler({db, FieldValue, HttpsError}));
 const {createEventEndingText} = require('./notifications/event_ending_text');
 const {getEventEndingNotificationText} = createEventEndingText({normalizeNotificationLocale});
 
@@ -3201,17 +3206,39 @@ ${creatorAdvancedStatus.directive}
                             console.error("記憶碎片讀取失敗:", err);
                         }
 
-            let timeObj = lastStoryTime ? new Date(lastStoryTime) : new Date();
+            let regularCommittedStoryTime=lastStoryTime;
+            let regularTimePriorStatus=previousCustomStatus;
+            if(isRegenerateRequest && !isTestChat && sessionId && ["story","immersive","resonance"].includes(chatMode)) {
+                try {
+                    const committed=await db.collection("artifacts").doc(body.appId || APP_ID).collection("chat_sessions").doc(sessionId).get();
+                    const data=committed.data()||{};
+                    if(data.userId===userId && String(data.characterId||'')===String(characterProfile.id||'')) {
+                        if(data.lastStoryTime && !Number.isNaN(new Date(data.lastStoryTime).getTime()))regularCommittedStoryTime=data.lastStoryTime;
+                        if(supportsCustomStatusBar && typeof data.lastMessage==='string') {
+                            const oldFooter=customStatusGuard.clean(extractPreviousCustomStatus([{role:'assistant',content:data.lastMessage}],customOutputFormat));
+                            if(oldFooter.trim())regularTimePriorStatus=oldFooter;
+                        }
+                    }
+                } catch(e) {console.warn('REGULAR COMMITTED CLOCK LOOKUP FAILED',e?.code||'unknown');}
+            }
+            let timeObj = regularCommittedStoryTime ? new Date(regularCommittedStoryTime) : new Date();
             if (isNaN(timeObj.getTime())) timeObj = new Date();
             const storyTurnBaseISO = timeObj.toISOString();
             // Player narrates completed elapsed time: honor it instead of the
             // usual 1-3 minute natural progression. Regeneration never advances.
-            const playerElapsedMinutes = (!isRegenerateRequest && isContinue !== true)
-                ? explicitSceneElapsedMinutes(userMessage)
-                : null;
-            if (!isRegenerateRequest) {
-                timeObj.setMinutes(timeObj.getMinutes() + (playerElapsedMinutes ?? (Math.floor(Math.random() * 3) + 1)));
+            const localStoryClock = date => {
+                const local = new Date(date.getTime()+8*3600000);
+                return {year:local.getUTCFullYear(),month:local.getUTCMonth()+1,day:local.getUTCDate(),hour:local.getUTCHours(),minute:local.getUTCMinutes(),yearKnown:true,dateKnown:true};
+            };
+            const regularBaseClock=localStoryClock(timeObj);
+            const regularResolvedClock=sharedStoryClock.resolveClock(regularBaseClock,
+                !isRegenerateRequest && isContinue!==true ? userMessage : '',Math.floor(Math.random()*3)+1,5);
+            const regularExplicitTime=!isRegenerateRequest && isContinue!==true && regularResolvedClock.reason!=='normal_turn';
+            if (!isRegenerateRequest && regularResolvedClock.clock) {
+                const t=regularResolvedClock.clock;
+                timeObj=new Date(Date.UTC(t.year,t.month-1,t.day,t.hour,t.minute)-8*3600000);
             }
+            const playerElapsedMinutes=regularExplicitTime?Math.max(0,Math.round((timeObj.getTime()-new Date(storyTurnBaseISO).getTime())/60000)):null;
 
 
             const formattedTime = formatTimeDisplay(timeObj);
@@ -7389,6 +7416,34 @@ if (sessionId) {
         }
     }
 
+    // Apply explicit player time before persisting the AI message and room state.
+    if (["story", "immersive", "resonance"].includes(chatMode)) {
+        if (regularExplicitTime) finalStoryTime=currentStoryTimeISO;
+        if (isRegenerateRequest) finalStoryTime=storyTurnBaseISO;
+        if(!isRegenerateRequest && (!finalStoryTime || Number.isNaN(new Date(finalStoryTime).getTime()) || new Date(finalStoryTime).getTime()<=new Date(storyTurnBaseISO).getTime()))finalStoryTime=currentStoryTimeISO;
+        const finalDate=new Date(finalStoryTime);
+        if (supportsCustomStatusBar && regularTimePriorStatus && !Number.isNaN(finalDate.getTime())) {
+            const body=customStatusGuard.bodyOnly(cleanDisplayText);
+            const footer=cleanDisplayText.slice(body.length).trim();
+            if (footer && body.trim()) {
+                const clock=localStoryClock(finalDate);
+                const day=c=>Date.UTC(c.year,c.month-1,c.day);
+                const days=isRegenerateRequest?0:Math.max(0,Math.round((day(clock)-day(regularBaseClock))/86400000));
+                const elapsed=isRegenerateRequest?0:Math.max(0,Math.round((finalDate.getTime()-new Date(storyTurnBaseISO).getTime())/60000));
+                let aligned=sharedStoryClock.protectCreatorStoryDayOrdinal(customOutputFormat,footer,regularTimePriorStatus,{backendDaysElapsed:days,regenerate:isRegenerateRequest});
+                aligned=sharedStoryClock.advanceCreatorNumericEra(customOutputFormat,aligned,regularTimePriorStatus,elapsed,{regenerate:isRegenerateRequest,explicitTransition:regularExplicitTime,playerMessage:userMessage});
+                aligned=sharedStoryClock.alignCreatorClockDisplay(customOutputFormat,aligned,regularTimePriorStatus,clock,{backendDaysElapsed:days,regenerate:isRegenerateRequest});
+                aligned=sharedStoryClock.protectAdditionalDayCounters(customOutputFormat,aligned,regularTimePriorStatus,days);
+                aligned=sharedStoryClock.alignInlineDayCountdowns(customOutputFormat,aligned,regularTimePriorStatus,days);
+                // Only whole-day counters here: sub-day durations need persisted minute carry.
+                const dayTemplate=String(customOutputFormat).split(/\r?\n/u).filter(line=>/(?:天|日)/u.test(line.split(/[：:]/u).slice(1).join(':')) && !/時辰|小時|分鐘/u.test(line)).join('\n');
+                aligned=updateRegularCreatorCountdown({template:dayTemplate,status:aligned,previous:regularTimePriorStatus,backendDaysElapsed:days,regenerate:isRegenerateRequest}).status;
+                cleanDisplayText=body.trimEnd()+"\n\n"+aligned;
+                finalResponseText=cleanDisplayText;
+            }
+        }
+    }
+
     // Final visible-only formatting before Firestore and billing transaction.
     if (["story", "immersive", "resonance"].includes(chatMode)) {
         cleanDisplayText = normalizeRegularStoryTimeHeaders(cleanDisplayText);
@@ -7657,6 +7712,7 @@ const sessionData =
 
                                 characterName: name,
                                 lastMessage: cleanDisplayText,
+                                ...(["story","immersive","resonance"].includes(chatMode) && finalStoryTime ? {lastStoryTime:finalStoryTime} : {}),
 
                                 ...(activeStatusBarFields.length > 0
                                     ? { latestStatusBar: finalStatusBar }
@@ -10729,6 +10785,15 @@ exports.claimDailyCheckInUs = onCall(
 // 用於 D1 / D7 / D30 留存
 // ==================================================
 
+// Only the authenticated tester can read their preview flags (no Firestore rules relaxation).
+const {createMonthlyPreviewHandler} = require('./payments/monthly_preview');
+exports.getMonthlyPreviewUs = onCall({region:'us-central1',timeoutSeconds:15,memory:'256MiB',maxInstances:3},createMonthlyPreviewHandler({db,HttpsError}));
+// Heartbeat Diary: retain both existing callable regions, shared transaction.
+const {createHeartbeatTaskClaimHandler} = require('./rewards/heartbeat_tasks');
+const heartbeatTaskClaimHandler = createHeartbeatTaskClaimHandler({db,FieldValue,HttpsError});
+exports.claimHeartbeatTaskReward = onCall({region:REGION,timeoutSeconds:30,memory:'256MiB',maxInstances:3},heartbeatTaskClaimHandler);
+exports.claimHeartbeatTaskRewardUs = onCall({region:'us-central1',timeoutSeconds:30,memory:'256MiB',maxInstances:3},heartbeatTaskClaimHandler);
+
 // Daily activity date key moved to ./analytics/date_keys.js.
 
 const {createDailyActivityHandler} = require('./analytics/daily_activity_handler');
@@ -11286,6 +11351,10 @@ exports.fulfillGooglePlayPurchase = require("./payments/google_play")
 exports.fulfillApplePurchase = require('./payments/apple_iap')
   .createApplePurchaseFunction({onCall,HttpsError,db,FieldValue});
 
+// App Store Server Notifications V2: verified refund review only.
+exports.appleIapRefundNotification = require('./payments/apple_refund_notifications')
+  .createAppleRefundNotificationFunction({onRequest,db,FieldValue});
+
 // Google Play RTDN and scheduled offline recovery (US region).
 const googlePlayOfflineFunctions = require('./payments/google_play_offline')
   .createGooglePlayOfflineFunctions({db, FieldValue, HttpsError});
@@ -11316,10 +11385,21 @@ exports.adminEnvironmentSoundUs = onCall({region:'us-central1',memory:'512MiB',t
 const {createCallRealtimeV4Handler} = require('./call/realtime_v4');
 exports.prepareCallRealtimeV4Us = onCall({region:'us-central1',memory:'256MiB',timeoutSeconds:90,maxInstances:1,concurrency:1,secrets:[elevenLabsApiKey]},createCallRealtimeV4Handler({db,APP_ID,HttpsError,elevenLabsApiKey,requireTester:requireRewardCampaignAdmin,buildCallScopedMemoryContext,callEnvironment}));
 
-// V4.1 billing and first-audio timing, restricted to the original test admin.
+// V4.1 rollout: retain admin access and explicitly allow pilot players.
+// Turn on public access only after non-admin calls and billing are verified.
+const CALL_V41_PUBLIC_ENABLED = false;
+const CALL_V41_PILOT_UIDS = new Set([
+  // Add non-admin test account Firebase Auth UIDs here.
+]);
+function requireCallV41Player(request) {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', '請先登入');
+  if (CALL_V41_PUBLIC_ENABLED || CALL_V41_PILOT_UIDS.has(uid)) return uid;
+  return requireRewardCampaignAdmin(request);
+}
 const {createV41Billing} = require('./call/realtime_v41_billing');
-const callV41Billing = createV41Billing({db,APP_ID,FieldValue,HttpsError,requireTester:requireRewardCampaignAdmin});
-exports.prepareCallRealtimeV41Us = onCall({region:'us-central1',memory:'256MiB',timeoutSeconds:90,maxInstances:1,concurrency:1,secrets:[elevenLabsApiKey]},createCallRealtimeV4Handler({db,APP_ID,HttpsError,elevenLabsApiKey,requireTester:requireRewardCampaignAdmin,buildCallScopedMemoryContext,callEnvironment,billing:callV41Billing}));
+const callV41Billing = createV41Billing({db,APP_ID,FieldValue,HttpsError,requireTester:requireCallV41Player});
+exports.prepareCallRealtimeV41Us = onCall({region:'us-central1',memory:'256MiB',timeoutSeconds:90,maxInstances:1,concurrency:1,secrets:[elevenLabsApiKey]},createCallRealtimeV4Handler({db,APP_ID,HttpsError,elevenLabsApiKey,requireTester:requireCallV41Player,buildCallScopedMemoryContext,callEnvironment,billing:callV41Billing}));
 exports.settleCallRealtimeV41Us = onCall({region:'us-central1',memory:'256MiB',timeoutSeconds:30,maxInstances:2},callV41Billing.handler);
 exports.sweepCallRealtimeV41Us = onSchedule({region:'us-central1',schedule:'every 5 minutes',timeZone:'Asia/Taipei',memory:'256MiB',timeoutSeconds:60,maxInstances:1},()=>callV41Billing.sweep());
 

@@ -356,7 +356,7 @@ class _BackgroundSettingsPageState extends State<BackgroundSettingsPage>
                       );
                       if (selected != true || !context.mounted) return;
                       await context.read<ThemeNotifier>().setChatRoomBackground(
-                          _backgroundKey, coverUrl);
+                          _backgroundKey, coverUrl, imageContext: context);
                       if (context.mounted) Navigator.pop(context);
                     },
                     child: ClipRRect(
@@ -654,8 +654,9 @@ class _BackgroundSettingsPageState extends State<BackgroundSettingsPage>
                 pageContext,
                 listen: false,
               ).setChatRoomBackground(
-                widget.sessionId,
+                _backgroundKey,
                 item.imageUrl,
+                imageContext: pageContext,
               );
 
               if (!dialogContext.mounted) return;
@@ -1117,6 +1118,7 @@ class _BackgroundSettingsPageState extends State<BackgroundSettingsPage>
               ).setChatRoomBackground(
                 _backgroundKey,
                 cg.imageUrl,
+                imageContext: pageContext,
               );
 
               if (!dialogContext.mounted) return;
@@ -1191,10 +1193,10 @@ class _WorldCharacterPhotos extends StatelessWidget {
                     final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
                         title: Text(AppLocalizations.of(c)!.change_chat_bg),
                         content:Text(appL10n.background_world_character_confirm(name)),
-                        actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('取消')),
-                          FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('確定'))]));
+                        actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(appL10n.cancel)),
+                          FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(appL10n.confirm))]));
                     if (ok != true || !context.mounted) return;
-                    await context.read<ThemeNotifier>().setChatRoomBackground(sessionId,url);
+                    await context.read<ThemeNotifier>().setChatRoomBackground(sessionId,url,imageContext: context);
                     if (context.mounted) Navigator.pop(context);
                   },
                   child: ClipRRect(borderRadius:BorderRadius.circular(14),child:SizedBox(

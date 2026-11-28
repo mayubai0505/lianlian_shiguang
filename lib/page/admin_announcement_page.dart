@@ -12139,6 +12139,7 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
       text: initialBody,
     );
 
+    final attachmentController = TextEditingController();
     String verifiedUid = '';
     String recipientName = '';
     bool isChecking = false;
@@ -12230,6 +12231,16 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                 return;
               }
 
+              final attachmentRefs = <Map<String, String>>[];
+              for (final line in attachmentController.text.split('\n')) {
+                if (line.trim().isEmpty) continue;
+                final parts = line.trim().split('/');
+                if (parts.length != 2 || parts.any((part) => part.trim().isEmpty)) {
+                  ToastUtils.showCenterToast(context, '附件請使用 eventId/itemId 格式', isError: true);
+                  return;
+                }
+                attachmentRefs.add({'eventId': parts[0].trim(), 'itemId': parts[1].trim()});
+              }
               setDialogState(() => isSending = true);
 
               try {
@@ -12237,6 +12248,7 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                   'recipientUid': verifiedUid,
                   'title': title,
                   'body': body,
+                  'attachmentRefs': attachmentRefs,
                 });
 
                 if (!dialogContext.mounted) return;
@@ -12337,6 +12349,16 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                           border: OutlineInputBorder(),
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: attachmentController,
+                        minLines: 2, maxLines: 5,
+                        decoration: const InputDecoration(
+                          labelText: '收藏品附件（選填）',
+                          helperText: '每行一件：eventId/itemId，最多12件',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -12373,6 +12395,7 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
     recipientController.dispose();
     mailTitleController.dispose();
     mailBodyController.dispose();
+    attachmentController.dispose();
   }
 
   Future<void> _adminMoveCharacterToPrivate({

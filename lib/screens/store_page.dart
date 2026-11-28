@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/purchase_service.dart';
+import '../services/monthly_preview_service.dart';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -11,6 +13,22 @@ import 'package:google_fonts/google_fonts.dart';
 
 // 🍎 蘋果審查專用總開關：送審前設為 true (會隱藏VIP頁籤)，審核通過上架後改回 false！
 const bool isAppleReviewMode = true;
+// 月卡 V2：文字統一使用 AppLocalizations。
+DateTime? _monthlyExpiry(dynamic value) {
+  if (value is Timestamp) return value.toDate();
+  if (value is DateTime) return value;
+  return DateTime.tryParse(value?.toString() ?? '');
+}
+
+bool _monthlyV2Active({bool preview = false}) => preview || !DateTime.now().toUtc().isBefore(DateTime.utc(2026, 11, 30, 16));
+
+List<MapEntry<String, String>> _monthlyPerks(AppLocalizations l10n) => [
+  MapEntry(l10n.monthly_v2_daily_title, l10n.monthly_v2_daily_desc),
+  MapEntry(l10n.monthly_v2_topup_title, l10n.monthly_v2_topup_desc),
+  MapEntry(l10n.monthly_v2_collection_title, l10n.monthly_v2_collection_desc),
+  MapEntry(l10n.monthly_v2_badge_title, l10n.monthly_v2_badge_desc),
+];
+
 class StorePage extends StatefulWidget {
   /// 0：月卡、1：花花儲值、2：收支明細。一般入口預設仍為月卡。
   final int initialTabIndex;
@@ -20,6 +38,38 @@ class StorePage extends StatefulWidget {
   State<StorePage> createState() => _StorePageState();
 }
 class _StorePageState extends State<StorePage> {
+  Timer? _firstPurchaseCutoverTimer;
+  StreamSubscription<User?>? _previewSubscription;
+  MonthlyPreviewFlags _preview = const MonthlyPreviewFlags();
+  String? _previewUid;
+  Future<void> _loadPreview(User? user) async {
+    if (!mounted) return;
+    setState(() { _previewUid = user?.uid; _preview = const MonthlyPreviewFlags(); });
+    if (user == null) return;
+    final flags = await MonthlyPreviewFlags.load(user.uid);
+    if (mounted && _previewUid == user.uid && FirebaseAuth.instance.currentUser?.uid == user.uid) {
+      setState(() => _preview = flags);
+    }
+  }
+  static final _firstPurchaseCutover = DateTime.utc(2026, 11, 30, 16);
+  @override
+  void initState() {
+    super.initState();
+    _previewSubscription = FirebaseAuth.instance.authStateChanges().listen(_loadPreview);
+    final remaining = _firstPurchaseCutover.difference(DateTime.now().toUtc());
+    if (remaining > Duration.zero) {
+      _firstPurchaseCutoverTimer = Timer(remaining, () {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+  @override
+  void dispose() {
+    _firstPurchaseCutoverTimer?.cancel();
+    _previewSubscription?.cancel();
+    super.dispose();
+  }
+
   Future<void> _buyStoreProductByPlatform(
       BuildContext context,
       dynamic productWrapper,
@@ -69,58 +119,9 @@ class _StorePageState extends State<StorePage> {
               final double cornerVerticalOffset =
               -(height * 0.025).clamp(14.0, 30.0).toDouble();
 
-              // 外層花草：寬度、左右與上下偏移都採相對值 + clamp，
-              // 手機、長螢幕與平板尺寸都能保持穩定。
-              return Stack(
-                children: [
-                  Positioned(
-                    top: cornerVerticalOffset,
-                    right: cornerOffset,
-                    child: IgnorePointer(
-                      child: Opacity(
-                        opacity: 0.16,
-                        child: ColorFiltered(
-                          colorFilter: ColorFilter.mode(
-                            primary.withValues(alpha: 0.78),
-                            BlendMode.srcIn,
-                          ),
-                          child: Image.asset(
-                            'assets/images/store/store_corner_top_right.png',
-                            width: cornerWidth,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: cornerOffset,
-                    bottom: cornerVerticalOffset,
-                    child: IgnorePointer(
-                      child: Opacity(
-                        opacity: 0.13,
-                        child: ColorFiltered(
-                          colorFilter: ColorFilter.mode(
-                            primary.withValues(alpha: 0.78),
-                            BlendMode.srcIn,
-                          ),
-                          child: Image.asset(
-                            'assets/images/store/store_corner_left.png',
-                            width: cornerWidth,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints:
-                      BoxConstraints(maxWidth: maxContentWidth),
-                      child: Column(
-                        children: [
+              final compactHeight = width > height || height < 540 ||
+                  MediaQuery.textScalerOf(context).scale(14) > 19;
+              final storeHeader = <Widget>[
                           Padding(
                             padding: EdgeInsets.fromLTRB(
                               sidePadding,
@@ -212,23 +213,91 @@ class _StorePageState extends State<StorePage> {
                             ),
                           ),
 
-                          Expanded(
-                            child: TabBarView(
+              ];
+              final storeTabs = TabBarView(
                               children: [
                                 _buildMonthlyTab(
                                   context,
                                   purchaseService,
+                                  nested: compactHeight,
                                 ),
                                 _buildProductList(
                                   context,
                                   purchaseService,
+                                  nested: compactHeight,
                                 ),
-                                _buildHistoryList(),
+                                _buildHistoryList(nested: compactHeight),
+                              ],
+                            );
+
+              // 外層花草：寬度、左右與上下偏移都採相對值 + clamp，
+              // 手機、長螢幕與平板尺寸都能保持穩定。
+              return Stack(
+                children: [
+                  Positioned(
+                    top: cornerVerticalOffset,
+                    right: cornerOffset,
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: 0.16,
+                        child: ColorFiltered(
+                          colorFilter: ColorFilter.mode(
+                            primary.withValues(alpha: 0.78),
+                            BlendMode.srcIn,
+                          ),
+                          child: Image.asset(
+                            'assets/images/store/store_corner_top_right.png',
+                            width: cornerWidth,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: cornerOffset,
+                    bottom: cornerVerticalOffset,
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: 0.13,
+                        child: ColorFiltered(
+                          colorFilter: ColorFilter.mode(
+                            primary.withValues(alpha: 0.78),
+                            BlendMode.srcIn,
+                          ),
+                          child: Image.asset(
+                            'assets/images/store/store_corner_left.png',
+                            width: cornerWidth,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints:
+                      BoxConstraints(maxWidth: maxContentWidth),
+                      child: compactHeight
+                          ? NestedScrollView(
+                              headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                                SliverToBoxAdapter(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: storeHeader,
+                                  ),
+                                ),
+                              ],
+                              body: storeTabs,
+                            )
+                          : Column(
+                              children: [
+                                ...storeHeader,
+                                Expanded(child: storeTabs),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
                     ),
                   ),
                 ],
@@ -453,7 +522,7 @@ class _StorePageState extends State<StorePage> {
 
   Widget _buildMonthlyTab(
       BuildContext context,
-      PurchaseService service,
+      PurchaseService service, {bool nested = false}
       ) {
     final l10n = AppLocalizations.of(context)!;
     final user = FirebaseAuth.instance.currentUser;
@@ -491,14 +560,14 @@ class _StorePageState extends State<StorePage> {
       builder: (context, snapshot) {
         final userData =
         snapshot.data?.data() as Map<String, dynamic>?;
-        final String? endDateStr =
-        userData?['monthlySubEndDate'];
+        final endDate = _monthlyExpiry(userData?['monthlySubEndDate']);
 
         final int daysRemaining =
-        _calculateDaysRemaining(endDateStr);
-        final bool isLimitReached = daysRemaining > 150;
+        _calculateDaysRemaining(endDate?.toIso8601String());
+        final bool isLimitReached = endDate != null && endDate.difference(DateTime.now()) > const Duration(days: 150);
 
         return SingleChildScrollView(
+          primary: nested ? true : null,
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(
             18,
@@ -508,6 +577,7 @@ class _StorePageState extends State<StorePage> {
           ),
           child: MonthlyCardBanner(
             productWrapper: monthlyCard,
+            monthlyPreview: _preview.monthly,
             daysRemaining: daysRemaining,
             isLimitReached: isLimitReached,
             purchaseLaunching: service.isPurchaseLaunching,
@@ -758,7 +828,7 @@ class _StorePageState extends State<StorePage> {
       DateTime endDate = DateTime.parse(endDateStr);
       DateTime now = DateTime.now();
       if (endDate.isBefore(now)) return 0;
-      return endDate.difference(now).inDays;
+      return (endDate.difference(now).inMilliseconds / Duration.millisecondsPerDay).ceil();
     } catch (e) {
       return 0;
     }
@@ -766,7 +836,7 @@ class _StorePageState extends State<StorePage> {
 
   Widget _buildProductList(
       BuildContext context,
-      PurchaseService service,
+      PurchaseService service, {bool nested = false}
       ) {
     final l10n = AppLocalizations.of(context)!;
     final user = FirebaseAuth.instance.currentUser;
@@ -795,7 +865,8 @@ class _StorePageState extends State<StorePage> {
             snapshot.data?.data() as Map<String, dynamic>? ??
                 {};
         final List<dynamic> purchaseHistory =
-            userData['purchaseHistory'] ?? [];
+            userData['purchaseHistory'] is List ? userData['purchaseHistory'] as List : [];
+        final isMember = _monthlyV2Active(preview: _preview.monthly) && _monthlyExpiry(userData['monthlySubEndDate'])?.isAfter(DateTime.now()) == true;
 
         return LayoutBuilder(
           builder: (context, constraints) {
@@ -805,6 +876,7 @@ class _StorePageState extends State<StorePage> {
             isTablet ? 1.00 : 0.82;
 
             return SingleChildScrollView(
+          primary: nested ? true : null,
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(
                 18,
@@ -814,6 +886,8 @@ class _StorePageState extends State<StorePage> {
               ),
               child: Column(
                 children: [
+                  if (_preview.monthly || _preview.firstPurchase)
+                    Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l10n.shop_v2_preview, textAlign: TextAlign.center)),
                   if (isTestingMode)
                     Padding(
                       padding:
@@ -826,6 +900,7 @@ class _StorePageState extends State<StorePage> {
                         ),
                       ),
                     ),
+                  if (isMember) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l10n.monthly_v2_topup_desc, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.primary))),
                   GridView.builder(
                     shrinkWrap: true,
                     physics:
@@ -837,17 +912,20 @@ class _StorePageState extends State<StorePage> {
                       crossAxisSpacing: 14,
                       mainAxisSpacing: 14,
                       childAspectRatio: ratio,
+                      mainAxisExtent: (((constraints.maxWidth - 36 - 14 * (columns - 1)) / columns) / ratio)
+                          .clamp(190.0 * (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.0), double.infinity).toDouble(),
                     ),
                     itemBuilder: (context, index) {
                       final p = regularProducts[index];
-                      final bool isFirst =
-                      !purchaseHistory.contains(
-                        p.productDetails.id,
-                      );
+                      final bool beforeCutover = !_preview.firstPurchase && DateTime.now().toUtc().isBefore(_firstPurchaseCutover);
+                      final bool isFirst = snapshot.hasData &&
+                          !purchaseHistory.contains(p.productDetails.id);
 
                       return ProductCard(
                         productWrapper: p,
                         isFirstPurchase: isFirst,
+                        firstPercent: beforeCutover ? 100 : 20,
+                        isMonthlyMember: isMember,
                         purchaseLaunching: service.isPurchaseLaunching,
                         onPurchase: () async {
                           await _buyStoreProductByPlatform(
@@ -877,7 +955,7 @@ class _StorePageState extends State<StorePage> {
     );
   }
 
-  Widget _buildHistoryList() {
+  Widget _buildHistoryList({bool nested = false}) {
     final l10n = AppLocalizations.of(context)!;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return const SizedBox.shrink();
@@ -910,6 +988,7 @@ class _StorePageState extends State<StorePage> {
         }
 
         return ListView.builder(
+          primary: nested ? true : null,
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(
             18,
@@ -921,9 +1000,25 @@ class _StorePageState extends State<StorePage> {
           itemBuilder: (context, index) {
             final data =
             docs[index].data() as Map<String, dynamic>;
-            final String title =
+            final String rawTitle =
                 data['title'] ?? l10n.shop_unknown_item;
             final int amount = data['amount'] ?? 0;
+            String title = rawTitle;
+            final sku = data['productId']?.toString() ?? '';
+            final first = data['firstPurchasePercent'];
+            final member = data['memberBonusPercent'];
+            // Only new structured top-ups: never guess historical bonus percentages.
+            if (data['type'] == 'purchase' &&
+                amount > 0 &&
+                RegExp(r'^(com\.lianlian\.points_|web_points_)\d+$').hasMatch(sku) &&
+                first is num && member is num) {
+              final labels = <String>[
+                if (first > 0) l10n.shop_first_bonus_percent(first.toInt()),
+                if (member > 0) l10n.shop_member_bonus_percent(member.toInt()),
+              ];
+              title = l10n.shop_log_top_up_normal(amount);
+              if (labels.isNotEmpty) title += ' (${labels.join(' · ')})';
+            }
             final Timestamp? timestamp =
             data['createdAt'] as Timestamp?;
 
@@ -939,6 +1034,7 @@ class _StorePageState extends State<StorePage> {
 
             return _HistoryCard(
               title: title,
+              sourceTitle: rawTitle,
               timeString: timeString,
               amount: amount,
               isIncome: isIncome,
@@ -953,6 +1049,7 @@ class _StorePageState extends State<StorePage> {
 
 class MonthlyCardBanner extends StatelessWidget {
   final dynamic productWrapper;
+  final bool monthlyPreview;
   final int daysRemaining;
   final bool isLimitReached;
   final bool purchaseLaunching;
@@ -961,6 +1058,7 @@ class MonthlyCardBanner extends StatelessWidget {
   const MonthlyCardBanner({
     super.key,
     required this.productWrapper,
+    this.monthlyPreview = false,
     required this.daysRemaining,
     required this.isLimitReached,
     required this.purchaseLaunching,
@@ -1020,7 +1118,7 @@ class MonthlyCardBanner extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          l10n.shop_monthly_card_name,
+                          _monthlyV2Active(preview: monthlyPreview) ? l10n.shop_monthly_v2_name : l10n.shop_monthly_card_name,
                           maxLines: isPhone ? 2 : 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.notoSerifTc(
@@ -1037,7 +1135,7 @@ class MonthlyCardBanner extends StatelessWidget {
                               ? l10n.shop_monthly_card_status_active(
                             daysRemaining,
                           )
-                              : l10n.shop_monthly_card_promo_desc,
+                              : (_monthlyV2Active(preview: monthlyPreview) ? l10n.shop_monthly_v2_renewal : l10n.shop_monthly_card_promo_desc),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.notoSerifTc(
@@ -1055,7 +1153,7 @@ class MonthlyCardBanner extends StatelessWidget {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
-                  onPressed: () => _showMonthlyPassManual(context),
+                  onPressed: () => _showMonthlyPassManual(context, monthlyPreview: monthlyPreview),
                   icon: Icon(
                     Icons.help_outline_rounded,
                     size: 15,
@@ -1099,6 +1197,19 @@ class MonthlyCardBanner extends StatelessWidget {
                 subtitle: '+250',
               ),
               const SizedBox(height: 8),
+              if (monthlyPreview) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(l10n.shop_v2_preview, textAlign: TextAlign.center)),
+              if (_monthlyV2Active(preview: monthlyPreview)) ...[
+              ..._monthlyPerks(l10n).map((perk) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _PerkTile(
+                  title: perk.key,
+                  subtitle: perk.value,
+                ),
+              )),
+              Text(l10n.monthly_v2_max_total, textAlign: TextAlign.center,
+                style: TextStyle(color: primary, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              ],
               _PerkTile(
                 imagePath:
                 'assets/images/store/store_icon_calendar.png',
@@ -1132,7 +1243,7 @@ class MonthlyCardBanner extends StatelessWidget {
                         ? l10n.shop_monthly_card_status_active(
                       daysRemaining,
                     )
-                        : l10n.shop_monthly_card_promo_desc,
+                        : (_monthlyV2Active(preview: monthlyPreview) ? l10n.shop_monthly_v2_renewal : l10n.shop_monthly_card_promo_desc),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.notoSerifTc(
@@ -1220,12 +1331,12 @@ class MonthlyCardBanner extends StatelessWidget {
 }
 
 class _PerkTile extends StatelessWidget {
-  final String imagePath;
+  final String? imagePath;
   final String title;
   final String subtitle;
 
   const _PerkTile({
-    required this.imagePath,
+    this.imagePath,
     required this.title,
     required this.subtitle,
   });
@@ -1250,20 +1361,22 @@ class _PerkTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: primary.withValues(alpha: 0.05),
+          if (imagePath != null) ...[
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: primary.withValues(alpha: 0.05),
+              ),
+              padding: const EdgeInsets.all(6),
+              child: Image.asset(
+                imagePath!,
+                fit: BoxFit.contain,
+              ),
             ),
-            padding: const EdgeInsets.all(6),
-            child: Image.asset(
-              imagePath,
-              fit: BoxFit.contain,
-            ),
-          ),
-          const SizedBox(width: 8),
+            const SizedBox(width: 8),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment:
@@ -1271,8 +1384,7 @@ class _PerkTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  softWrap: true,
                   style: GoogleFonts.notoSerifTc(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
@@ -1282,8 +1394,6 @@ class _PerkTile extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.notoSerifTc(
                     fontSize: 10.5,
                     height: 1.35,
@@ -1303,6 +1413,8 @@ class _PerkTile extends StatelessWidget {
 class ProductCard extends StatelessWidget {
   final dynamic productWrapper;
   final bool isFirstPurchase;
+  final int firstPercent;
+  final bool isMonthlyMember;
   final bool purchaseLaunching;
   final Future<void> Function() onPurchase;
 
@@ -1310,6 +1422,8 @@ class ProductCard extends StatelessWidget {
     super.key,
     required this.productWrapper,
     this.isFirstPurchase = false,
+    this.firstPercent = 100,
+    this.isMonthlyMember = false,
     required this.purchaseLaunching,
     required this.onPurchase,
   });
@@ -1379,7 +1493,8 @@ class ProductCard extends StatelessWidget {
 
     final String id = productWrapper.productDetails.id;
     final String pointsText = id.split('_').last;
-    final int points = int.tryParse(pointsText) ?? 0;
+    final int skuPoints = int.tryParse(pointsText) ?? 0;
+    final int points = skuPoints == 2350 ? 2300 : (skuPoints == 3450 ? 3400 : skuPoints);
     final String romanticName =
     _getRomanticName(id, l10n);
     final String imagePath = _getFlowerAsset(points);
@@ -1455,7 +1570,7 @@ class ProductCard extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               l10n.flowerPointsCount(
-                                pointsText,
+                                points.toString(),
                               ),
                               maxLines: 1,
                               overflow:
@@ -1468,34 +1583,35 @@ class ProductCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (isFirstPurchase) ...[
+                            if (isFirstPurchase || isMonthlyMember) ...[
                               const SizedBox(height: 7),
                               Container(
-                                padding:
-                                const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 3,
-                                ),
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: Colors.redAccent
-                                      .withValues(alpha: 0.07),
-                                  borderRadius:
-                                  BorderRadius.circular(8),
+                                  color: (isFirstPurchase ? Colors.redAccent : primary).withValues(alpha: 0.07),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: Text(
-                                  l10n
-                                      .shop_first_purchase_bonus,
-                                  maxLines: 1,
-                                  overflow:
-                                  TextOverflow.ellipsis,
-                                  style:
-                                  GoogleFonts.notoSerifTc(
-                                    color:
-                                    Colors.redAccent,
-                                    fontSize: 9,
-                                    fontWeight:
-                                    FontWeight.w600,
-                                  ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (isFirstPurchase)
+                                      Text(
+                                        firstPercent == 100
+                                            ? l10n.shop_first_purchase_bonus
+                                            : l10n.shop_first_bonus_percent(firstPercent),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.notoSerifTc(color: Colors.redAccent, fontSize: 9, fontWeight: FontWeight.w600),
+                                      ),
+                                    if (isMonthlyMember)
+                                      Text(
+                                        l10n.shop_member_bonus_percent(5),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.notoSerifTc(color: primary, fontSize: 9, fontWeight: FontWeight.w600),
+                                      ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -1543,18 +1659,21 @@ class ProductCard extends StatelessWidget {
 
 class _HistoryCard extends StatelessWidget {
   final String title;
+  final String? sourceTitle;
   final String timeString;
   final int amount;
   final bool isIncome;
 
   const _HistoryCard({
     required this.title,
+    this.sourceTitle,
     required this.timeString,
     required this.amount,
     required this.isIncome,
   });
 
   String _resolveIcon() {
+    final title = sourceTitle ?? this.title;
     final lower = title.toLowerCase();
 
     if (title.contains('簽到') ||
@@ -1592,8 +1711,8 @@ class _HistoryCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 12,
+        horizontal: 12,
+        vertical: 16,
       ),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface.withValues(alpha: 0.97),
@@ -1624,7 +1743,7 @@ class _HistoryCard extends StatelessWidget {
               fit: BoxFit.contain,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment:
@@ -1632,15 +1751,16 @@ class _HistoryCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  softWrap: true,
+                  overflow: TextOverflow.clip,
                   style: GoogleFonts.notoSerifTc(
                     fontSize: 14,
+                    height: 1.45,
                     fontWeight: FontWeight.w600,
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
                   timeString,
                   style: GoogleFonts.notoSerifTc(
@@ -1685,7 +1805,7 @@ class MockProductDetails {
   MockProductDetails({required this.id, required this.price});
 }
 
-void _showMonthlyPassManual(BuildContext context) {
+void _showMonthlyPassManual(BuildContext context, {bool monthlyPreview = false}) {
   final l10n = AppLocalizations.of(context)!;
 
   showModalBottomSheet(
@@ -1706,7 +1826,7 @@ void _showMonthlyPassManual(BuildContext context) {
           ),
         ),
         child: SafeArea(
-          child: Column(
+          child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1736,6 +1856,14 @@ void _showMonthlyPassManual(BuildContext context) {
                 ],
               ),
               const SizedBox(height: 20),
+              if (_monthlyV2Active(preview: monthlyPreview)) ...[
+                _buildManualItem(
+                  context: context,
+                  title: l10n.passGuideV2Title,
+                  content: l10n.passGuideV2Content,
+                ),
+                const SizedBox(height: 16),
+              ],
               _buildManualItem(
                 context: context,
                 title: l10n.passGuideRegenerateTitle,
@@ -1777,7 +1905,7 @@ void _showMonthlyPassManual(BuildContext context) {
                 ),
               ),
             ],
-          ),
+          )),
         ),
       );
     },

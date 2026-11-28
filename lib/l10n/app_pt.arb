@@ -1904,7 +1904,8 @@
   "shop_tab_history": "Histórico de Transações",
   "shop_empty_history": "Ainda não há registros de flores!",
   "shop_unknown_item": "Item desconhecido",
-  "shop_first_purchase_bonus": "Bônus de 20% na primeira compra!",  "story_summary_title": "Nossa História",
+  "shop_first_purchase_bonus": "1ª compra +100%",
+  "story_summary_title": "Nossa História",
   "story_summary_empty_content": "O conteúdo do resumo está vazio.",
   "story_summary_deleted_toast": "Esta memória foi removida",
   "story_summary_empty_list": "A história de vocês ainda não começou...\nConversem mais e deixem que {name}\nescreva a primeira memória de vocês!",
@@ -1953,7 +1954,8 @@
     }
   },
   "shop_log_monthly_card": "Ativado: Contrato Estelar (Pontos instantâneos do cartão mensal)",
-  "shop_log_top_up_double": "Recarga: {points} pontos (inclui bônus de 20% na primeira compra)",  "@shop_log_top_up_double": {
+  "shop_log_top_up_double": "Recarga: {points} pontos (inclui bônus de 100% na primeira compra)",
+  "@shop_log_top_up_double": {
     "placeholders": {
       "points": {
         "type": "int"
@@ -1977,7 +1979,7 @@
       }
     }
   },
-  "shop_purchase_success_double_bonus": "Parabéns! Você desbloqueou um bônus de 20% na primeira compra!",
+  "shop_purchase_success_double_bonus": "Parabéns! Você desbloqueou um bônus de 100% na primeira compra!",
   "shop_purchase_awesome": "Incrível",
   "shop_purchase_failed_title": "Compra cancelada ou falhou",
   "shop_purchase_failed_body": "Nenhuma cobrança foi feita.\n\n(Código de erro: {errorCode})",
@@ -2153,12 +2155,12 @@
       }
     }
   },
-  "passGuideTitle": "Guia Exclusivo do Cartão Mensual Lianlian",
+  "passGuideTitle": "Por que preciso do Cartão Mensal?",
   "passGuideRegenerateTitle": "Por que você precisa de 'Regenerar'?",
   "passGuideRegenerateContent": "Às vezes, a IA pode agir como um pedaço de madeira insensível. Quando você se deparar com uma resposta insatisfatória, basta pressionar 'Regenerar' para voltar no tempo! Você pode fazê-lo repensar as palavras até que ele diga aquela frase perfeita que fará seu coração disparar.",
   "passGuideAffectionTitle": "Para que serve o Impulso de Afinidade?",
   "passGuideAffectionContent": "No jogo, a afinidade é a única chave para desbloquear os 'segredos profundos' e as 'fotos íntimas privadas' dos personagens. O bônus de 20% permite que você entre no fundo do coração dele mais rápido do que qualquer outra pessoa.",
-  "passGuideUnlockButton": "Entendi, desbloquear agora!",
+  "passGuideUnlockButton": "Fechar",
   "pleaseWait": "Por favor, aguarde",
   "createNewProfileTitle": "Criar Novo Perfil Shiguang",
   "editProfileTitle": "Editar Perfil Shiguang",
@@ -6969,5 +6971,637 @@
   "store_pack_1290_name1": "Pacote Amor Verdadeiro",
   "store_pack_1314_name1": "Pacote Para Toda a Vida",
   "store_pack_1930_name1": "Pacote Juramento",
-  "store_pack_2990_name1": "Pacote Amantes Eternos"
+  "store_pack_2990_name1": "Pacote Amantes Eternos",
+  "shop_monthly_v2_name": "Pacto Lunar",
+  "shop_monthly_v2_renewal": "Válido por 30 dias. Renovação manual, sem cobrança automática.",
+  "monthly_v2_daily_title": "Presente diário",
+  "monthly_v2_daily_desc": "Resgate 30 Flores por dia no Diário de Batimentos durante os 30 dias de validade do passe.",
+  "monthly_v2_topup_title": "Bônus de recarga",
+  "monthly_v2_topup_desc": "Ganhe 5% a mais em cada pacote de Flores durante a validade, sem limite de compras. Acumula com o bônus da primeira compra de cada pacote.",
+  "monthly_v2_collection_title": "Coleção exclusiva",
+  "monthly_v2_collection_desc": "Uma moldura de avatar, 8 figurinhas e um fundo de chat. Resgate na caixa de correio para guardar para sempre. Cada conjunto só pode ser resgatado uma vez.",
+  "monthly_v2_badge_title": "Emblema do Pacto Lunar",
+  "monthly_v2_badge_desc": "Exibido enquanto o passe estiver ativo e ocultado ao expirar.",
+  "monthly_v2_max_total": "Até 1.150 Flores se resgatar todos os dias",
+  "shop_v2_preview": "Prévia de teste de 1º de dezembro · Use o pagamento de teste da plataforma",
+  "shop_first_bonus_percent": "1ª compra +{percent}%",
+  "@shop_first_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "shop_member_bonus_percent": "Membro +{percent}%",
+  "@shop_member_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "monthly_v2_task_locked": "Ative o Pacto Lunar para desbloquear esta tarefa.",
+  "heartbeat_tasks_load_failed": "Não foi possível carregar as tarefas. Volte e tente novamente.",
+  "passGuideV2Title": "Para quem é o passe?",
+  "passGuideV2Content": "Se você conversa diariamente, recarrega com frequência ou gosta de colecionar, o passe ajuda a planejar o orçamento de chat. Se as recompensas gratuitas já são suficientes, não é necessário comprá-lo.",
+  "monthly_v2_collection_claim": "Resgate sua coleção exclusiva na caixa de correio.",
+  "reward_claim_named": "Resgatado: {name}",
+  "@reward_claim_named": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "comment_photo_reload": "Recarregar",
+  "limited_memory_permission": "Não é possível gerar esta memória agora. Verifique os requisitos do evento e do personagem.",
+  "limited_memory_conditions": "O evento, o custo ou o saldo de flores pode ter mudado. Verifique e tente novamente.",
+  "limited_memory_data_changed": "Os dados mudaram. Confira novamente a imagem do personagem e as configurações do evento.",
+  "limited_memory_status_unknown": "Não foi possível confirmar o resultado. Consulte o status novamente.",
+  "limited_memory_refunded": "A última geração falhou. O reembolso foi concluído.",
+  "limited_memory_generate_again": "Gerar outra memória exclusiva",
+  "limited_memory_generate": "Gerar memória exclusiva",
+  "limited_memory_confirm_cost": "Custa {cost} flores. Cada cartão pode variar. Cartões salvos não serão substituídos; falhas serão reembolsadas automaticamente. Gerar?",
+  "@limited_memory_confirm_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_confirm_generate": "Confirmar geração",
+  "limited_memory_pending_short": "Uma memória já está em processamento. Consulte mais tarde.",
+  "limited_memory_weaving": "Criando sua memória especial…",
+  "limited_memory_count": "Memórias exclusivas colecionadas: {count}",
+  "@limited_memory_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_latest": "Ver última memória",
+  "limited_memory_all_collection": "Ver toda a coleção",
+  "limited_memory_pending": "Uma memória está em processamento na sua conta. Consulte depois. Não pague duas vezes.",
+  "limited_memory_refresh": "Consultar status novamente",
+  "limited_memory_reference": "Escolher uma imagem de referência do personagem",
+  "limited_memory_no_image": "Este personagem não tem imagens utilizáveis no momento.",
+  "limited_memory_cost": "Por geração: {cost} flores",
+  "@limited_memory_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_again_cost": "Gerar novamente · {cost} flores",
+  "@limited_memory_generate_again_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_cost": "Gerar memória exclusiva · {cost} flores",
+  "@limited_memory_generate_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_regenerate_note": "Gere novamente durante o evento ou exclua cartões da coleção.",
+  "limited_memory_unavailable": "A geração está indisponível neste evento ou capítulo. As coleções existentes continuam acessíveis.",
+  "limited_memory_image_retry": "Imagem indisponível. Tente novamente na coleção.",
+  "limited_memory_saved": "Salvo permanentemente no seu arquivo Shiguang",
+  "limited_memory_view_collection": "Ver coleção",
+  "limited_memory_delete_title": "Excluir memória exclusiva?",
+  "limited_memory_delete_notice": "A exclusão é permanente e as flores gastas não serão devolvidas. Você pode pagar para gerar novamente durante o evento. As demais coleções não serão afetadas.",
+  "limited_memory_delete": "Excluir memória exclusiva",
+  "role_agreement_call_loading": "Chamada do personagem · Carregando…",
+  "role_agreement_call_decline": "Recusar",
+  "role_agreement_call_answer": "Atender",
+  "role_agreement_call_connecting": "Conectando…",
+  "role_agreement_call_title": "Compromisso Shiguang · Chamada do personagem",
+  "role_agreement_call_ringing": "Ligando para você…",
+  "role_agreement_call_cost": "20 flores serão cobradas ao conectar",
+  "role_agreement_call_decline_error": "Não foi possível recusar: {error}",
+  "@role_agreement_call_decline_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_answer_error": "Não foi possível atender: {error}",
+  "@role_agreement_call_answer_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_open_error": "Não foi possível abrir a chamada agendada: {error}",
+  "@role_agreement_call_open_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_missing": "Chamada agendada não encontrada. Crie o compromisso novamente.",
+  "role_agreement_call_unavailable": "Não é possível atender agora. Tente mais tarde.",
+  "role_agreement_call_already_answered": "Esta chamada já foi atendida.",
+  "role_agreement_call_closed": "A tela da chamada foi fechada",
+  "role_agreement_missing": "Compromisso do personagem não encontrado",
+  "role_agreement_call_ended_or_early": "A chamada agendada terminou ou ainda não chegou a hora",
+  "role_agreement_call_character_missing": "Personagem da chamada não encontrado",
+  "role_agreement_modify_confirm": "Alterar compromisso Shiguang?",
+  "role_agreement_original_time": "Original: {time}",
+  "@role_agreement_original_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_new_time": "Alterar para: {time}",
+  "@role_agreement_new_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_keep_call": "Manter o método de chamada original",
+  "role_agreement_keep_notification": "Manter o lembrete gratuito original",
+  "role_agreement_modify_note": "Até confirmar, o compromisso original não muda e não será criada outra chamada.",
+  "role_agreement_keep_original": "Manter compromisso original",
+  "role_agreement_future_time": "Escolha uma data e hora futuras",
+  "role_agreement_modify_error": "Falha ao alterar. Compromisso original mantido: {error}",
+  "@role_agreement_modify_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_updating": "Atualizando…",
+  "role_agreement_create": "Criar compromisso Shiguang?",
+  "role_agreement_confirm_datetime": "Confirme a data e a hora",
+  "role_agreement_free_notification": "Lembrete do personagem por mensagem (grátis)",
+  "role_agreement_paid_call": "Chamada do personagem (20 flores ao atender)",
+  "role_agreement_schedule_note": "Uma notificação será agendada após confirmar. A chamada só custa 20 flores após confirmar o atendimento.",
+  "role_agreement_save_error": "Não foi possível salvar o compromisso: {error}",
+  "@role_agreement_save_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_confirm": "Confirmar compromisso",
+  "role_agreement_modified": "Compromisso atualizado. Não haverá aviso no horário original.",
+  "role_agreement_created": "Compromisso criado! Veja os compromissos no memorando do personagem.",
+  "role_agreement_dnd_on": "Não perturbe ativado (23:00–08:00)",
+  "role_agreement_dnd_settings": "Configurações de não perturbe",
+  "role_agreement_dnd_title": "Não perturbe para compromissos",
+  "role_agreement_dnd_disable_note": "Não perturbe está ativo das 23:00 às 08:00. Compromissos nesse período não enviam avisos nem chamadas e não serão repetidos depois. Desativar?",
+  "role_agreement_dnd_enable_note": "Ativar não perturbe das 23:00 às 08:00? Compromissos serão marcados como não enviados e chamadas não serão repetidas.",
+  "role_agreement_dnd_disable": "Desativar não perturbe",
+  "role_agreement_dnd_enable": "Ativar não perturbe",
+  "role_agreement_dnd_error": "Falha ao configurar não perturbe: {error}",
+  "@role_agreement_dnd_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_cancel_title": "Cancelar compromisso do personagem?",
+  "role_agreement_cancel_note": "Após o cancelamento, o compromisso não será realizado.",
+  "role_agreement_confirm_cancel": "Confirmar cancelamento",
+  "role_agreement_cancelled": "Compromisso do personagem cancelado",
+  "role_agreement_cannot_edit": "O compromisso começou ou não pode ser alterado",
+  "role_agreement_chat_missing": "Informações do chat do compromisso não encontradas",
+  "role_agreement_edit": "Editar compromisso do personagem",
+  "role_agreement_edit_datetime": "Toque para alterar data e hora",
+  "role_agreement_keep_time": "Manter horário original",
+  "role_agreement_time_updated": "Horário do compromisso atualizado",
+  "role_agreement_delete_title": "Excluir compromisso do personagem?",
+  "role_agreement_delete_note": "Avisos não enviados também serão cancelados. A exclusão é irreversível.",
+  "role_agreement_deleted": "Compromisso do personagem excluído",
+  "role_agreement_sign_in": "Entre para ver os compromissos do personagem",
+  "role_agreement_load_error": "Não foi possível carregar os compromissos: {error}",
+  "@role_agreement_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_empty": "Ainda não há compromissos do personagem",
+  "role_agreement_empty_note": "Combine e confirme um horário de lembrete no chat casual do personagem. O compromisso aparecerá aqui.",
+  "role_agreement_incoming": "Chamada do personagem",
+  "role_agreement_reminder": "Lembrete por mensagem",
+  "role_agreement_no_content": "Sem detalhes do compromisso",
+  "role_agreement_charge_note": "Confirme a cobrança de 20 flores antes de atender; não há cobrança sem atendimento.",
+  "role_agreement_time_pending": "Horário a confirmar",
+  "role_agreement_status_scheduled": "Agendado",
+  "role_agreement_status_pending": "Lembrete aguardando ativação",
+  "role_agreement_status_missed": "Perdida",
+  "role_agreement_status_ringing": "Aguardando atendimento",
+  "role_agreement_status_accepted": "Em chamada",
+  "role_agreement_status_refunded": "Falha na conexão (flores devolvidas)",
+  "role_agreement_status_delivery_failed": "Falha ao enviar notificação",
+  "role_agreement_status_dnd": "Não enviado durante não perturbe",
+  "role_agreement_status_unknown": "Status: {status}",
+  "@role_agreement_status_unknown": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_status_completed": "Concluído",
+  "role_agreement_status_cancelled": "Cancelado",
+  "ui_sign_in_again": "Entre novamente e tente outra vez.",
+  "world_regenerate_insufficient": "Flores insuficientes. Regenerar custa {price} flores.",
+  "@world_regenerate_insufficient": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_paid_confirm": "As 3 regenerações grátis de hoje acabaram. O modo original custa {price} flores. Continuar?",
+  "@world_regenerate_paid_confirm": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_mode_cost_success": "{price} flores por resposta bem-sucedida",
+  "@world_mode_cost_success": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_photo_unavailable": "A IA do mundo ainda não aceita envio ou reconhecimento de fotos. A foto não será enviada nem haverá cobrança até a API de mídia estar pronta.",
+  "world_character_state": "{name} · Estado do personagem",
+  "@world_character_state": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_segment_confirm": "Excluir apenas este trecho de “{speaker}”? Outros personagens e a narração permanecerão. Não é possível desfazer.",
+  "@world_delete_segment_confirm": {
+    "placeholders": {
+      "speaker": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_selected_confirm": "Excluir os {count} trechos selecionados? Personagens e narração não selecionados serão mantidos. Não é possível desfazer.",
+  "@world_delete_selected_confirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_screenshot_title": "Momentos especiais com {name}",
+  "@world_screenshot_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_selected_count": "{count} trechos selecionados (toque para selecionar mais)",
+  "@world_selected_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_tooltip": "Regenerar (3 vezes grátis por dia, depois conforme o modo)",
+  "world_continue_tooltip": "Continuar resposta (cobrança pelo modo atual)",
+  "world_retry_after_back": "{error}\nVolte e tente novamente.",
+  "@world_retry_after_back": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "world_brand_footer": "Lianlian Shiguang · Mundo aberto",
+  "activity_daily_checkin": "Check-in diário do evento",
+  "activity_daily_note": "Faça check-in diário para ganhar recompensas (reinicia às 00:00, horário de Taiwan).",
+  "activity_checkin_success": "Check-in concluído! Recebeu {amount} {reward}!",
+  "@activity_checkin_success": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_failed": "Falha no check-in. Tente mais tarde.",
+  "activity_checkin_closed": "O check-in do evento não está disponível agora",
+  "activity_checkin_login": "Entre para resgatar recompensas de check-in",
+  "activity_checkin_load_failed": "Não foi possível carregar o histórico de check-in",
+  "activity_today_reward": "Recompensa de hoje: {reward}",
+  "@activity_today_reward": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_days": "Dias de check-in acumulados: {days}",
+  "@activity_checkin_days": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "activity_checkin_claim": "Resgatar recompensa de hoje",
+  "creator_monthly_combined_note": "Publique 3 personagens ou mundos no total para receber 300 flores.",
+  "creator_monthly_breakdown": "Personagens públicos: {characters} · Mundos públicos: {worlds}",
+  "@creator_monthly_breakdown": {
+    "placeholders": {
+      "characters": {
+        "type": "int"
+      },
+      "worlds": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_progress": "Obras públicas neste mês: {count} / 3",
+  "@creator_monthly_progress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_claim": "Resgatar 300 flores",
+  "creator_monthly_count_rule": "Personagens e mundos públicos são somados. Cada obra conta uma vez; privadas ou não publicadas ficam de fora.",
+  "creator_monthly_verify_note": "Após completar 3 obras públicas, resgate 300 flores; o servidor verifica o status da recompensa.",
+  "role_agreement_tab_memo": "Minhas notas",
+  "role_agreement_tab_appointments": "Compromissos do personagem",
+  "role_agreement_notice_call": "Compromisso Shiguang · Chamada do personagem",
+  "role_agreement_notice_reminder": "Lembrete do compromisso Shiguang",
+  "role_agreement_notice_due": "Chegou a hora do compromisso",
+  "role_agreement_notice_view_call": "Ver chamada",
+  "role_agreement_notice_view_reminder": "Ver lembrete",
+  "creator_monthly_remaining": "Faltam {count} obras públicas",
+  "@creator_monthly_remaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_partial_failure": "Alguns personagens não carregaram. Puxe para baixo para atualizar.",
+  "limited_memory_character_prompt": "Escolha um personagem com quem conversou para criar uma memória especial do evento.",
+  "limited_memory_character_searching": "Procurando personagens com quem conversou… {checked} / {total}",
+  "@limited_memory_character_searching": {
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_public_chatted": "Personagens públicos com quem conversou",
+  "limited_memory_character_chat_first": "Converse primeiro com um personagem de que gosta e depois crie uma memória exclusiva.",
+  "limited_memory_character_chatted": "Personagens com quem conversou",
+  "social_promotion_invite_title": "A sua obra já está publicada!",
+  "social_promotion_invite_body": "Quer que mais jogadores conheçam a sua obra? Podemos divulgá-la gratuitamente!",
+  "social_promotion_invite_later": "Talvez mais tarde",
+  "social_promotion_invite_accept": "Pedir divulgação",
+  "social_promotion_unsupported_format": "Formato não suportado. Escolha JPG, PNG, WEBP, MP4 ou MOV.",
+  "social_promotion_media_limit": "Imagens: até 10 MB; vídeos: até 50 MB.",
+  "social_promotion_media_size_invalid": "O tamanho do ficheiro não cumpre os limites.",
+  "social_promotion_incomplete": "Preencha o texto, o ficheiro, o nome e o ID de criador e aceite a autorização.",
+  "social_promotion_submitted": "Pedido de divulgação enviado. Obrigado pela sua criação!",
+  "social_promotion_title": "Programa de divulgação oficial",
+  "social_promotion_hero_title": "Faça a sua obra chegar a mais pessoas",
+  "social_promotion_hero_subtitle": "Toda criação merece ser vista.",
+  "social_promotion_intro": "Obrigado por criar uma história única em Lianlian Shiguang! Para receber divulgação oficial gratuita, envie um texto e um ficheiro multimédia. O seu nome e ID de criador serão acrescentados automaticamente ao final.",
+  "social_promotion_no_works": "Ainda não tem obras públicas elegíveis. Publique primeiro uma personagem ou um mundo.",
+  "social_promotion_work": "Obra a divulgar",
+  "social_promotion_world": "Mundo",
+  "social_promotion_published": "Divulgação concluída",
+  "social_promotion_pending": "Enviado · A aguardar análise",
+  "social_promotion_return_reason": "Motivo da devolução: ",
+  "social_promotion_incomplete_previous": "O pedido anterior ficou incompleto. Selecione novamente o ficheiro e envie.",
+  "social_promotion_caption": "Texto de divulgação",
+  "social_promotion_caption_hint": "Apresente a sua personagem ou mundo aos jogadores.",
+  "social_promotion_not_set": "Não definido",
+  "social_promotion_creator_id": "ID de criador",
+  "social_promotion_appended": "Acrescentado automaticamente ao final do texto, sem precisar de repetir.",
+  "social_promotion_identity_required": "Defina primeiro o seu nome de utilizador e ID de jogador no perfil.",
+  "social_promotion_media": "Material de divulgação",
+  "social_promotion_video": "Vídeo",
+  "social_promotion_image": "Imagem",
+  "social_promotion_preview": "Pré-visualização do ficheiro",
+  "social_promotion_preview_unavailable": "Este dispositivo não permite a pré-visualização, mas pode enviar o ficheiro original.",
+  "social_promotion_preview_original": "Pré-visualizar original",
+  "social_promotion_upload": "Enviar uma imagem ou um vídeo",
+  "social_promotion_replace": "Substituir ficheiro",
+  "social_promotion_format_limits": "JPG / PNG / WEBP: 10 MB · MP4 / MOV: 50 MB",
+  "social_promotion_media_use": "Como usamos o seu material",
+  "social_promotion_images_use": "Imagens: adicionaremos o título Lianlian Shiguang, o anúncio da nova personagem ou mundo e o seu nome de criador.",
+  "social_promotion_videos_use": "Vídeos: a obra original será mantida sem alterações. O material será usado na divulgação oficial no Instagram e Threads.",
+  "social_promotion_consent": "Confirmo que tenho os direitos de utilização do material e autorizo a equipa oficial a usar o texto e o ficheiro enviados na divulgação nas redes sociais descrita acima.",
+  "social_promotion_sending": "A enviar… Não saia desta página",
+  "social_promotion_submit": "Enviar pedido de divulgação",
+  "social_promotion_footer": "Gratuita · Opcional · Publicação após análise oficial",
+  "social_promotion_studio_entry": "Pedir divulgação oficial gratuita",
+  "social_promotion_load_failed": "Não foi possível carregar as obras: {error}",
+  "@social_promotion_load_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_status_failed": "Não foi possível carregar o estado do pedido: {error}",
+  "@social_promotion_status_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_select_failed": "Não foi possível selecionar o ficheiro: {error}",
+  "@social_promotion_select_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_submit_failed": "Não foi possível concluir o pedido: {error}",
+  "@social_promotion_submit_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_file_type": "Imagem / vídeo",
+  "world_secret_required_field": "Este campo é obrigatório",
+  "world_secret_editor_explanation": "Escreva o conteúdo do capítulo secreto. A IA compara-o primeiro com acontecimentos reais da história. Pode adicionar uma condição alternativa de desbloqueio, avaliada se o conteúdo não cumprir o critério. Ambas exigem provas reais da história.",
+  "world_secret_backup_condition": "Condição alternativa de desbloqueio (opcional)",
+  "world_secret_condition_hint": "Só será desbloqueado quando a história cumprir realmente a condição; números ou palavras-chave não bastam.",
+  "world_secret_locked_toast": "Ainda não foi desbloqueado",
+  "world_secret_untitled": "Capítulo sem título",
+  "world_secret_chapter_label": "Capítulo {number} · {title}",
+  "@world_secret_chapter_label": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "world_secret_unlock_count": "Desbloqueados: {unlocked} / {total}",
+  "@world_secret_unlock_count": {
+    "placeholders": {
+      "unlocked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "call_realtime_status": "Chamada em tempo real",
+  "call_realtime_speaking": "{name} está falando",
+  "@call_realtime_speaking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "call_realtime_unavailable": "{name} não pode atender no momento.",
+  "@call_realtime_unavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_no_reschedule_target": "Não há compromissos futuros para editar. Crie um primeiro.",
+  "role_agreement_multiple_reschedule_targets": "Há vários compromissos. Escolha qual editar na lista.",
+  "role_agreement_reschedule_time_unknown": "Não foi possível determinar o novo horário automaticamente. Selecione a data e a hora na próxima janela.",
+  "role_agreement_lookup_failed": "Não foi possível carregar os compromissos. Tente novamente mais tarde.",
+  "mail_reward_limited_frame": "Moldura de avatar exclusiva",
+  "mail_reward_limited_sticker": "Figurinha exclusiva",
+  "character_public_intro_description": "Exibido no cartão público do personagem. Escreva uma apresentação para os jogadores.",
+  "character_public_intro_hint": "Apresente o histórico, a história do personagem e o que os jogadores devem saber…",
+  "desktop_chat_select_room": "Escolha uma conversa!",
+  "world_new_story_failed": "Não foi possível iniciar uma nova história. Tente novamente.",
+  "creator_support_case_load_error": "Não foi possível carregar os chamados de criadores: {error}",
+  "@creator_support_case_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "legal_web_document_hint": "Abra o documento oficial em uma nova aba para ler o conteúdo completo.",
+  "legal_web_open_document": "Abrir documento oficial",
+  "character_edit_message_character_settings": "[Personalidade e configurações da personagem]\n{value1}",
+  "@character_edit_message_character_settings": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message": "[Tom e estilo de fala]\n{value1}",
+  "@character_edit_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_variant_b": "[Interações sociais e com o ambiente]\n{value1}",
+  "@character_edit_message_variant_b": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_back": "🚪 Voltando à ProfilePage original: {result}",
+  "@character_edit_message_back": {
+    "placeholders": {
+      "result": {}
+    }
+  },
+  "character_edit_save_character_message": "📦 Preparando a migração de {value1} fragmentos de memória:",
+  "@character_edit_save_character_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_complete": "✅ Migração de {value1} fragmentos de memória concluída",
+  "@character_edit_message_complete": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_background_start": "⏳ Iniciando o pré-carregamento em segundo plano da primeira Voice: {voiceId}",
+  "@character_edit_preload_first_voice_sample_message_background_start": {
+    "placeholders": {
+      "voiceId": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_update": "⚠️ Lista de Voice atualizada; resultados antigos de pré-carregamento ignorados",
+  "character_edit_preload_first_voice_sample_message_background_complete": "✅ Pré-carregamento em segundo plano da primeira Voice concluído",
+  "character_edit_preload_first_voice_sample_message_failed": "⚠️ Falha ao pré-carregar a primeira Voice:",
+  "character_edit_preload_first_voice_sample_message": "✅ matchVoiceFromBank retornou: {value1}",
+  "@character_edit_preload_first_voice_sample_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_error_voice": "Formato de resposta do serviço de voz inválido",
+  "character_edit_error_voice_variant_b": "O serviço de voz não retornou previews",
+  "character_edit_message_success_voice_match": "✅ {value1} vozes correspondentes encontradas no Voice Bank",
+  "@character_edit_message_success_voice_match": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_failed_match": "========== Falha na correspondência do Voice Bank ==========",
+  "character_edit_message_error_match": "========== Erro desconhecido de correspondência do Voice Bank ==========",
+  "character_edit_preview_voice_sample_error_preview": "Formato de resposta do serviço de prévia inválido",
+  "character_edit_preview_voice_sample_error_preview_variant_b": "Os dados de áudio da prévia estão vazios",
+  "character_edit_preview_voice_sample_error_failed_preview": "Falha ao analisar o áudio da prévia",
+  "character_edit_test_voice_settings_message_failed": "========== Falha em testVoiceSettings ==========",
+  "character_edit_confirm_voice_selection_message_selected": "✅ Voice ID real selecionado: {realVoiceId}",
+  "@character_edit_confirm_voice_selection_message_selected": {
+    "placeholders": {
+      "realVoiceId": {}
+    }
+  },
+  "character_edit_confirm_voice_selection_message_save_failed_select": "========== Falha ao salvar a seleção do Voice Bank ==========",
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Falha ao selecionar a voz do Voice Bank =========="
 }

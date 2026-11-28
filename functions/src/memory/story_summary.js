@@ -1,5 +1,6 @@
 const {secureOpenRouterBody} = require('../ai/openrouter_security');
 'use strict';
+const backfill = require('./summary_backfill');
 // Recover only a complete JSON object, and only escape literal control characters
 // within JSON strings. Never guess missing facts, fix broken quotes, or salvage truncation.
 function escapeSummaryJsonStringControls(jsonText) {
@@ -99,6 +100,7 @@ exports.generateStorySummary = onRequest({
     timeoutSeconds: 120, // 寫作需要一點時間，給他 2 分鐘
 }, (req, res) => {
     return cors(req, res, async () => {
+        let leaseRef, leaseToken;
         try {
             // 1. 驗證身分
             const authHeader = req.headers.authorization;
@@ -107,73 +109,58 @@ exports.generateStorySummary = onRequest({
             const decodedToken = await getAuth().verifyIdToken(idToken);
             const userId = decodedToken.uid;
 
-            const {
-                characterId,
-                characterName,
-                playerName,
-                chatHistory,
-                sessionId,
-            } = req.body;
-            const rawSessionId = String(sessionId || "").trim();
-
-            if (!rawSessionId) {
-                return res.status(400).json({
-                    error: "缺少聊天室 ID，無法分開儲存劇情摘要",
-                });
-            }
-
-            const safeSessionId = rawSessionId
-                .replace(/[\/\\#?\[\]\s]/g, "_")
-                .slice(0, 150);
-            if (!characterId || !chatHistory || chatHistory.length === 0) {
-                return res.status(400).json({ error: "缺少參數或歷史對話為空" });
-            }
-
-            // 將對話紀錄轉成純文字格式，方便 AI 閱讀
-            if (!Array.isArray(chatHistory) || chatHistory.length > 64 ||
-                chatHistory.some(msg => !msg || typeof msg !== 'object' || !['user','assistant'].includes(msg.role))) {
-                return res.status(400).json({error: "歷史訊息格式錯誤或超過上限"});
-            }
-            const boundedHistory = chatHistory.slice(-40).map(msg => ({
-                role: msg.role === 'user' ? 'user' : 'assistant',
-                id: String(msg.id || '').slice(0, 160),
-                content: String(msg.content || msg.text || '').slice(0, 6000),
-            }));
-            const formattedHistory = boundedHistory.map(msg =>
-                `${msg.role === 'user' ? playerName : characterName}: ${msg.content}`
-            ).join('\n');
-            if (formattedHistory.length > 100000) {
-                return res.status(400).json({error: "摘要內容超過長度上限"});
-            }
-            const sessionRef = db.collection("users").doc(userId)
-                .collection("friendships").doc(characterId)
-                .collection("chat_sessions").doc(safeSessionId);
-            const summariesRef = sessionRef.collection("summaries");
-            const memoryRef = sessionRef.collection("memory_context").doc("recent");
-            const batchRef = sessionRef.collection("summary_batches").doc(
-                require('crypto').createHash('sha256').update(JSON.stringify(boundedHistory)).digest('hex')
-            );
-            const batchSnapshot = await batchRef.get();
-            if (batchSnapshot.exists) return res.status(200).json({success:true, alreadyExists:true});
+            const {characterId, characterName: suppliedCharacterName, playerName: suppliedPlayerName, sessionId} = req.body || {};
+            const rawSessionId = String(sessionId || '').trim();
+            const validId = v => typeof v === 'string' && v.length > 0 && v.length <= 150 && !/[\/\\#?\[\]\s]/u.test(v) && v !== '.' && v !== '..';
+            if (!validId(rawSessionId) || !validId(characterId)) return res.status(400).json({error:'INVALID_SUMMARY_ROOM'});
+            // Never trust the client-provided history, count, or checkpoint. The actual room is authoritative.
+            const room = db.collection('artifacts').doc('lianlianshiguang').collection('chat_sessions').doc(rawSessionId);
+            const roomSnap = await room.get();
+            const roomData = roomSnap.data() || {};
+            if (!roomSnap.exists || roomData.userId !== userId || roomData.characterId !== characterId) return res.status(403).json({error:'SUMMARY_ROOM_MISMATCH'});
+            const cleanName = (v,fallback) => String(v||fallback).replace(/[\r\n\t]/gu,' ').slice(0,80);
+            const characterName = cleanName(roomData.characterName || suppliedCharacterName,'角色');
+            const playerName = cleanName(suppliedPlayerName,'玩家');
+            const sessionRef = db.collection('users').doc(userId).collection('friendships').doc(characterId).collection('chat_sessions').doc(rawSessionId);
+            const summariesRef = sessionRef.collection('summaries');
+            const memoryRef = sessionRef.collection('memory_context').doc('recent');
             const memorySnapshot = await memoryRef.get();
-            const previous = memorySnapshot.exists ? memorySnapshot.data() || {} : {};
-            const digest = require('crypto').createHash('sha256')
-                .update(JSON.stringify(boundedHistory)).digest('hex');
-            if (previous.sourceDigest === digest) {
-                return res.status(200).json({success: true, alreadyExists: true});
+            const previous = memorySnapshot.data() || {};
+            // Legacy summaries only recorded the end of a recent window. Never infer coverage of its earlier prefix.
+            let boundary = backfill.legacyMillisBoundary(Number(previous.sourceThroughMillis || 0));
+            let legacyCoverageUnknown = !backfill.validCursor(previous.sourceCursor) && Boolean(boundary || previous.factualContent || previous.totalTurns);
+            if (!backfill.validCursor(previous.sourceCursor) && !boundary) {
+                const legacy = (await summariesRef.orderBy('createdAt','desc').limit(1).get()).docs[0];
+                if (legacy || previous.factualContent || previous.totalTurns) {
+                    legacyCoverageUnknown = true;
+                    const at = previous.updatedAt || legacy?.data()?.createdAt;
+                    boundary = backfill.legacyMillisBoundary(at?.toMillis?.() || 0);
+                    if (!boundary) return res.status(200).json({success:true,skipped:true,reason:'legacy_coverage_unknown'});
+                }
             }
-            const rawThroughMillis = Number(req.body.sourceThroughMillis);
-            const sourceThroughMillis = Number.isFinite(rawThroughMillis) ? Math.max(0, rawThroughMillis) : 0;
-            if (sourceThroughMillis && Number(previous.sourceThroughMillis || 0) > sourceThroughMillis) {
-                return res.status(200).json({success:true, staleBatch:true});
-            }
+            const page = await backfill.readPage(room.collection('messages'),{cursor:previous.sourceCursor,boundary});
+            const batch = backfill.selectBatch(page,{render:d=>{
+                const m=d.data()||{};const role=m.sender==='user'?'user':m.sender==='ai'?'assistant':'';
+                return {role,text:role?String(m.text||'').trim().slice(0,6000):''};
+            }});
+            const completedTurns = batch.items.filter(x=>x.role==='assistant' && x.doc.data()?.orderIndex!==1).length;
+            if (!completedTurns || (batch.items.length<4 && !previous.backfillPending)) return res.status(200).json({success:true,skipped:true,reason:'not_enough_messages'});
+            const formattedHistory = batch.items.map(x=>`${x.role==='user'?playerName:characterName}: ${x.text}`).join('\n');
+            const digest = backfill.digestOf(batch);
+            const batchRef = sessionRef.collection('summary_batches').doc(digest);
+            leaseRef = sessionRef.collection('summary_control').doc('lease');
+            const budgetRef=db.collection('users').doc(userId).collection('story_summary_budget').doc(new Date().toISOString().slice(0,10));
+            leaseToken = await backfill.claimLease(db,leaseRef,FieldValue,{cooldownMs:60000,budgetRef,dailyCap:24});
+            if (!leaseToken) return res.status(200).json({success:true,skipped:true,reason:'cooldown_or_processing',hasMore:true});
+            const fresh = (await memoryRef.get()).data() || {};
+            if (Number(fresh.revision||0)!==Number(previous.revision||0) || !backfill.sameCursor(fresh.sourceCursor,previous.sourceCursor)) return res.status(409).json({error:"SUMMARY_CONTEXT_CHANGED"});
             const revision = Number(previous.revision || 0);
-            const rawTurns = Number(req.body.completedTurns);
-            const turnDelta = Number.isFinite(rawTurns) ? Math.max(0, Math.min(100, Math.trunc(rawTurns))) : 0;
-            const totalTurns = Number(previous.totalTurns || 0) + turnDelta;
+            const totalTurns = Number(previous.totalTurns || 0) + completedTurns;
             const publishedTurns = Number(previous.publishedTurns || 0);
             const publishChapter = totalTurns - publishedTurns >= 20;
-            const previousFacts = String(previous.factualContent || '').slice(0, 4000);
+            const previousFacts = String(previous.factualContent || '').slice(0,4000);
+            const previousDraft = String(previous.pendingChapterDraft || '').slice(0,1200);
+            const sourceThroughMillis = batch.cursor.at.toMillis();
 
             // 2. 🌟 核心寫作 Prompt：小說家筆觸
             const systemPrompt = `
@@ -185,7 +172,7 @@ exports.generateStorySummary = onRequest({
             2. 重點：抓住兩人互動中最有張力、最曖昧、或最關鍵的情感轉折。不需要流水帳紀錄每一句話。
             3. 長度：嚴格控制在 100 到 150 字之間，簡潔而雋永。
             4. 結尾：以一個帶有餘韻的句子收尾（例如：「兩人之間的氣氛似乎又產生了微妙的變化。」）。
-            5. ${publishChapter ? "本次需要content，產生完整的玩家閱讀摘要。" : "本次只更新模型記憶，content留空，不產生玩家閱讀摘要。"}
+            5. content 每批都須產生：延續下方「待發布章節草稿」並加入本批新事件，寫成完整的 100～150 字章節。未滿20輪時只暫存草稿，不顯示給玩家。
 
             另外產生 factualContent，作為同聊天室的事件紀錄，約 300～900 字，內容少時可更短：
             - 依時間順序記下明確事件、物品交付與去向、具體時間地點、關係變化、未完成事項。
@@ -205,7 +192,7 @@ exports.generateStorySummary = onRequest({
             //    120 秒函式上限內保留時間給 Firestore 交易。
             const summaryMessages = [
                 { role: "system", content: systemPrompt },
-                { role: "user", content: `【上次事件紀錄（可能有誤，以較新明確對話為準）】：\n${previousFacts}\n\n【近期對話紀錄】：\n${formattedHistory}` },
+                { role: "user", content: `【上次事件紀錄（可能有誤，以較新明確對話為準）】：\n${previousFacts}\n\n【待發布章節草稿】：\n${previousDraft}\n\n【本批尚未摘要的對話（由舊到新）】：\n${formattedHistory}` },
             ];
             let parsed = null;
             let lastFormatError = null;
@@ -252,7 +239,7 @@ exports.generateStorySummary = onRequest({
                     if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate) ||
                         typeof candidate.content !== 'string' ||
                         typeof candidate.factualContent !== 'string' ||
-                        (publishChapter && !candidate.content.trim()) ||
+                        (!candidate.content.trim()) ||
                         (previousFacts && !candidate.factualContent.trim()) ||
                         candidate.content.trim().length > 1200 ||
                         candidate.factualContent.trim().length > 4000) {
@@ -292,41 +279,47 @@ exports.generateStorySummary = onRequest({
                     success: false, error: 'SUMMARY_GENERATION_FAILED', retryAfterSeconds: 60,
                 });
             }
-            const summaryText = publishChapter ? parsed.content.trim() : '';
+            const summaryText = parsed.content.trim();
             const factualContent = parsed.factualContent.trim();
 
             // 交易避免並行更新覆蓋較新摘要；重試不重複計數或新增卡片。
             const saved = await db.runTransaction(async transaction => {
-                const savedBatch = await transaction.get(batchRef);
-                const latestSnapshot = await transaction.get(memoryRef);
+                const [savedBatch, latestSnapshot, currentRoom, currentLease, ...sourceDocs] = await Promise.all([
+                    transaction.get(batchRef),transaction.get(memoryRef),transaction.get(room),transaction.get(leaseRef),
+                    ...batch.docs.map(d=>transaction.get(d.ref))]);
                 if (savedBatch.exists) return true;
-                const latest = latestSnapshot.exists ? latestSnapshot.data() || {} : {};
-                if (latest.sourceDigest === digest) return true;
-                if (Number(latest.revision || 0) !== revision) return false;
+                const latest = latestSnapshot.data() || {};
+                if (!currentRoom.exists || currentRoom.data()?.userId!==userId || currentRoom.data()?.characterId!==characterId ||
+                    currentLease.data()?.token!==leaseToken || !sourceDocs.every((d,i)=>backfill.sameVersion(d,batch.docs[i])) ||
+                    Number(latest.revision || 0) !== revision || !backfill.sameCursor(latest.sourceCursor,previous.sourceCursor)) return false;
                 transaction.set(memoryRef, {
                     factualContent: factualContent || previousFacts,
                     sourceDigest: digest, revision: revision + 1,
-                    sourceThroughMillis: sourceThroughMillis || Number(previous.sourceThroughMillis || 0),
+                    sourceThroughMillis, sourceCursor:batch.cursor, backfillPending:batch.hasMore,
+                    legacyCoverageUnknown:legacyCoverageUnknown || previous.legacyCoverageUnknown === true,
+                    pendingChapterDraft:publishChapter ? '' : summaryText,
                     totalTurns, publishedTurns: publishChapter ? totalTurns : publishedTurns,
-                    sessionId: rawSessionId, characterId, summaryVersion: 3,
+                    sessionId: rawSessionId, characterId, summaryVersion: 4,
                     updatedAt: FieldValue.serverTimestamp(),
                 });
-                transaction.set(batchRef, {sourceDigest: digest, createdAt:FieldValue.serverTimestamp()});
+                transaction.create(batchRef, {sourceDigest:digest, sourceFrom:backfill.validCursor(previous.sourceCursor)?previous.sourceCursor:null, sourceThrough:batch.cursor, messageCount:batch.items.length, createdAt:FieldValue.serverTimestamp()});
                 if (publishChapter) {
-                    transaction.set(summariesRef.doc(`chapter_${revision + 1}_${digest}`), {
+                    transaction.create(summariesRef.doc(`chapter_${revision + 1}_${digest}`), {
                         content: summaryText, sessionId: rawSessionId, characterId,
-                        summaryVersion: 3, throughTurn: totalTurns,
-                        createdAt: FieldValue.serverTimestamp(),
+                        summaryVersion: 4, throughTurn: totalTurns,
+                        createdAt: batch.cursor.at, generatedAt:FieldValue.serverTimestamp(),
                     });
                 }
                 return true;
             });
             if (!saved) return res.status(409).json({error: "SUMMARY_CONTEXT_CHANGED"});
-            return res.status(200).json({success: true, chapterCreated: publishChapter});
+            return res.status(200).json({success: true, chapterCreated: publishChapter, processedMessages:batch.items.length, hasMore:batch.hasMore, legacyCoverageUnknown:legacyCoverageUnknown || previous.legacyCoverageUnknown===true});
 
         } catch (error) {
-            console.error("生成摘要失敗:", error);
+            console.error("生成摘要失敗:", {code:String(error?.code || error?.name || "unknown").slice(0,64)});
             return res.status(500).json({ error: "SUMMARY_GENERATION_FAILED" });
+        } finally {
+            if (leaseRef && leaseToken) await backfill.releaseLease(db,leaseRef,leaseToken,FieldValue);
         }
     });
 });

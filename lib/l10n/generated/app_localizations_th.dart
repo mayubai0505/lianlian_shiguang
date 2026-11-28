@@ -3439,7 +3439,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get shop_unknown_item => 'ไอเท็มที่ไม่รู้จัก';
 
   @override
-  String get shop_first_purchase_bonus => 'โบนัส 20% สำหรับการซื้อครั้งแรก!';
+  String get shop_first_purchase_bonus => 'ซื้อครั้งแรก +100%';
 
   @override
   String get story_summary_title => 'เรื่องราวของเรา';
@@ -3518,7 +3518,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String shop_log_top_up_double(int points) {
-    return 'เติมเงิน: $points แต้ม (รวมโบนัส 20% สำหรับการซื้อครั้งแรก)';
+    return 'เติมเงิน: $points แต้ม (รวมโบนัส 100% สำหรับการซื้อครั้งแรก)';
   }
 
   @override
@@ -3536,7 +3536,7 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get shop_purchase_success_double_bonus =>
-      'ยินดีด้วย! คุณได้รับโบนัส 20% สำหรับการซื้อครั้งแรก!';
+      'ยินดีด้วย! คุณได้รับโบนัส 100% สำหรับการซื้อครั้งแรก!';
 
   @override
   String get shop_purchase_awesome => 'สุดยอดเลย';
@@ -3788,7 +3788,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get passGuideTitle => 'คู่มือพิเศษสำหรับบัตรรายเดือนเหลียนเหลียน';
+  String get passGuideTitle => 'ทำไมถึงต้องมีบัตรรายเดือน?';
 
   @override
   String get passGuideRegenerateTitle => 'ทำไมต้องใช้ระบบ \"สร้างใหม่\"?';
@@ -3805,7 +3805,7 @@ class AppLocalizationsTh extends AppLocalizations {
       'ในเกมนี้ ค่าความสนิทคือ กุญแจดอกเดียวที่จะปลดล็อก \"ความลับส่วนลึก\" และ \"รูปถ่ายส่วนตัวสุดใกล้ชิด\" ของตัวละคร โบนัสเพิ่มขึ้น 20% จะช่วยให้คุณเดินเข้าไปในส่วนลึกของหัวใจเขาได้เร็วกว่าใครๆ';
 
   @override
-  String get passGuideUnlockButton => 'เข้าใจแล้ว ปลดล็อกทันที!';
+  String get passGuideUnlockButton => 'ปิด';
 
   @override
   String get pleaseWait => 'กรุณารอสักครู่';
@@ -8579,17 +8579,17 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String character_edit_message_character_settings(Object value1) {
-    return '【角色性格與設定】\n$value1';
+    return '[บุคลิกและการตั้งค่าตัวละคร]\n$value1';
   }
 
   @override
   String character_edit_message(Object value1) {
-    return '【說話語氣與風格】\n$value1';
+    return '[น้ำเสียงและรูปแบบการพูด]\n$value1';
   }
 
   @override
   String character_edit_message_variant_b(Object value1) {
-    return '【社交與環境互動】\n$value1';
+    return '[ปฏิสัมพันธ์ทางสังคมและกับสภาพแวดล้อม]\n$value1';
   }
 
   @override
@@ -8599,92 +8599,95 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String character_edit_message_back(Object result) {
-    return '🚪 返回原本的 ProfilePage：$result';
+    return '🚪 กลับไปยัง ProfilePage เดิม: $result';
   }
 
   @override
   String character_edit_save_character_message(Object value1) {
-    return '📦 準備搬移 $value1 則記憶碎片：';
+    return '📦 กำลังเตรียมย้ายชิ้นส่วนความทรงจำ $value1 ชิ้น:';
   }
 
   @override
   String character_edit_message_complete(Object value1) {
-    return '✅ 已完成搬移 $value1 則記憶碎片';
+    return '✅ ย้ายชิ้นส่วนความทรงจำ $value1 ชิ้นเรียบร้อยแล้ว';
   }
 
   @override
   String character_edit_preload_first_voice_sample_message_background_start(
       Object voiceId) {
-    return '⏳ 開始背景預載第一個 Voice：$voiceId';
+    return '⏳ เริ่มโหลด Voice แรกไว้ล่วงหน้าในเบื้องหลัง: $voiceId';
   }
 
   @override
   String get character_edit_preload_first_voice_sample_message_update =>
-      '⚠️ Voice 清單已更新，略過舊的預載結果';
+      '⚠️ อัปเดตรายการ Voice แล้ว ข้ามผลการโหลดล่วงหน้าเดิม';
 
   @override
   String
       get character_edit_preload_first_voice_sample_message_background_complete =>
-          '✅ 第一個 Voice 已背景預載完成';
+          '✅ โหลด Voice แรกไว้ล่วงหน้าในเบื้องหลังเรียบร้อยแล้ว';
 
   @override
   String get character_edit_preload_first_voice_sample_message_failed =>
-      '⚠️ 第一個 Voice 預載失敗：';
+      '⚠️ โหลด Voice แรกล่วงหน้าไม่สำเร็จ:';
 
   @override
   String character_edit_preload_first_voice_sample_message(Object value1) {
-    return '✅ matchVoiceFromBank 回傳：$value1';
+    return '✅ matchVoiceFromBank ส่งค่ากลับ: $value1';
   }
 
   @override
-  String get character_edit_error_voice => '語音服務回傳格式錯誤';
+  String get character_edit_error_voice =>
+      'รูปแบบการตอบกลับของบริการเสียงไม่ถูกต้อง';
 
   @override
-  String get character_edit_error_voice_variant_b => '語音服務沒有回傳 previews';
+  String get character_edit_error_voice_variant_b =>
+      'บริการเสียงไม่ได้ส่ง previews กลับมา';
 
   @override
   String character_edit_message_success_voice_match(Object value1) {
-    return '✅ 成功配對 $value1 個 Voice Bank 聲音';
+    return '✅ จับคู่เสียงจาก Voice Bank สำเร็จ $value1 เสียง';
   }
 
   @override
   String get character_edit_message_failed_match =>
-      '========== Voice Bank 配對失敗 ==========';
+      '========== จับคู่เสียง Voice Bank ไม่สำเร็จ ==========';
 
   @override
   String get character_edit_message_error_match =>
-      '========== Voice Bank 配對未知錯誤 ==========';
+      '========== เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุในการจับคู่ Voice Bank ==========';
 
   @override
-  String get character_edit_preview_voice_sample_error_preview => '試聽服務回傳格式錯誤';
+  String get character_edit_preview_voice_sample_error_preview =>
+      'รูปแบบการตอบกลับของบริการฟังตัวอย่างไม่ถูกต้อง';
 
   @override
   String get character_edit_preview_voice_sample_error_preview_variant_b =>
-      '試聽音訊資料為空';
+      'ข้อมูลเสียงตัวอย่างว่างเปล่า';
 
   @override
   String get character_edit_preview_voice_sample_error_failed_preview =>
-      '試聽音訊解析失敗';
+      'แยกวิเคราะห์เสียงตัวอย่างไม่สำเร็จ';
 
   @override
   String get character_edit_test_voice_settings_message_failed =>
-      '========== testVoiceSettings 失敗 ==========';
+      '========== testVoiceSettings ไม่สำเร็จ ==========';
 
   @override
   String character_edit_confirm_voice_selection_message_selected(
       Object realVoiceId) {
-    return '✅ Voice選定正式 Voice ID：$realVoiceId';
+    return '✅ เลือก Voice ID จริงแล้ว: $realVoiceId';
   }
 
   @override
   String
       get character_edit_confirm_voice_selection_message_save_failed_select =>
-          '========== 儲存 Voice Bank 選擇失敗 ==========';
+          '========== บันทึกการเลือก Voice Bank ไม่สำเร็จ ==========';
 
   @override
   String
       get character_edit_confirm_voice_selection_message_failed_voice_selected =>
-          '========== 選定 Voice Bank 聲音失敗 ==========';
+          '========== เลือกเสียง Voice Bank ไม่สำเร็จ ==========';
 
   @override
   String get character_to_map_message_creator => 'ครีเอเตอร์ลึกลับ';
@@ -13532,4 +13535,900 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get characterEditWorldLoreHint =>
       'เช่น ภูมิหลังของโลก กลุ่มอำนาจและองค์กร กฎพิเศษ เหตุการณ์สำคัญ…';
+
+  @override
+  String get shop_monthly_v2_name => 'สัญญาแสงจันทร์';
+
+  @override
+  String get shop_monthly_v2_renewal =>
+      'มีอายุ 30 วัน ต่ออายุด้วยตนเอง ไม่มีการหักเงินอัตโนมัติ';
+
+  @override
+  String get monthly_v2_daily_title => 'ของขวัญรายวัน';
+
+  @override
+  String get monthly_v2_daily_desc =>
+      'รับดอกไม้ 30 ดอกทุกวันในไดอารี่ใจเต้น ตลอด 30 วันที่บัตรมีผล';
+
+  @override
+  String get monthly_v2_topup_title => 'โบนัสเติมเงินสมาชิก';
+
+  @override
+  String get monthly_v2_topup_desc =>
+      'รับดอกไม้เพิ่ม 5% ทุกแพ็กระหว่างที่บัตรมีผล ไม่จำกัดจำนวนครั้ง และใช้ร่วมกับโบนัสซื้อครั้งแรกของแต่ละแพ็กได้';
+
+  @override
+  String get monthly_v2_collection_title => 'คอลเลกชันพิเศษ';
+
+  @override
+  String get monthly_v2_collection_desc =>
+      'กรอบรูปโปรไฟล์ สติกเกอร์ 8 แบบ และพื้นหลังแชต รับจากกล่องจดหมายเพื่อเก็บไว้ถาวร แต่ละชุดรับได้ครั้งเดียว';
+
+  @override
+  String get monthly_v2_badge_title => 'ตราสมาชิกสัญญาแสงจันทร์';
+
+  @override
+  String get monthly_v2_badge_desc =>
+      'แสดงระหว่างที่บัตรมีผลและซ่อนโดยอัตโนมัติเมื่อหมดอายุ';
+
+  @override
+  String get monthly_v2_max_total => 'รับได้สูงสุด 1,150 ดอกเมื่อรับครบทุกวัน';
+
+  @override
+  String get shop_v2_preview =>
+      'ตัวอย่างทดสอบ 1 ธันวาคม · โปรดใช้การชำระเงินทดสอบของแพลตฟอร์ม';
+
+  @override
+  String shop_first_bonus_percent(int percent) {
+    return 'ซื้อครั้งแรก +$percent%';
+  }
+
+  @override
+  String shop_member_bonus_percent(int percent) {
+    return 'สมาชิก +$percent%';
+  }
+
+  @override
+  String get monthly_v2_task_locked =>
+      'เปิดใช้สัญญาแสงจันทร์เพื่อปลดล็อกภารกิจนี้';
+
+  @override
+  String get heartbeat_tasks_load_failed =>
+      'โหลดภารกิจไม่สำเร็จ โปรดย้อนกลับแล้วลองใหม่';
+
+  @override
+  String get passGuideV2Title => 'บัตรนี้เหมาะกับใคร?';
+
+  @override
+  String get passGuideV2Content =>
+      'หากคุณคุยกับตัวละครทุกวัน เติมเงินบ่อย หรือชอบสะสม บัตรช่วยวางแผนงบแชตได้ หากของรางวัลฟรีเพียงพอแล้ว ก็ไม่จำเป็นต้องรีบซื้อ';
+
+  @override
+  String get monthly_v2_collection_claim => 'รับคอลเลกชันพิเศษจากกล่องจดหมาย';
+
+  @override
+  String reward_claim_named(String name) {
+    return 'รับแล้ว: $name';
+  }
+
+  @override
+  String get comment_photo_reload => 'โหลดใหม่';
+
+  @override
+  String get limited_memory_permission =>
+      'ยังสร้างความทรงจำนี้ไม่ได้ โปรดตรวจสอบเงื่อนไขกิจกรรมและตัวละคร';
+
+  @override
+  String get limited_memory_conditions =>
+      'กิจกรรม ค่าใช้จ่าย หรือยอดดอกไม้อาจเปลี่ยนไป โปรดตรวจสอบแล้วลองใหม่';
+
+  @override
+  String get limited_memory_data_changed =>
+      'ข้อมูลเปลี่ยนแปลงแล้ว โปรดตรวจสอบรูปตัวละครและการตั้งค่ากิจกรรมอีกครั้ง';
+
+  @override
+  String get limited_memory_status_unknown =>
+      'ยังยืนยันผลไม่ได้ โปรดตรวจสอบสถานะอีกครั้ง';
+
+  @override
+  String get limited_memory_refunded =>
+      'การสร้างครั้งก่อนล้มเหลว คืนดอกไม้เรียบร้อยแล้ว';
+
+  @override
+  String get limited_memory_generate_again => 'สร้างความทรงจำพิเศษอีกครั้ง';
+
+  @override
+  String get limited_memory_generate => 'สร้างความทรงจำพิเศษ';
+
+  @override
+  String limited_memory_confirm_cost(int cost) {
+    return 'ใช้ดอกไม้ $cost ดอก การ์ดแต่ละครั้งอาจต่างกัน การ์ดที่เก็บไว้จะไม่ถูกเขียนทับ หากล้มเหลวจะคืนดอกไม้อัตโนมัติ สร้างเลยไหม?';
+  }
+
+  @override
+  String get limited_memory_confirm_generate => 'ยืนยันการสร้าง';
+
+  @override
+  String get limited_memory_pending_short =>
+      'กำลังประมวลผลความทรงจำอยู่ โปรดตรวจสอบภายหลัง';
+
+  @override
+  String get limited_memory_weaving => 'กำลังถักทอความทรงจำพิเศษของคุณ…';
+
+  @override
+  String limited_memory_count(int count) {
+    return 'สะสมความทรงจำพิเศษแล้ว $count ใบ';
+  }
+
+  @override
+  String get limited_memory_latest => 'ดูความทรงจำล่าสุด';
+
+  @override
+  String get limited_memory_all_collection => 'ดูคอลเลกชันทั้งหมด';
+
+  @override
+  String get limited_memory_pending =>
+      'บัญชีของคุณกำลังประมวลผลความทรงจำอยู่ โปรดตรวจสอบภายหลังและอย่าชำระซ้ำ';
+
+  @override
+  String get limited_memory_refresh => 'ตรวจสอบสถานะอีกครั้ง';
+
+  @override
+  String get limited_memory_reference => 'เลือกรูปอ้างอิงตัวละคร';
+
+  @override
+  String get limited_memory_no_image => 'ตัวละครนี้ยังไม่มีรูปที่ใช้งานได้';
+
+  @override
+  String limited_memory_cost(int cost) {
+    return 'ต่อการสร้างหนึ่งครั้ง: $cost ดอก';
+  }
+
+  @override
+  String limited_memory_generate_again_cost(int cost) {
+    return 'สร้างอีกครั้ง · $cost ดอก';
+  }
+
+  @override
+  String limited_memory_generate_cost(int cost) {
+    return 'สร้างความทรงจำพิเศษ · $cost ดอก';
+  }
+
+  @override
+  String get limited_memory_regenerate_note =>
+      'สร้างอีกครั้งได้ระหว่างกิจกรรม หรือลบการ์ดที่ไม่ต้องการจากคอลเลกชัน';
+
+  @override
+  String get limited_memory_unavailable =>
+      'กิจกรรมหรือบทนี้ยังสร้างไม่ได้ แต่ยังดูคอลเลกชันเดิมได้';
+
+  @override
+  String get limited_memory_image_retry =>
+      'โหลดรูปไม่ได้ โปรดลองอีกครั้งจากคอลเลกชัน';
+
+  @override
+  String get limited_memory_saved => 'บันทึกถาวรในคลัง Shiguang แล้ว';
+
+  @override
+  String get limited_memory_view_collection => 'ดูคอลเลกชัน';
+
+  @override
+  String get limited_memory_delete_title => 'ลบความทรงจำพิเศษหรือไม่?';
+
+  @override
+  String get limited_memory_delete_notice =>
+      'ลบแล้วกู้คืนไม่ได้และไม่คืนดอกไม้ที่ใช้ไป สามารถจ่ายเพื่อสร้างใหม่ระหว่างกิจกรรมได้ คอลเลกชันอื่นไม่ได้รับผลกระทบ';
+
+  @override
+  String get limited_memory_delete => 'ลบความทรงจำพิเศษ';
+
+  @override
+  String get role_agreement_call_loading => 'สายจากตัวละคร · กำลังโหลด…';
+
+  @override
+  String get role_agreement_call_decline => 'ปฏิเสธ';
+
+  @override
+  String get role_agreement_call_answer => 'รับสาย';
+
+  @override
+  String get role_agreement_call_connecting => 'กำลังเชื่อมต่อ…';
+
+  @override
+  String get role_agreement_call_title => 'นัดหมาย Shiguang · สายจากตัวละคร';
+
+  @override
+  String get role_agreement_call_ringing => 'กำลังโทรหาคุณ…';
+
+  @override
+  String get role_agreement_call_cost => 'จะหัก 20 ดอกเมื่อเชื่อมต่อ';
+
+  @override
+  String role_agreement_call_decline_error(String error) {
+    return 'ปฏิเสธสายไม่สำเร็จ: $error';
+  }
+
+  @override
+  String role_agreement_call_answer_error(String error) {
+    return 'รับสายไม่สำเร็จ: $error';
+  }
+
+  @override
+  String role_agreement_call_open_error(String error) {
+    return 'เปิดสายที่นัดหมายไม่ได้: $error';
+  }
+
+  @override
+  String get role_agreement_call_missing =>
+      'ไม่พบสายที่นัดหมาย โปรดสร้างนัดหมายใหม่';
+
+  @override
+  String get role_agreement_call_unavailable =>
+      'ยังรับสายไม่ได้ โปรดลองอีกครั้งภายหลัง';
+
+  @override
+  String get role_agreement_call_already_answered => 'สายนี้มีผู้รับแล้ว';
+
+  @override
+  String get role_agreement_call_closed => 'ปิดหน้าสายเรียกเข้าแล้ว';
+
+  @override
+  String get role_agreement_missing => 'ไม่พบนัดหมายของตัวละคร';
+
+  @override
+  String get role_agreement_call_ended_or_early =>
+      'สายที่นัดหมายสิ้นสุดแล้วหรือยังไม่ถึงเวลา';
+
+  @override
+  String get role_agreement_call_character_missing => 'ไม่พบตัวละครที่โทรมา';
+
+  @override
+  String get role_agreement_modify_confirm =>
+      'เปลี่ยนนัดหมาย Shiguang หรือไม่?';
+
+  @override
+  String role_agreement_original_time(String time) {
+    return 'เวลาเดิม: $time';
+  }
+
+  @override
+  String role_agreement_new_time(String time) {
+    return 'เปลี่ยนเป็น: $time';
+  }
+
+  @override
+  String get role_agreement_keep_call => 'คงวิธีการโทรเดิม';
+
+  @override
+  String get role_agreement_keep_notification => 'คงการแจ้งเตือนข้อความฟรีเดิม';
+
+  @override
+  String get role_agreement_modify_note =>
+      'ก่อนยืนยัน นัดหมายเดิมจะไม่เปลี่ยนและจะไม่สร้างสายที่สอง';
+
+  @override
+  String get role_agreement_keep_original => 'คงนัดหมายเดิม';
+
+  @override
+  String get role_agreement_future_time => 'โปรดเลือกเวลานัดหมายในอนาคต';
+
+  @override
+  String role_agreement_modify_error(String error) {
+    return 'เปลี่ยนไม่สำเร็จ นัดเดิมยังคงอยู่: $error';
+  }
+
+  @override
+  String get role_agreement_updating => 'กำลังอัปเดต…';
+
+  @override
+  String get role_agreement_create => 'สร้างนัดหมาย Shiguang หรือไม่?';
+
+  @override
+  String get role_agreement_confirm_datetime => 'โปรดยืนยันวันที่และเวลา';
+
+  @override
+  String get role_agreement_free_notification =>
+      'แจ้งเตือนข้อความจากตัวละคร (ฟรี)';
+
+  @override
+  String get role_agreement_paid_call => 'สายจากตัวละคร (รับสาย 20 ดอก)';
+
+  @override
+  String get role_agreement_schedule_note =>
+      'จะตั้งการแจ้งเตือนหลังยืนยัน สายเรียกเข้าจะหัก 20 ดอกเมื่อคุณยืนยันรับสายเท่านั้น';
+
+  @override
+  String role_agreement_save_error(String error) {
+    return 'บันทึกนัดหมายไม่สำเร็จ: $error';
+  }
+
+  @override
+  String get role_agreement_confirm => 'ยืนยันนัดหมาย';
+
+  @override
+  String get role_agreement_modified =>
+      'อัปเดตนัดหมายแล้ว จะไม่แจ้งเตือนเวลาเดิม';
+
+  @override
+  String get role_agreement_created =>
+      'สร้างนัดหมายแล้ว ดูนัดหมายตัวละครในบันทึกตัวละครได้';
+
+  @override
+  String get role_agreement_dnd_on => 'เปิดห้ามรบกวนแล้ว (23:00–08:00)';
+
+  @override
+  String get role_agreement_dnd_settings => 'ตั้งค่าห้ามรบกวน';
+
+  @override
+  String get role_agreement_dnd_title => 'ห้ามรบกวนสำหรับนัดหมาย';
+
+  @override
+  String get role_agreement_dnd_disable_note =>
+      'เปิดห้ามรบกวน 23:00–08:00 นัดหมายช่วงนี้จะไม่แจ้งเตือนหรือโทร และจะไม่โทรชดเชยภายหลัง ต้องการปิดไหม?';
+
+  @override
+  String get role_agreement_dnd_enable_note =>
+      'เปิดห้ามรบกวน 23:00–08:00 หรือไม่? นัดหมายจะถูกระบุว่าไม่ได้ส่งในช่วงห้ามรบกวนและจะไม่โทรซ้ำ';
+
+  @override
+  String get role_agreement_dnd_disable => 'ปิดห้ามรบกวน';
+
+  @override
+  String get role_agreement_dnd_enable => 'เปิดห้ามรบกวน';
+
+  @override
+  String role_agreement_dnd_error(String error) {
+    return 'ตั้งค่าห้ามรบกวนไม่สำเร็จ: $error';
+  }
+
+  @override
+  String get role_agreement_cancel_title => 'ยกเลิกนัดหมายตัวละครหรือไม่?';
+
+  @override
+  String get role_agreement_cancel_note =>
+      'เมื่อยกเลิกแล้ว นัดหมายนี้จะไม่ดำเนินการอีก';
+
+  @override
+  String get role_agreement_confirm_cancel => 'ยืนยันการยกเลิก';
+
+  @override
+  String get role_agreement_cancelled => 'ยกเลิกนัดหมายตัวละครแล้ว';
+
+  @override
+  String get role_agreement_cannot_edit =>
+      'นัดหมายเริ่มแล้วหรือไม่สามารถแก้ไขได้';
+
+  @override
+  String get role_agreement_chat_missing => 'ไม่พบข้อมูลแชทของนัดหมาย';
+
+  @override
+  String get role_agreement_edit => 'แก้ไขนัดหมายตัวละคร';
+
+  @override
+  String get role_agreement_edit_datetime => 'แตะเพื่อแก้ไขวันที่และเวลา';
+
+  @override
+  String get role_agreement_keep_time => 'คงเวลาเดิม';
+
+  @override
+  String get role_agreement_time_updated => 'อัปเดตเวลานัดหมายแล้ว';
+
+  @override
+  String get role_agreement_delete_title => 'ลบนัดหมายตัวละครหรือไม่?';
+
+  @override
+  String get role_agreement_delete_note =>
+      'การแจ้งเตือนที่ยังไม่ได้ส่งจะถูกยกเลิกด้วย ลบแล้วไม่สามารถกู้คืนได้';
+
+  @override
+  String get role_agreement_deleted => 'ลบนัดหมายตัวละครแล้ว';
+
+  @override
+  String get role_agreement_sign_in => 'เข้าสู่ระบบเพื่อดูนัดหมายตัวละคร';
+
+  @override
+  String role_agreement_load_error(String error) {
+    return 'โหลดนัดหมายไม่สำเร็จ: $error';
+  }
+
+  @override
+  String get role_agreement_empty => 'ยังไม่มีนัดหมายตัวละคร';
+
+  @override
+  String get role_agreement_empty_note =>
+      'นัดเวลาการแจ้งเตือนในโหมดคุยเล่นกับตัวละครและยืนยัน นัดหมายจะแสดงที่นี่';
+
+  @override
+  String get role_agreement_incoming => 'สายจากตัวละคร';
+
+  @override
+  String get role_agreement_reminder => 'การแจ้งเตือนข้อความ';
+
+  @override
+  String get role_agreement_no_content => 'ยังไม่ได้กรอกรายละเอียดนัดหมาย';
+
+  @override
+  String get role_agreement_charge_note =>
+      'ยืนยันหัก 20 ดอกก่อนรับสาย หากไม่รับจะไม่คิดค่าใช้จ่าย';
+
+  @override
+  String get role_agreement_time_pending => 'เวลารอการยืนยัน';
+
+  @override
+  String get role_agreement_status_scheduled => 'นัดหมายแล้ว';
+
+  @override
+  String get role_agreement_status_pending => 'รอเปิดใช้งานการแจ้งเตือน';
+
+  @override
+  String get role_agreement_status_missed => 'ไม่ได้รับสาย';
+
+  @override
+  String get role_agreement_status_ringing => 'รอรับสาย';
+
+  @override
+  String get role_agreement_status_accepted => 'กำลังสนทนา';
+
+  @override
+  String get role_agreement_status_refunded =>
+      'เชื่อมต่อไม่สำเร็จ (คืนดอกไม้แล้ว)';
+
+  @override
+  String get role_agreement_status_delivery_failed =>
+      'ส่งการแจ้งเตือนไม่สำเร็จ';
+
+  @override
+  String get role_agreement_status_dnd => 'ไม่ได้ส่งในช่วงห้ามรบกวน';
+
+  @override
+  String role_agreement_status_unknown(String status) {
+    return 'สถานะ: $status';
+  }
+
+  @override
+  String get role_agreement_status_completed => 'เสร็จสิ้น';
+
+  @override
+  String get role_agreement_status_cancelled => 'ยกเลิกแล้ว';
+
+  @override
+  String get ui_sign_in_again => 'โปรดเข้าสู่ระบบใหม่แล้วลองอีกครั้ง';
+
+  @override
+  String world_regenerate_insufficient(int price) {
+    return 'ดอกไม้ไม่พอ การสร้างใหม่ใช้ $price ดอก';
+  }
+
+  @override
+  String world_regenerate_paid_confirm(int price) {
+    return 'ใช้สิทธิ์สร้างใหม่ฟรี 3 ครั้งวันนี้หมดแล้ว จะหัก $price ดอกตามโหมดตอบเดิม ดำเนินการต่อไหม?';
+  }
+
+  @override
+  String world_mode_cost_success(int price) {
+    return '$price ดอกต่อการตอบสำเร็จ';
+  }
+
+  @override
+  String get world_photo_unavailable =>
+      'AI โลกยังไม่รองรับการอัปโหลดและรู้จำรูป จะไม่ส่งรูปหรือหักดอกไม้จนกว่า API สื่อจะพร้อม';
+
+  @override
+  String world_character_state(String name) {
+    return '$name · สถานะตัวละคร';
+  }
+
+  @override
+  String world_delete_segment_confirm(String speaker) {
+    return 'ลบเฉพาะส่วนของ “$speaker” นี้หรือไม่? ตัวละครอื่นและคำบรรยายจะยังอยู่ ลบแล้วกู้คืนไม่ได้';
+  }
+
+  @override
+  String world_delete_selected_confirm(int count) {
+    return 'ลบบทสนทนาที่เลือก $count ส่วนหรือไม่? ตัวละครและคำบรรยายที่ไม่ได้เลือกจะยังอยู่ กู้คืนไม่ได้';
+  }
+
+  @override
+  String world_screenshot_title(String name) {
+    return 'ช่วงเวลาพิเศษกับ $name';
+  }
+
+  @override
+  String world_selected_count(int count) {
+    return 'เลือกแล้ว $count ส่วน (แตะเพื่อเลือกเพิ่ม)';
+  }
+
+  @override
+  String get world_regenerate_tooltip =>
+      'สร้างใหม่ (ฟรี 3 ครั้งแรกต่อวัน จากนั้นหักตามโหมด)';
+
+  @override
+  String get world_continue_tooltip => 'ตอบต่อ (หักตามโหมดปัจจุบัน)';
+
+  @override
+  String world_retry_after_back(String error) {
+    return '$error\nย้อนกลับแล้วลองใหม่ได้';
+  }
+
+  @override
+  String get world_brand_footer => 'Lianlian Shiguang · โลกเปิด';
+
+  @override
+  String get activity_daily_checkin => 'เช็กอินกิจกรรมรายวัน';
+
+  @override
+  String get activity_daily_note =>
+      'เช็กอินทุกวันเพื่อรับรางวัลกิจกรรม (รีเซ็ต 00:00 เวลาไต้หวัน)';
+
+  @override
+  String activity_checkin_success(int amount, String reward) {
+    return 'เช็กอินสำเร็จ! ได้รับ $amount $reward!';
+  }
+
+  @override
+  String get activity_checkin_failed => 'เช็กอินไม่สำเร็จ โปรดลองใหม่ภายหลัง';
+
+  @override
+  String get activity_checkin_closed => 'ยังไม่เปิดเช็กอินกิจกรรม';
+
+  @override
+  String get activity_checkin_login =>
+      'เข้าสู่ระบบเพื่อรับรางวัลเช็กอินกิจกรรม';
+
+  @override
+  String get activity_checkin_load_failed => 'โหลดประวัติเช็กอินไม่สำเร็จ';
+
+  @override
+  String activity_today_reward(String reward) {
+    return 'รางวัลวันนี้: $reward';
+  }
+
+  @override
+  String activity_checkin_days(int days) {
+    return 'เช็กอินกิจกรรมสะสม $days วัน';
+  }
+
+  @override
+  String get activity_checkin_claim => 'รับรางวัลเช็กอินวันนี้';
+
+  @override
+  String get creator_monthly_combined_note =>
+      'เผยแพร่ตัวละครหรือโลกสาธารณะรวม 3 รายการเพื่อรับ 300 ดอก';
+
+  @override
+  String creator_monthly_breakdown(int characters, int worlds) {
+    return 'ตัวละครสาธารณะ $characters · โลกสาธารณะ $worlds';
+  }
+
+  @override
+  String creator_monthly_progress(int count) {
+    return 'ผลงานสาธารณะเดือนนี้: $count / 3';
+  }
+
+  @override
+  String get creator_monthly_claim => 'รับ 300 ดอก';
+
+  @override
+  String get creator_monthly_count_rule =>
+      'นับตัวละครและโลกสาธารณะรวมกัน ผลงานแต่ละชิ้นนับครั้งเดียว ไม่นับผลงานส่วนตัวหรือยังไม่เผยแพร่';
+
+  @override
+  String get creator_monthly_verify_note =>
+      'เมื่อครบ 3 ผลงานสาธารณะ รับ 300 ดอก สถานะการรับรางวัลจะตรวจสอบโดยเซิร์ฟเวอร์';
+
+  @override
+  String get role_agreement_tab_memo => 'บันทึกของฉัน';
+
+  @override
+  String get role_agreement_tab_appointments => 'นัดหมายตัวละคร';
+
+  @override
+  String get role_agreement_notice_call => 'นัดหมาย Shiguang · สายจากตัวละคร';
+
+  @override
+  String get role_agreement_notice_reminder => 'แจ้งเตือนนัดหมาย Shiguang';
+
+  @override
+  String get role_agreement_notice_due => 'ถึงเวลานัดหมายแล้ว';
+
+  @override
+  String get role_agreement_notice_view_call => 'ดูสายเรียกเข้า';
+
+  @override
+  String get role_agreement_notice_view_reminder => 'ดูการแจ้งเตือน';
+
+  @override
+  String creator_monthly_remaining(int count) {
+    return 'เหลือผลงานสาธารณะอีก $count รายการ';
+  }
+
+  @override
+  String get limited_memory_character_partial_failure =>
+      'โหลดตัวละครบางตัวไม่สำเร็จ ดึงลงเพื่อรีเฟรช';
+
+  @override
+  String get limited_memory_character_prompt =>
+      'เลือกตัวละครที่เคยคุยเพื่อสร้างความทรงจำพิเศษของกิจกรรม';
+
+  @override
+  String limited_memory_character_searching(int checked, int total) {
+    return 'กำลังค้นหาตัวละครที่เคยคุย… $checked / $total';
+  }
+
+  @override
+  String get limited_memory_character_public_chatted =>
+      'ตัวละครสาธารณะที่เคยคุย';
+
+  @override
+  String get limited_memory_character_chat_first =>
+      'คุยกับตัวละครที่ชอบก่อน แล้วมาสร้างความทรงจำพิเศษกัน';
+
+  @override
+  String get limited_memory_character_chatted => 'ตัวละครที่เคยคุย';
+
+  @override
+  String get social_promotion_invite_title =>
+      'ยินดีด้วย ผลงานของคุณเผยแพร่แล้ว!';
+
+  @override
+  String get social_promotion_invite_body =>
+      'อยากให้ผู้เล่นรู้จักผลงานของคุณมากขึ้นไหม ทีมงานยินดีช่วยโปรโมตฟรี!';
+
+  @override
+  String get social_promotion_invite_later => 'ไว้คราวหน้า';
+
+  @override
+  String get social_promotion_invite_accept => 'ขอรับการโปรโมต';
+
+  @override
+  String get social_promotion_unsupported_format =>
+      'ไม่รองรับรูปแบบนี้ โปรดเลือก JPG, PNG, WEBP, MP4 หรือ MOV';
+
+  @override
+  String get social_promotion_media_limit =>
+      'รูปภาพสูงสุด 10 MB วิดีโอสูงสุด 50 MB';
+
+  @override
+  String get social_promotion_media_size_invalid =>
+      'ขนาดไฟล์ไม่อยู่ในช่วงที่กำหนด';
+
+  @override
+  String get social_promotion_incomplete =>
+      'กรอกข้อความ สื่อ ชื่อและ ID ผู้สร้าง พร้อมยืนยันการอนุญาต';
+
+  @override
+  String get social_promotion_submitted =>
+      'ส่งคำขอโปรโมตแล้ว ขอบคุณสำหรับผลงาน!';
+
+  @override
+  String get social_promotion_title => 'โครงการโปรโมตโดยทีมงาน';
+
+  @override
+  String get social_promotion_hero_title => 'ให้ผู้คนได้พบผลงานของคุณมากขึ้น';
+
+  @override
+  String get social_promotion_hero_subtitle =>
+      'ทุกผลงานควรมีโอกาสให้ผู้คนได้เห็น';
+
+  @override
+  String get social_promotion_intro =>
+      'ขอบคุณที่สร้างเรื่องราวอันเป็นเอกลักษณ์ใน Lianlian Shiguang หากต้องการให้ทีมงานโปรโมตฟรี โปรดส่งข้อความและสื่อหนึ่งไฟล์ ชื่อและ ID ผู้สร้างจะถูกเพิ่มท้ายข้อความโดยอัตโนมัติ';
+
+  @override
+  String get social_promotion_no_works =>
+      'ยังไม่มีผลงานสาธารณะที่ส่งได้ โปรดเผยแพร่ตัวละครหรือโลกก่อน';
+
+  @override
+  String get social_promotion_work => 'ผลงานที่จะโปรโมต';
+
+  @override
+  String get social_promotion_world => 'โลก';
+
+  @override
+  String get social_promotion_published => 'โปรโมตเสร็จแล้ว';
+
+  @override
+  String get social_promotion_pending => 'ส่งแล้ว · รอการตรวจสอบ';
+
+  @override
+  String get social_promotion_return_reason => 'เหตุผลที่ส่งกลับ: ';
+
+  @override
+  String get social_promotion_incomplete_previous =>
+      'การส่งครั้งก่อนยังไม่เสร็จ โปรดเลือกสื่อใหม่แล้วส่ง';
+
+  @override
+  String get social_promotion_caption => 'ข้อความโปรโมต';
+
+  @override
+  String get social_promotion_caption_hint =>
+      'แนะนำตัวละครหรือโลกของคุณให้ผู้เล่นรู้จัก';
+
+  @override
+  String get social_promotion_not_set => 'ยังไม่ได้ตั้งค่า';
+
+  @override
+  String get social_promotion_creator_id => 'ID ผู้สร้าง';
+
+  @override
+  String get social_promotion_appended =>
+      'เพิ่มท้ายข้อความโดยอัตโนมัติ ไม่ต้องกรอกซ้ำ';
+
+  @override
+  String get social_promotion_identity_required =>
+      'โปรดตั้งชื่อเล่นและ ID ผู้เล่นในโปรไฟล์ก่อน';
+
+  @override
+  String get social_promotion_media => 'สื่อโปรโมต';
+
+  @override
+  String get social_promotion_video => 'วิดีโอ';
+
+  @override
+  String get social_promotion_image => 'รูปภาพ';
+
+  @override
+  String get social_promotion_preview => 'ดูตัวอย่างสื่อ';
+
+  @override
+  String get social_promotion_preview_unavailable =>
+      'อุปกรณ์นี้ดูตัวอย่างไม่ได้ แต่ยังอัปโหลดไฟล์ต้นฉบับได้';
+
+  @override
+  String get social_promotion_preview_original => 'ดูตัวอย่างต้นฉบับ';
+
+  @override
+  String get social_promotion_upload =>
+      'อัปโหลดรูปภาพหนึ่งรูปหรือวิดีโอหนึ่งรายการ';
+
+  @override
+  String get social_promotion_replace => 'เปลี่ยนสื่อ';
+
+  @override
+  String get social_promotion_format_limits =>
+      'JPG / PNG / WEBP: 10 MB · MP4 / MOV: 50 MB';
+
+  @override
+  String get social_promotion_media_use => 'การใช้สื่อของคุณ';
+
+  @override
+  String get social_promotion_images_use =>
+      'รูปภาพ: ทีมงานจะเพิ่มชื่อเกม Lianlian Shiguang ข้อความประกาศตัวละครหรือโลกใหม่ และชื่อผู้สร้าง';
+
+  @override
+  String get social_promotion_videos_use =>
+      'วิดีโอ: เก็บผลงานต้นฉบับไว้โดยไม่แก้ไขเพิ่มเติม สื่อจะใช้โปรโมตบน Instagram และ Threads ทางการ';
+
+  @override
+  String get social_promotion_consent =>
+      'ฉันยืนยันว่ามีสิทธิ์ใช้สื่อ และยินยอมให้ทีมงานใช้ข้อความและสื่อที่ส่งครั้งนี้เพื่อโปรโมตบนโซเชียลมีเดียตามที่อธิบายข้างต้น';
+
+  @override
+  String get social_promotion_sending => 'กำลังส่ง… โปรดอย่าออกจากหน้านี้';
+
+  @override
+  String get social_promotion_submit => 'ส่งคำขอโปรโมต';
+
+  @override
+  String get social_promotion_footer =>
+      'ฟรี · สมัครใจ · เผยแพร่หลังทีมงานตรวจสอบ';
+
+  @override
+  String get social_promotion_studio_entry => 'ขอโปรโมตฟรีจากทีมงาน';
+
+  @override
+  String social_promotion_load_failed(String error) {
+    return 'โหลดผลงานไม่สำเร็จ: $error';
+  }
+
+  @override
+  String social_promotion_status_failed(String error) {
+    return 'โหลดสถานะคำขอไม่สำเร็จ: $error';
+  }
+
+  @override
+  String social_promotion_select_failed(String error) {
+    return 'เลือกสื่อไม่สำเร็จ: $error';
+  }
+
+  @override
+  String social_promotion_submit_failed(String error) {
+    return 'ส่งคำขอไม่สำเร็จ: $error';
+  }
+
+  @override
+  String get social_promotion_file_type => 'รูปภาพ / วิดีโอ';
+
+  @override
+  String get world_secret_required_field => 'ต้องกรอกช่องนี้';
+
+  @override
+  String get world_secret_editor_explanation =>
+      'เขียนเนื้อหาบทลับ AI จะเปรียบเทียบกับเหตุการณ์ที่เกิดขึ้นจริงในเรื่องก่อน คุณสามารถระบุเงื่อนไขปลดล็อกสำรองเพื่อให้ตรวจสอบอีกครั้งหากเนื้อหาไม่ผ่าน ทั้งสองแบบต้องมีหลักฐานจากเรื่องจริง';
+
+  @override
+  String get world_secret_backup_condition =>
+      'เงื่อนไขปลดล็อกสำรอง (ไม่บังคับ)';
+
+  @override
+  String get world_secret_condition_hint =>
+      'ปลดล็อกเมื่อเงื่อนไขเกิดขึ้นจริงในเรื่องเท่านั้น ไม่สามารถใช้เพียงตัวเลขหรือคำสำคัญ';
+
+  @override
+  String get world_secret_locked_toast => 'ยังไม่ได้ปลดล็อกเรื่องราวนี้';
+
+  @override
+  String get world_secret_untitled => 'บทที่ไม่มีชื่อ';
+
+  @override
+  String world_secret_chapter_label(String number, String title) {
+    return 'บทที่ $number · $title';
+  }
+
+  @override
+  String world_secret_unlock_count(int unlocked, int total) {
+    return 'ปลดล็อกแล้ว $unlocked / $total';
+  }
+
+  @override
+  String get call_realtime_status => 'กำลังโทรแบบเรียลไทม์';
+
+  @override
+  String call_realtime_speaking(String name) {
+    return '$name กำลังพูด';
+  }
+
+  @override
+  String call_realtime_unavailable(String name) {
+    return '$name ยังไม่สามารถรับสายได้ในขณะนี้';
+  }
+
+  @override
+  String get role_agreement_no_reschedule_target =>
+      'ไม่พบการนัดหมายในอนาคตที่แก้ไขได้ โปรดสร้างการนัดหมายก่อน';
+
+  @override
+  String get role_agreement_multiple_reschedule_targets =>
+      'พบหลายนัดหมาย โปรดเลือกรายการที่ต้องการแก้ไขจากรายการนัดหมาย';
+
+  @override
+  String get role_agreement_reschedule_time_unknown =>
+      'ไม่สามารถระบุเวลาใหม่โดยอัตโนมัติ โปรดเลือกวันที่และเวลาในหน้าต่างถัดไป';
+
+  @override
+  String get role_agreement_lookup_failed =>
+      'โหลดการนัดหมายไม่สำเร็จ โปรดลองใหม่ภายหลัง';
+
+  @override
+  String get mail_reward_limited_frame => 'กรอบรูปโปรไฟล์พิเศษ';
+
+  @override
+  String get mail_reward_limited_sticker => 'สติกเกอร์พิเศษ';
+
+  @override
+  String get character_public_intro_description =>
+      'แสดงบนการ์ดแนะนำตัวละครสาธารณะ โปรดเขียนคำแนะนำให้ผู้เล่นอ่าน';
+
+  @override
+  String get character_public_intro_hint =>
+      'แนะนำภูมิหลัง เรื่องราวของตัวละคร และข้อมูลที่อยากให้ผู้เล่นทราบ…';
+
+  @override
+  String get desktop_chat_select_room => 'เลือกห้องแชทได้เลย!';
+
+  @override
+  String get world_new_story_failed =>
+      'ไม่สามารถเริ่มเรื่องราวใหม่ได้ โปรดลองอีกครั้ง';
+
+  @override
+  String creator_support_case_load_error(String error) {
+    return 'โหลดเรื่องขอความช่วยเหลือของครีเอเตอร์ไม่สำเร็จ: $error';
+  }
+
+  @override
+  String get legal_web_document_hint =>
+      'เปิดเอกสารอย่างเป็นทางการในแท็บใหม่เพื่ออ่านเนื้อหาทั้งหมด';
+
+  @override
+  String get legal_web_open_document => 'เปิดเอกสารอย่างเป็นทางการ';
 }

@@ -369,8 +369,8 @@ class _EventContent extends StatelessWidget {
                       const SizedBox(height: 14),
                       _RichSectionShell(
                         style: style,
-                        title: '每日活動簽到',
-                        subtitle: '每天簽到領取活動專屬獎勵（台灣時間 00:00 重置）',
+                        title: appL10n.activity_daily_checkin,
+                        subtitle: appL10n.activity_daily_note,
                         child: _EventDailyCheckInCard(
                           eventId: eventId,
                           progressRef: progressRef,
@@ -600,19 +600,19 @@ class _EventDailyCheckInCardState extends State<_EventDailyCheckInCard> {
       if (!mounted) return;
       final rewardType = data['rewardType']?.toString();
       final amount = _amount(data['rewardAmount']);
-      final rewardName = rewardType == 'flowerPoints' ? '朵花花' : widget.currencyName;
-      ToastUtils.showCenterToast(context, '簽到成功，獲得 $amount $rewardName！');
+      final rewardName = rewardType == 'flowerPoints' ? appL10n.gift_flower : widget.currencyName;
+      ToastUtils.showCenterToast(context, appL10n.activity_checkin_success(amount, rewardName));
     } on FirebaseFunctionsException catch (error) {
       if (!mounted) return;
       final message = error.code == 'already-exists'
-          ? '今天已經簽到囉！'
+          ? appL10n.status_signed_in_today
           : error.code == 'failed-precondition'
-              ? '活動簽到目前未開放'
-              : '簽到失敗，請稍後再試';
+              ? appL10n.activity_checkin_closed
+              : appL10n.activity_checkin_failed;
       ToastUtils.showCenterToast(context, message, isError: true);
     } catch (_) {
       if (!mounted) return;
-      ToastUtils.showCenterToast(context, '簽到失敗，請稍後再試', isError: true);
+      ToastUtils.showCenterToast(context, appL10n.activity_checkin_failed, isError: true);
     } finally {
       if (mounted) setState(() => _claiming = false);
     }
@@ -623,15 +623,15 @@ class _EventDailyCheckInCardState extends State<_EventDailyCheckInCard> {
     final rewardType = widget.configuration['rewardType']?.toString();
     final amount = _amount(widget.configuration['rewardAmount']);
     final rewardText = rewardType == 'flowerPoints'
-        ? '🌸 花花 ×$amount'
+        ? '🌸 ${appL10n.gift_flower} ×$amount'
         : '${widget.currencyIcon} ${widget.currencyName} ×$amount';
     if (widget.progressRef == null) {
-      return const Text('請先登入才能領取活動簽到獎勵');
+      return Text(appL10n.activity_checkin_login);
     }
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: widget.progressRef!.snapshots(),
       builder: (context, snapshot) {
-        if (snapshot.hasError) return const Text('簽到紀錄讀取失敗');
+        if (snapshot.hasError) return Text(appL10n.activity_checkin_load_failed);
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
         final progress = snapshot.data?.data() ?? <String, dynamic>{};
         final claimed = progress['lastCheckInDate']?.toString() == _taipeiDay();
@@ -639,10 +639,10 @@ class _EventDailyCheckInCardState extends State<_EventDailyCheckInCard> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('今日獎勵：$rewardText', style: GoogleFonts.notoSerifTc(
+            Text(appL10n.activity_today_reward(rewardText), style: GoogleFonts.notoSerifTc(
               fontWeight: FontWeight.w700, color: widget.style.textPrimaryColor)),
             const SizedBox(height: 6),
-            Text('本活動累計簽到 $days 天', style: GoogleFonts.notoSerifTc(
+            Text(appL10n.activity_checkin_days(days), style: GoogleFonts.notoSerifTc(
               fontSize: 12, color: widget.style.textSecondaryColor)),
             const SizedBox(height: 12),
             SizedBox(
@@ -653,7 +653,7 @@ class _EventDailyCheckInCardState extends State<_EventDailyCheckInCard> {
                     ? const SizedBox.square(dimension: 16,
                         child: CircularProgressIndicator(strokeWidth: 2))
                     : Icon(claimed ? Icons.check_circle_outline : Icons.card_giftcard_outlined),
-                label: Text(claimed ? '今日已簽到' : (_claiming ? '領取中…' : '領取今日簽到獎勵')),
+                label: Text(claimed ? appL10n.status_signed_in_today : (_claiming ? appL10n.rewardCampaignClaiming : appL10n.activity_checkin_claim)),
                 style: FilledButton.styleFrom(
                   backgroundColor: widget.style.accent,
                   foregroundColor: Colors.white,

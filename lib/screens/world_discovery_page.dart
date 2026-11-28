@@ -1,3 +1,4 @@
+import 'package:lianlian_shiguang/l10n/app_l10n.dart';
 import 'dart:async';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -590,7 +591,7 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
             FilledButton.icon(
               onPressed: _retryWorldLoad,
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('重新整理'),
+              label: Text(appL10n.action_refresh),
             ),
           ]),
         )),
@@ -690,7 +691,7 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
                       builder: (_) => WorldChatPage(worldId: widget.worldId, sessionId: newSessionId)));
                 } catch (e) {
                   debugPrint('開始新世界觀劇情失敗：$e');
-                  if (mounted) ToastUtils.showCenterToast(context, '無法建立新故事，請重試', isError: true);
+                  if (mounted) ToastUtils.showCenterToast(context, AppLocalizations.of(context)!.world_new_story_failed, isError: true);
                 } finally {
                   if (mounted) setState(() => _creatingRoom = false);
                 }

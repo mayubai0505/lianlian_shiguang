@@ -1925,7 +1925,7 @@
   "shop_tab_history": "收支明细",
   "shop_empty_history": "目前还没有花花纪录喔！",
   "shop_unknown_item": "未知项目",
-  "shop_first_purchase_bonus": "首购20%！",
+  "shop_first_purchase_bonus": "首购双倍！",
   "story_summary_title": "我们的故事",
   "story_summary_empty_content": "摘要内容为空。",
   "story_summary_deleted_toast": "已移除这段回忆",
@@ -1975,7 +1975,7 @@
     }
   },
   "shop_log_monthly_card": "启动：星光契约 (月卡立即赠点)",
-  "shop_log_top_up_double": "充值：{points} 点 (含首购20%)",
+  "shop_log_top_up_double": "充值：{points} 点（含首购加赠100%）",
   "@shop_log_top_up_double": {
     "placeholders": {
       "points": {
@@ -2000,7 +2000,7 @@
       }
     }
   },
-  "shop_purchase_success_double_bonus": "恭喜触发首购20%奖励！",
+  "shop_purchase_success_double_bonus": "恭喜触发首购双倍奖励！",
   "shop_purchase_awesome": "太棒了",
   "shop_purchase_failed_title": "购买取消或失败",
   "shop_purchase_failed_body": "尚未扣款。\n\n(错误码: {errorCode})",
@@ -2176,12 +2176,12 @@
       }
     }
   },
-  "passGuideTitle": "恋恋月卡专属指南",
+  "passGuideTitle": "为什么需要月卡？",
   "passGuideRegenerateTitle": "为什么需要「重新生成」？",
   "passGuideRegenerateContent": "AI 有时候会像个笨蛋木头，不解风情。遇到不满意的回复时，只要按下重新生成，就像时光倒流！妳可以让他重新思考，直到他说出让妳心跳加速的那句完美台词。",
   "passGuideAffectionTitle": "好感度加速有什么用？",
   "passGuideAffectionContent": "在游戏中，好感度是解锁角色「深层秘密」与「亲密私照」的唯一钥匙。20% 的加成让妳比别人更快走进他的内心深处。",
-  "passGuideUnlockButton": "我明白了，立即解锁！",
+  "passGuideUnlockButton": "关闭",
   "pleaseWait": "请稍候",
   "createNewProfileTitle": "建立新拾光档案",
   "editProfileTitle": "编辑拾光档案",
@@ -6854,5 +6854,771 @@
   "store_pack_1290_name1": "挚爱礼包",
   "store_pack_1314_name1": "一生一世礼包",
   "store_pack_1930_name1": "誓约礼包",
-  "store_pack_2990_name1": "永恒恋人礼包"
+  "store_pack_2990_name1": "永恒恋人礼包",
+  "shop_monthly_v2_name": "拾光月契",
+  "shop_monthly_v2_renewal": "有效期30天，手动续购，不会自动扣款",
+  "monthly_v2_daily_title": "每日专属赠礼",
+  "monthly_v2_daily_desc": "月卡有效期间，每日可在心动日记领取30朵花花，持续30天。",
+  "monthly_v2_topup_title": "会员充值礼遇",
+  "monthly_v2_topup_desc": "有效期间每个花花礼包额外加赠5%，不限次数，可与各礼包首购优惠叠加。",
+  "monthly_v2_collection_title": "月契限定收藏",
+  "monthly_v2_collection_desc": "头像框、8张贴图及聊天室背景，至信箱领取后永久收藏，同一套收藏仅可领取一次。",
+  "monthly_v2_badge_title": "月契会员徽章",
+  "monthly_v2_badge_desc": "会员有效期间显示，到期自动隐藏。",
+  "monthly_v2_max_total": "全勤最高可获1,150朵花花",
+  "shop_v2_preview": "12/1 测试预览・请使用平台测试付款",
+  "shop_first_bonus_percent": "首购 +{percent}%",
+  "@shop_first_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "shop_member_bonus_percent": "月契 +{percent}%",
+  "@shop_member_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "monthly_v2_task_locked": "开通拾光月契即可解锁此任务",
+  "heartbeat_tasks_load_failed": "任务数据读取失败，请返回后重试。",
+  "passGuideV2Title": "适合怎样的拾光旅人？",
+  "passGuideV2Content": "如果你每天都想和角色聊聊天，或平常就有充值、收藏的习惯，月卡能让你更从容地安排聊天预算。如果免费福利已经足够，也不必急着购买。",
+  "monthly_v2_collection_claim": "月契限定收藏请至信箱领取",
+  "reward_claim_named": "已领取：{name}",
+  "@reward_claim_named": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "comment_photo_reload": "重新加载",
+  "limited_memory_permission": "目前无法生成此回忆，请确认活动及角色资格。",
+  "limited_memory_conditions": "活动、费用或花花余额可能已变更，请确认后重试。",
+  "limited_memory_data_changed": "资料已变更，请重新确认角色图片及活动设定。",
+  "limited_memory_status_unknown": "暂时无法确认生成结果，请重新查询状态。",
+  "limited_memory_refunded": "上次生成未成功，已完成退款处理。",
+  "limited_memory_generate_again": "再次生成限定回忆",
+  "limited_memory_generate": "生成限定回忆",
+  "limited_memory_confirm_cost": "本次消耗 {cost} 花花。每次生成的卡面可能不同，已收藏的卡片不会被覆盖；失败自动退款。确定生成？",
+  "@limited_memory_confirm_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_confirm_generate": "确认生成",
+  "limited_memory_pending_short": "已有一张回忆正在处理中，请稍后查询。",
+  "limited_memory_weaving": "正在编织专属回忆…",
+  "limited_memory_count": "已收藏 {count} 张专属限定回忆",
+  "@limited_memory_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_latest": "查看最近一张回忆",
+  "limited_memory_all_collection": "查看所有拾光收藏",
+  "limited_memory_pending": "帐号已有一张回忆正在处理中，请稍后重新查询。请勿重复付款。",
+  "limited_memory_refresh": "重新查询状态",
+  "limited_memory_reference": "选择角色参考图片",
+  "limited_memory_no_image": "这位角色目前没有可使用的图片。",
+  "limited_memory_cost": "每次生成：{cost} 花花",
+  "@limited_memory_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_again_cost": "再次生成・{cost} 花花",
+  "@limited_memory_generate_again_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_cost": "生成限定回忆・{cost} 花花",
+  "@limited_memory_generate_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_regenerate_note": "活动期间可再次生成，也可于拾光收藏删除不想保留的卡片。",
+  "limited_memory_unavailable": "活动或篇章目前未开放生成，既有收藏仍可查看。",
+  "limited_memory_image_retry": "图片暂时无法载入，请至收藏重试",
+  "limited_memory_saved": "已永久收藏至拾光档案",
+  "limited_memory_view_collection": "查看收藏",
+  "limited_memory_delete_title": "删除限定回忆？",
+  "limited_memory_delete_notice": "删除后将无法复原，已消耗的花花不会退还。活动期间仍可重新付费生成，其他收藏不受影响。",
+  "limited_memory_delete": "删除限定回忆",
+  "role_agreement_call_loading": "角色来电・载入中…",
+  "role_agreement_call_decline": "拒接",
+  "role_agreement_call_answer": "接听",
+  "role_agreement_call_connecting": "正在连线中…",
+  "role_agreement_call_title": "拾光约定・角色主动来电",
+  "role_agreement_call_ringing": "正在拨打电话给你…",
+  "role_agreement_call_cost": "接通后将扣除20朵花花",
+  "role_agreement_call_decline_error": "拒接失败：{error}",
+  "@role_agreement_call_decline_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_answer_error": "接听失败：{error}",
+  "@role_agreement_call_answer_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_open_error": "无法开启约定来电：{error}",
+  "@role_agreement_call_open_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_missing": "找不到这通约定来电，请重新建立约定。",
+  "role_agreement_call_unavailable": "目前无法接听，请稍后再试。",
+  "role_agreement_call_already_answered": "这通电话已被接听。",
+  "role_agreement_call_closed": "来电页面已关闭",
+  "role_agreement_missing": "找不到这笔角色约定",
+  "role_agreement_call_ended_or_early": "这通约定来电已结束或尚未到时间",
+  "role_agreement_call_character_missing": "无法找到来电角色",
+  "role_agreement_modify_confirm": "修改拾光约定？",
+  "role_agreement_original_time": "原订：{time}",
+  "@role_agreement_original_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_new_time": "改为：{time}",
+  "@role_agreement_new_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_keep_call": "保留原本的角色来电方式",
+  "role_agreement_keep_notification": "保留原本的免费讯息提醒",
+  "role_agreement_modify_note": "按下确认前，不会变更原本的约定，也不会新增第二通来电。",
+  "role_agreement_keep_original": "保留原约定",
+  "role_agreement_future_time": "请选择未来的约定时间",
+  "role_agreement_modify_error": "修改失败，原约定维持不变：{error}",
+  "@role_agreement_modify_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_updating": "更新中…",
+  "role_agreement_create": "建立拾光约定？",
+  "role_agreement_confirm_datetime": "请确认日期和时间",
+  "role_agreement_free_notification": "角色讯息提醒（免费）",
+  "role_agreement_paid_call": "角色主动来电（接听 20 花花）",
+  "role_agreement_schedule_note": "确认后将安排通知；主动来电只有玩家确认接听后才扣除 20 花花。",
+  "role_agreement_save_error": "约定储存失败：{error}",
+  "@role_agreement_save_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_confirm": "确认约定",
+  "role_agreement_modified": "约定时间已修改，原时段不会再通知。",
+  "role_agreement_created": "约定已建立！可至角色备忘录的「角色约定」查看。",
+  "role_agreement_dnd_on": "约定勿扰已开启（23:00–08:00）",
+  "role_agreement_dnd_settings": "约定勿扰设定",
+  "role_agreement_dnd_title": "角色约定勿扰",
+  "role_agreement_dnd_disable_note": "目前已启用 23:00–08:00 勿扰。此时段到期的约定不会发送提醒或来电；不会延后补打。要关闭吗？",
+  "role_agreement_dnd_enable_note": "是否启用 23:00–08:00 勿扰？此时段到期的约定会标示「勿扰时段未发送」，不会补打电话。",
+  "role_agreement_dnd_disable": "关闭勿扰",
+  "role_agreement_dnd_enable": "启用勿扰",
+  "role_agreement_dnd_error": "设定勿扰失败：{error}",
+  "@role_agreement_dnd_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_cancel_title": "取消角色约定？",
+  "role_agreement_cancel_note": "取消后，这项约定将不再执行。",
+  "role_agreement_confirm_cancel": "确认取消",
+  "role_agreement_cancelled": "已取消角色约定",
+  "role_agreement_cannot_edit": "此约定已开始执行或不允许修改",
+  "role_agreement_chat_missing": "找不到约定聊天室资讯",
+  "role_agreement_edit": "修改角色约定",
+  "role_agreement_edit_datetime": "点选修改日期与时间",
+  "role_agreement_keep_time": "保留原时间",
+  "role_agreement_time_updated": "约定时间已更新",
+  "role_agreement_delete_title": "删除角色约定？",
+  "role_agreement_delete_note": "尚未送出的提醒会同步取消，删除后将无法复原。",
+  "role_agreement_deleted": "角色约定已删除",
+  "role_agreement_sign_in": "请先登入后查看角色约定",
+  "role_agreement_load_error": "角色约定载入失败：{error}",
+  "@role_agreement_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_empty": "还没有角色约定",
+  "role_agreement_empty_note": "在角色的闲聊模式中，约好提醒时间并完成确认后，约定就会显示在这里。",
+  "role_agreement_incoming": "角色主动来电",
+  "role_agreement_reminder": "讯息提醒",
+  "role_agreement_no_content": "未填写约定内容",
+  "role_agreement_charge_note": "接听前确认扣除 20 花花；未接听不扣费",
+  "role_agreement_time_pending": "时间待确认",
+  "role_agreement_status_scheduled": "已约定",
+  "role_agreement_status_pending": "待启用提醒",
+  "role_agreement_status_missed": "未接听",
+  "role_agreement_status_ringing": "等待接听",
+  "role_agreement_status_accepted": "通话中",
+  "role_agreement_status_refunded": "连线失败（已退花）",
+  "role_agreement_status_delivery_failed": "通知发送失败",
+  "role_agreement_status_dnd": "勿扰时段未发送",
+  "role_agreement_status_unknown": "状态：{status}",
+  "@role_agreement_status_unknown": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_status_completed": "已完成",
+  "role_agreement_status_cancelled": "已取消",
+  "ui_sign_in_again": "请重新登入后再试。",
+  "world_regenerate_insufficient": "花花不足，重新生成需要 {price} 朵",
+  "@world_regenerate_insufficient": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_paid_confirm": "今日 3 次免费额度已用完，依原回覆模式收取 {price} 朵花花。是否继续？",
+  "@world_regenerate_paid_confirm": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_mode_cost_success": "{price} 朵花花／成功回覆",
+  "@world_mode_cost_success": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_photo_unavailable": "目前世界观 AI 尚未串接照片上传与辨识。照片不会传送，也不会扣花花；待世界观媒体 API 完成后才能正式送出。",
+  "world_character_state": "{name} · 角色状态",
+  "@world_character_state": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_segment_confirm": "确定只删除「{speaker}」的这一段吗？其他角色与旁白会保留。删除后无法复原。",
+  "@world_delete_segment_confirm": {
+    "placeholders": {
+      "speaker": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_selected_confirm": "确定删除选取的 {count} 段对话？其他未选取的角色与旁白会保留。删除后无法还原。",
+  "@world_delete_selected_confirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_screenshot_title": "与{name}的专属时光",
+  "@world_screenshot_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_selected_count": "已选 {count} 段（可继续点选）",
+  "@world_selected_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_tooltip": "重新生成（每日前 3 次免费，之后依模式扣花花）",
+  "world_continue_tooltip": "继续回覆（依目前模式扣花花）",
+  "world_retry_after_back": "{error}\n可返回后重试",
+  "@world_retry_after_back": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "world_brand_footer": "恋恋拾光 · 开放世界",
+  "activity_daily_checkin": "每日活动签到",
+  "activity_daily_note": "每天签到领取活动专属奖励（台湾时间 00:00 重置）",
+  "activity_checkin_success": "签到成功，获得 {amount} {reward}！",
+  "@activity_checkin_success": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_failed": "签到失败，请稍后再试",
+  "activity_checkin_closed": "活动签到目前未开放",
+  "activity_checkin_login": "请先登入才能领取活动签到奖励",
+  "activity_checkin_load_failed": "签到纪录读取失败",
+  "activity_today_reward": "今日奖励：{reward}",
+  "@activity_today_reward": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_days": "本活动累计签到 {days} 天",
+  "@activity_checkin_days": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "activity_checkin_claim": "领取今日签到奖励",
+  "creator_monthly_combined_note": "公开角色与公开世界合计完成 3 个，即可领取 300 朵花花。",
+  "creator_monthly_breakdown": "公开角色 {characters} 个・公开世界 {worlds} 个",
+  "@creator_monthly_breakdown": {
+    "placeholders": {
+      "characters": {
+        "type": "int"
+      },
+      "worlds": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_progress": "本月公开作品进度：{count} / 3",
+  "@creator_monthly_progress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_claim": "领取 300 朵花花",
+  "creator_monthly_count_rule": "计算方式：公开角色与公开世界合并计算；同一作品只计一次，私人或未公开作品不计入。",
+  "creator_monthly_verify_note": "达成 3 个公开作品后可领取 300 朵花花；奖励领取状态仍由伺服器验证。",
+  "role_agreement_tab_memo": "我的备忘",
+  "role_agreement_tab_appointments": "角色约定",
+  "role_agreement_notice_call": "拾光约定・角色来电",
+  "role_agreement_notice_reminder": "拾光约定提醒",
+  "role_agreement_notice_due": "约定时间到了",
+  "role_agreement_notice_view_call": "查看来电",
+  "role_agreement_notice_view_reminder": "查看提醒",
+  "creator_monthly_remaining": "尚差 {count} 个公开作品",
+  "@creator_monthly_remaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_partial_failure": "部分角色读取失败，可下拉重新整理。",
+  "limited_memory_character_prompt": "选择曾经聊过的角色，留下本次活动的专属回忆。",
+  "limited_memory_character_searching": "正在寻找聊过的角色… {checked} / {total}",
+  "@limited_memory_character_searching": {
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_public_chatted": "聊过的公开角色",
+  "limited_memory_character_chat_first": "先与喜欢的角色聊聊天，再来生成限定回忆吧。",
+  "limited_memory_character_chatted": "聊过的角色",
+  "story_summary_edit_hint": "写下你们的故事...",
+  "official_studio_text_0961": "信件标题",
+  "official_studio_text_0971": "信件内容",
+  "official_studio_text_0981": "写一封给粉丝的信……",
+  "official_studio_text_0991": "提交中…",
+  "official_studio_text_1001": "确认并寄送",
+  "official_studio_text_1011": "寄送纪录",
+  "official_studio_text_1021": "还没有寄送纪录",
+  "official_studio_text_1031": "排队中",
+  "official_studio_text_1041": "投递中",
+  "official_studio_text_1051": "已完成",
+  "official_studio_text_1061": "已取消",
+  "official_studio_text_1071": "寄送失败",
+  "official_studio_text_1081": "未命名信件",
+  "official_studio_text_1091": "寄送纪录显示近 20 笔；取消合作资格后，新的寄送与未投递的工作都会停止。",
+  "official_studio_text_1101": "未设定昵称的玩家",
+  "official_studio_text_1111": "读取粉丝失败，请稍后重试",
+  "official_studio_text_1121": "花花余额不足",
+  "official_studio_text_1131": "稍后再说",
+  "official_studio_text_1141": "前往商店",
+  "official_studio_text_1151": "每位粉丝可赠送 1～1000 朵花花",
+  "official_studio_text_1161": "每次请选择 1～20 位粉丝",
+  "official_studio_text_1171": "单次赠送最多 5000 朵花花",
+  "official_studio_text_1181": "祝福文字最多 300 字",
+  "official_studio_text_1191": "确认赠送花花",
+  "official_studio_text_1201": "确认赠送",
+  "official_studio_text_1211": "这笔赠送已建立，没有重复扣点",
+  "official_studio_text_1221": "粉丝福利・花花赠送",
+  "official_studio_text_1231": "无法读取花花余额",
+  "official_studio_text_1241": "我的花花余额",
+  "official_studio_text_1251": "花花从妳自己的帐户扣除，不会由平台额外发放。",
+  "official_studio_text_1261": "选择粉丝（单次最多 20 位）",
+  "official_studio_text_1271": "依玩家目前公开昵称或 UID 搜寻；实际送出时由伺服器再次验证。",
+  "official_studio_text_1281": "搜寻粉丝",
+  "official_studio_text_1291": "输入昵称或玩家 UID",
+  "official_studio_text_1301": "清除搜寻",
+  "official_studio_text_1311": "目前没有可以赠送的粉丝",
+  "official_studio_text_1321": "这批没有符合的粉丝，可以继续搜寻",
+  "official_studio_text_1331": "找不到符合的粉丝",
+  "official_studio_text_1341": "单次最多选择 20 位粉丝",
+  "official_studio_text_1351": "搜寻中…",
+  "official_studio_text_1361": "载入更多粉丝",
+  "official_studio_text_1371": "继续搜寻更多粉丝",
+  "official_studio_text_1381": "每位粉丝赠送花花",
+  "official_studio_text_1391": "例如：10",
+  "official_studio_text_1401": "祝福文字（选填）",
+  "official_studio_text_1411": "预计扣除",
+  "official_studio_text_1421": "每次最多 20 位粉丝，单次最多 5000 朵。送出时先扣除创作者花花，玩家须至信箱手动领取后才会入帐。",
+  "official_studio_text_1431": "无法读取每月任务",
+  "official_studio_text_1441": "读取进度失败，请稍后重试",
+  "official_studio_text_1451": "确认领取创作奖励",
+  "official_studio_text_1461": "确定要领取本月 300 朵花花吗？同一月份仅能领取一次。",
+  "official_studio_text_1471": "确认领取",
+  "official_studio_text_1481": "本月奖励已领取",
+  "official_studio_text_1491": "成功领取 300 朵花花！",
+  "official_studio_text_1501": "领取失败，请稍后重试",
+  "official_studio_text_1511": "无法确认领取结果，请重新整理纪录",
+  "official_studio_text_1521": "本月",
+  "official_studio_text_1531": "每月新建立并首次公开 3 位不同角色，手动领取 300 朵花花。",
+  "official_studio_text_1541": "规则：仅限已签约并认证的合作创作者；当月新建、当月首次公开、目前仍公开的不同角色才计入。私人角色、草稿、旧角色重新公开均不计入。台湾时间每月重置，每月限领一次。",
+  "official_studio_text_1551": "如有重复、空白或违反创作规范的角色，官方得依合作条款暂停审查或合作资格。",
+  "official_studio_text_1561": "欢迎加入官方合作创作者",
+  "official_studio_text_1571": "掌握作品表现，与粉丝保持联系",
+  "official_studio_text_1581": "分享花花，领取专属创作奖励",
+  "official_studio_text_1591": "打造专属页面，随时取得协助",
+  "official_studio_text_1601": "妳的专属创作空间",
+  "official_studio_text_1611": "粉丝管理・创作数据・粉丝信件",
+  "official_studio_text_1621": "粉丝福利・每月创作奖励",
+  "official_studio_text_1631": "专属横幅・合作资讯・问题回报",
+  "official_studio_text_1641": "欢迎来到《恋恋拾光》官方合作创作者专区。这里整合了创作管理、粉丝互动、专属福利及合作资讯，让妳能更方便地经营自己的角色与创作。",
+  "official_studio_text_1651": "妳可以查看追踪者、管理粉丝名单，并了解公开角色的游玩次数与作品表现。也可以透过粉丝信件，向一位粉丝或所有追踪者传达讯息。",
+  "official_studio_text_1661": "可以将自己帐户中的花花赠送给粉丝，传递一份小小心意。另外，每月新建并首次公开符合资格的角色，还有机会领取专属创作奖励。",
+  "official_studio_text_1671": "上传专属横幅，打造属于自己的创作者页面。合作相关规范与权益可以在「合作资讯」查看；遇到问题，也可以透过「问题回报中心」联系官方。",
+  "official_studio_text_1681": "只有符合官方合作资格的创作者，才能使用这里的专属功能。",
+  "official_studio_text_1691": "粉丝信件设有每日寄送额度，使用前请留意页面中的额度说明。",
+  "official_studio_text_1701": "赠送花花会扣除自己的余额；每月创作奖励依现行活动规则与系统审核结果发放。",
+  "official_studio_text_1711": "未来新增的创作者专属功能，也会陆续在这里开放。",
+  "official_studio_text_1721": "创作者专区导览",
+  "official_studio_text_1731": "略过",
+  "official_studio_text_1741": "上一步",
+  "official_studio_text_1751": "完成",
+  "official_studio_text_1761": "下一步",
+  "official_studio_text_1771": "确定将「{name}」移出追踪者名单吗？对方将不再追踪你，但未来仍可再次追踪。",
+  "official_studio_text_1781": "单人私信：{count} / 30 封",
+  "official_studio_text_1791": "全体粉丝群发：{count} / 5 次",
+  "official_studio_text_1801": "赠送成功！{count} 朵花花已寄到粉丝信箱，等待领取。",
+  "official_studio_text_1811": "{count} 朵 🌸",
+  "official_studio_text_1821": "{count} 位",
+  "official_studio_text_1831": "{count} 朵",
+  "official_studio_text_1841": "{month} 创作奖励",
+  "official_studio_text_1851": "本月进度：{count} / 3 位",
+  "official_studio_text_1861": "尚差 {count} 位公开角色",
+  "official_studio_text_1871": "花花余额不足，尚缺 {count} 朵",
+  "official_studio_text_1881": "读取信件额度失败，请稍后重试",
+  "official_studio_text_1891": "寄送未确认成功，请检查纪录后重试",
+  "official_studio_text_1901": "连线失败，请确认纪录后再重试",
+  "official_studio_text_1911": "赠送未确认成功，请先查询纪录再重试。",
+  "world_records_summary_title1": "剧情摘要",
+  "world_records_loaded_count1": "已载入 {count} 笔聊天讯息；依剧情发生顺序整理。",
+  "@world_records_loaded_count1": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_records_auto_summary_pending1": "目前提供已载入对话的剧情回顾；AI 自动浓缩摘要尚未接入。",
+  "world_records_empty_story1": "目前没有可以回顾的剧情",
+  "world_records_narrator_name1": "世界旁白",
+  "world_records_relationships_title1": "人物关系",
+  "world_records_affinity_note1": "每位正式角色的好感度独立计算；临时 NPC 不计分。",
+  "world_records_empty_characters1": "目前没有正式人物资料",
+  "world_records_affinity_score_with_next1": "好感度 {score} / {next}",
+  "@world_records_affinity_score_with_next1": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "world_records_affinity_score_only1": "好感度 {score}",
+  "@world_records_affinity_score_only1": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "characterEditWorldLore": "世界观（后台设定）",
+  "characterEditWorldLoreDescription": "供 AI 演绎参考的世界背景、规则、地点与事件；不显示于角色介绍卡。",
+  "characterEditWorldLoreHint": "例如：世界背景、势力与组织、特殊规则、重要事件……",
+  "social_promotion_invite_title": "恭喜您成功公开作品！",
+  "social_promotion_invite_body": "想让更多玩家认识您的创作吗？恋恋拾光官方很乐意免费协助您宣传！",
+  "social_promotion_invite_later": "下次再说",
+  "social_promotion_invite_accept": "我想让官方帮忙宣传！",
+  "social_promotion_unsupported_format": "不支持此格式，请选择 JPG、PNG、WEBP、MP4 或 MOV。",
+  "social_promotion_media_limit": "图片最多 10 MB，视频最多 50 MB。",
+  "social_promotion_media_size_invalid": "素材大小不符合限制。",
+  "social_promotion_incomplete": "请填写文案、上传素材、填写创作者名称和 ID，并勾选授权同意。",
+  "social_promotion_submitted": "已提交宣传申请，谢谢您的创作！",
+  "social_promotion_title": "官方宣传计划",
+  "social_promotion_hero_title": "让更多人遇见您的作品",
+  "social_promotion_hero_subtitle": "每一份创作，都值得被更多人看见。",
+  "social_promotion_intro": "感谢您在恋恋拾光创造了独一无二的故事！如果您愿意让官方免费协助宣传作品，欢迎填写以下宣传文案并上传素材。文末将自动附上您的创作者名称及 ID。",
+  "social_promotion_no_works": "目前没有可投稿的公开作品。请先公开角色或世界。",
+  "social_promotion_work": "宣传作品",
+  "social_promotion_world": "世界",
+  "social_promotion_published": "已完成宣传",
+  "social_promotion_pending": "已提交，等待官方处理",
+  "social_promotion_return_reason": "退回原因：",
+  "social_promotion_incomplete_previous": "上次投稿尚未完成，请重新选择素材并提交。",
+  "social_promotion_caption": "宣传文案",
+  "social_promotion_caption_hint": "在这里介绍您的角色或世界，让更多玩家认识您的创作吧！",
+  "social_promotion_not_set": "未设置",
+  "social_promotion_creator_id": "创作者 ID",
+  "social_promotion_appended": "将自动附在宣传文末，无需重复输入。",
+  "social_promotion_identity_required": "请先在个人主页设置昵称与 ID。",
+  "social_promotion_media": "宣传素材",
+  "social_promotion_video": "视频",
+  "social_promotion_image": "图片",
+  "social_promotion_preview": "素材预览",
+  "social_promotion_preview_unavailable": "此设备无法预览这个文件，但仍可上传原始素材。",
+  "social_promotion_preview_original": "预览原始素材",
+  "social_promotion_upload": "上传一张图片或一段视频",
+  "social_promotion_replace": "更换素材",
+  "social_promotion_format_limits": "JPG / PNG / WEBP：10 MB｜MP4 / MOV：50 MB",
+  "social_promotion_media_use": "宣传素材处理说明",
+  "social_promotion_images_use": "图片：官方将加上「恋恋拾光」、「新角色公开／新世界公开」及您的创作者名称。",
+  "social_promotion_videos_use": "视频：保留您的原始创作，不进行额外修改。素材将用于官方 IG 与 Threads 宣传。",
+  "social_promotion_consent": "我确认拥有素材的使用权利，并同意恋恋拾光官方按上述方式使用本次提交的文案及素材进行社交媒体宣传。",
+  "social_promotion_sending": "投稿处理中，请勿离开",
+  "social_promotion_submit": "提交宣传申请",
+  "social_promotion_footer": "免费宣传・自愿参加・由官方审核后安排发布",
+  "social_promotion_studio_entry": "申请官方免费宣传",
+  "social_promotion_load_failed": "读取作品失败：{error}",
+  "@social_promotion_load_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_status_failed": "读取投稿状态失败：{error}",
+  "@social_promotion_status_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_select_failed": "无法选择素材：{error}",
+  "@social_promotion_select_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_submit_failed": "投稿未完成：{error}",
+  "@social_promotion_submit_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_file_type": "图片 / 视频",
+  "world_secret_required_field": "此字段不能为空",
+  "world_secret_editor_explanation": "请撰写秘密篇章正文。AI 优先比对玩家已经发生的剧情；也可以选填「备用解锁条件」，在正文判断未通过时再次审核。两者都需要真实的剧情证据。",
+  "world_secret_backup_condition": "备用解锁条件（选填）",
+  "world_secret_condition_hint": "只有实际剧情达成才会解锁；不能只填写数字或关键词。",
+  "world_secret_locked_toast": "剧情还未解锁哦～",
+  "world_secret_untitled": "未命名篇章",
+  "world_secret_chapter_label": "第{number}篇章　{title}",
+  "@world_secret_chapter_label": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "world_secret_unlock_count": "已解锁 {unlocked} / {total}",
+  "@world_secret_unlock_count": {
+    "placeholders": {
+      "unlocked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "call_realtime_status": "实时通话中",
+  "call_realtime_speaking": "{name} 正在说话",
+  "@call_realtime_speaking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "call_realtime_unavailable": "{name} 暂时无法接听。",
+  "@call_realtime_unavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_no_reschedule_target": "没有找到可修改的未来约定，请先建立约定。",
+  "role_agreement_multiple_reschedule_targets": "找到多笔约定，请到拾光约定列表选择要修改的那一笔。",
+  "role_agreement_reschedule_time_unknown": "新时间无法自动判定，请在接下来的窗口手动选择日期与时间。",
+  "role_agreement_lookup_failed": "查询约定失败，请稍后再试。",
+  "mail_reward_limited_frame": "限定头像框",
+  "mail_reward_limited_sticker": "限定贴图",
+  "character_public_intro_description": "显示在角色介绍卡中，请填写供玩家阅读的角色介绍。",
+  "character_public_intro_hint": "介绍角色背景、人物故事及希望玩家了解的信息……",
+  "desktop_chat_select_room": "选择一个聊天室吧！",
+  "world_new_story_failed": "无法创建新故事，请重试",
+  "creator_support_case_load_error": "创作者案件加载失败：{error}",
+  "@creator_support_case_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "legal_web_document_hint": "网页版将在新标签页打开正式文件，方便完整阅读。",
+  "legal_web_open_document": "打开正式文件",
+  "character_edit_message_character_settings": "【角色性格与设定】\n{value1}",
+  "@character_edit_message_character_settings": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message": "【说话语气与风格】\n{value1}",
+  "@character_edit_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_variant_b": "【社交与环境互动】\n{value1}",
+  "@character_edit_message_variant_b": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_back": "🚪 返回原本的 ProfilePage：{result}",
+  "@character_edit_message_back": {
+    "placeholders": {
+      "result": {}
+    }
+  },
+  "character_edit_save_character_message": "📦 准备迁移 {value1} 条记忆碎片：",
+  "@character_edit_save_character_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_complete": "✅ 已完成迁移 {value1} 条记忆碎片",
+  "@character_edit_message_complete": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_background_start": "⏳ 开始后台预加载第一个 Voice：{voiceId}",
+  "@character_edit_preload_first_voice_sample_message_background_start": {
+    "placeholders": {
+      "voiceId": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_update": "⚠️ Voice 列表已更新，跳过旧的预加载结果",
+  "character_edit_preload_first_voice_sample_message_background_complete": "✅ 第一个 Voice 已后台预加载完成",
+  "character_edit_preload_first_voice_sample_message_failed": "⚠️ 第一个 Voice 预加载失败：",
+  "character_edit_preload_first_voice_sample_message": "✅ matchVoiceFromBank 返回：{value1}",
+  "@character_edit_preload_first_voice_sample_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_error_voice": "语音服务返回格式错误",
+  "character_edit_error_voice_variant_b": "语音服务没有返回 previews",
+  "character_edit_message_success_voice_match": "✅ 成功匹配 {value1} 个 Voice Bank 声音",
+  "@character_edit_message_success_voice_match": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_failed_match": "========== Voice Bank 匹配失败 ==========",
+  "character_edit_message_error_match": "========== Voice Bank 匹配未知错误 ==========",
+  "character_edit_preview_voice_sample_error_preview": "试听服务返回格式错误",
+  "character_edit_preview_voice_sample_error_preview_variant_b": "试听音频数据为空",
+  "character_edit_preview_voice_sample_error_failed_preview": "试听音频解析失败",
+  "character_edit_test_voice_settings_message_failed": "========== testVoiceSettings 失败 ==========",
+  "character_edit_confirm_voice_selection_message_selected": "✅ 已选定正式 Voice ID：{realVoiceId}",
+  "@character_edit_confirm_voice_selection_message_selected": {
+    "placeholders": {
+      "realVoiceId": {}
+    }
+  },
+  "character_edit_confirm_voice_selection_message_save_failed_select": "========== 保存 Voice Bank 选择失败 ==========",
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== 选定 Voice Bank 声音失败 =========="
 }

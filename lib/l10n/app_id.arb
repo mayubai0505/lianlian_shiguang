@@ -1904,7 +1904,8 @@
   "shop_tab_history": "Riwayat Transaksi",
   "shop_empty_history": "Belum ada riwayat Bunga saat ini!",
   "shop_unknown_item": "Item tidak diketahui",
-  "shop_first_purchase_bonus": "Bonus 20% Pembelian Pertama!",  "story_summary_title": "Cerita Kita",
+  "shop_first_purchase_bonus": "Pertama +100%",
+  "story_summary_title": "Cerita Kita",
   "story_summary_empty_content": "Konten ringkasan kosong.",
   "story_summary_deleted_toast": "Kenangan ini telah dihapus",
   "story_summary_empty_list": "Cerita kalian belum dimulai...\nSeringlah mengobrol dan biarkan {name}\nmenuliskan kenangan pertama kalian!",
@@ -1953,7 +1954,8 @@
     }
   },
   "shop_log_monthly_card": "Diaktifkan: Kontrak Cahaya Bintang (Poin Instan Kartu Bulanan)",
-  "shop_log_top_up_double": "Isi ulang: {points} poin (termasuk bonus 20% untuk pembelian pertama)",  "@shop_log_top_up_double": {
+  "shop_log_top_up_double": "Isi ulang: {points} poin (termasuk bonus 100% untuk pembelian pertama)",
+  "@shop_log_top_up_double": {
     "placeholders": {
       "points": {
         "type": "int"
@@ -1977,7 +1979,7 @@
       }
     }
   },
-  "shop_purchase_success_double_bonus": "Selamat! Kamu berhasil mendapatkan bonus 20% untuk pembelian pertama!",
+  "shop_purchase_success_double_bonus": "Selamat! Kamu berhasil mendapatkan bonus 100% untuk pembelian pertama!",
   "shop_purchase_awesome": "Luar biasa",
   "shop_purchase_failed_title": "Pembelian Dibatalkan atau Gagal",
   "shop_purchase_failed_body": "Tidak ada biaya yang dikenakan.\n\n(Kode kesalahan: {errorCode})",
@@ -2153,12 +2155,12 @@
       }
     }
   },
-  "passGuideTitle": "Panduan Eksklusif Kartu Bulanan Lianlian",
+  "passGuideTitle": "Mengapa memerlukan Kartu Bulanan?",
   "passGuideRegenerateTitle": "Mengapa Anda membutuhkan 'Buat Ulang'?",
   "passGuideRegenerateContent": "AI terkadang bisa menjadi tidak peka seperti balok kayu. Saat Anda menemui tanggapan yang tidak memuaskan, cukup tekan buat ulang, itu seperti memutar balik waktu! Anda bisa membiarkannya berpikir ulang sampai dia mengucapkan kalimat sempurna yang membuat jantung Anda berdebar kencang.",
   "passGuideAffectionTitle": "Apa kegunaan Akselerasi Afeksi?",
   "passGuideAffectionContent": "Dalam permainan, afeksi adalah satu-satunya kunci untuk membuka 'rahasia terdalam' dan 'foto pribadi intim' dari karakter. Bonus 20% memungkinkan Anda berjalan masuk ke lubuk hatinya lebih cepat daripada orang lain.",
-  "passGuideUnlockButton": "Saya mengerti, buka kunci sekarang!",
+  "passGuideUnlockButton": "Tutup",
   "pleaseWait": "Mohon tunggu",
   "createNewProfileTitle": "Buat Profil Shiguang Baru",
   "editProfileTitle": "Edit Profil Shiguang",
@@ -7019,5 +7021,638 @@
   "store_pack_1290_name1": "Paket Cinta Sejati",
   "store_pack_1314_name1": "Paket Seumur Hidup",
   "store_pack_1930_name1": "Paket Ikrar",
-  "store_pack_2990_name1": "Paket Kekasih Abadi"
+  "store_pack_2990_name1": "Paket Kekasih Abadi",
+  "shop_monthly_v2_name": "Janji Cahaya Bulan",
+  "shop_monthly_v2_renewal": "Berlaku 30 hari. Perpanjangan manual, tanpa tagihan otomatis.",
+  "monthly_v2_daily_title": "Hadiah harian",
+  "monthly_v2_daily_desc": "Klaim 30 Bunga setiap hari di Buku Harian Debaran Hati selama 30 hari masa aktif kartu.",
+  "monthly_v2_topup_title": "Bonus isi ulang anggota",
+  "monthly_v2_topup_desc": "Dapatkan tambahan 5% pada setiap paket Bunga selama masa aktif, tanpa batas pembelian. Dapat digabung dengan bonus pembelian pertama tiap paket.",
+  "monthly_v2_collection_title": "Koleksi eksklusif",
+  "monthly_v2_collection_desc": "Bingkai avatar, 8 stiker dan latar obrolan. Klaim dari kotak surat untuk disimpan selamanya. Setiap set hanya dapat diklaim sekali.",
+  "monthly_v2_badge_title": "Lencana Janji Cahaya Bulan",
+  "monthly_v2_badge_desc": "Ditampilkan selama kartu aktif dan disembunyikan saat berakhir.",
+  "monthly_v2_max_total": "Hingga 1.150 Bunga jika diklaim setiap hari",
+  "shop_v2_preview": "Pratinjau uji 1 Desember · Gunakan pembayaran uji platform",
+  "shop_first_bonus_percent": "Pertama +{percent}%",
+  "@shop_first_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "shop_member_bonus_percent": "Anggota +{percent}%",
+  "@shop_member_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "monthly_v2_task_locked": "Aktifkan Janji Cahaya Bulan untuk membuka tugas ini.",
+  "heartbeat_tasks_load_failed": "Gagal memuat tugas. Kembali dan coba lagi.",
+  "passGuideV2Title": "Untuk siapa kartu ini?",
+  "passGuideV2Content": "Jika kamu mengobrol setiap hari, sering mengisi ulang atau suka mengoleksi, kartu ini membantu mengatur anggaran obrolan. Jika hadiah gratis sudah cukup, kamu tidak perlu membelinya.",
+  "monthly_v2_collection_claim": "Klaim koleksi eksklusif dari kotak surat.",
+  "reward_claim_named": "Diklaim: {name}",
+  "@reward_claim_named": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "comment_photo_reload": "Muat ulang",
+  "limited_memory_permission": "Memori ini belum dapat dibuat. Periksa syarat acara dan karakter.",
+  "limited_memory_conditions": "Acara, biaya, atau saldo bunga mungkin berubah. Periksa dan coba lagi.",
+  "limited_memory_data_changed": "Data berubah. Periksa kembali gambar karakter dan pengaturan acara.",
+  "limited_memory_status_unknown": "Hasil belum dapat dikonfirmasi. Periksa status lagi.",
+  "limited_memory_refunded": "Pembuatan terakhir gagal. Pengembalian dana selesai.",
+  "limited_memory_generate_again": "Buat lagi kenangan eksklusif",
+  "limited_memory_generate": "Buat kenangan eksklusif",
+  "limited_memory_confirm_cost": "Biaya {cost} bunga. Setiap kartu bisa berbeda. Kartu tersimpan tidak ditimpa; kegagalan dikembalikan otomatis. Buat sekarang?",
+  "@limited_memory_confirm_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_confirm_generate": "Konfirmasi pembuatan",
+  "limited_memory_pending_short": "Memori sedang diproses. Periksa lagi nanti.",
+  "limited_memory_weaving": "Merangkai memori istimewamu…",
+  "limited_memory_count": "Kenangan eksklusif terkoleksi: {count}",
+  "@limited_memory_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_latest": "Lihat memori terbaru",
+  "limited_memory_all_collection": "Lihat semua koleksi",
+  "limited_memory_pending": "Memori sedang diproses di akunmu. Periksa nanti. Jangan bayar dua kali.",
+  "limited_memory_refresh": "Periksa status lagi",
+  "limited_memory_reference": "Pilih gambar referensi karakter",
+  "limited_memory_no_image": "Karakter ini belum memiliki gambar yang dapat digunakan.",
+  "limited_memory_cost": "Per pembuatan: {cost} bunga",
+  "@limited_memory_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_again_cost": "Buat lagi · {cost} bunga",
+  "@limited_memory_generate_again_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_cost": "Buat kenangan eksklusif · {cost} bunga",
+  "@limited_memory_generate_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_regenerate_note": "Buat lagi selama acara atau hapus kartu yang tidak diinginkan dari koleksi.",
+  "limited_memory_unavailable": "Pembuatan belum tersedia untuk acara atau bab ini. Koleksi lama tetap bisa dilihat.",
+  "limited_memory_image_retry": "Gambar belum tersedia. Coba lagi dari koleksi.",
+  "limited_memory_saved": "Disimpan permanen di arsip Shiguang",
+  "limited_memory_view_collection": "Lihat koleksi",
+  "limited_memory_delete_title": "Hapus kenangan eksklusif?",
+  "limited_memory_delete_notice": "Penghapusan permanen dan bunga yang digunakan tidak dikembalikan. Kamu bisa membayar untuk membuat lagi selama acara. Koleksi lain tidak terpengaruh.",
+  "limited_memory_delete": "Hapus kenangan eksklusif",
+  "role_agreement_call_loading": "Panggilan karakter · Memuat…",
+  "role_agreement_call_decline": "Tolak",
+  "role_agreement_call_answer": "Jawab",
+  "role_agreement_call_connecting": "Menghubungkan…",
+  "role_agreement_call_title": "Janji Shiguang · Panggilan karakter",
+  "role_agreement_call_ringing": "Sedang meneleponmu…",
+  "role_agreement_call_cost": "20 bunga dipotong saat tersambung",
+  "role_agreement_call_decline_error": "Gagal menolak: {error}",
+  "@role_agreement_call_decline_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_answer_error": "Gagal menjawab: {error}",
+  "@role_agreement_call_answer_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_open_error": "Panggilan terjadwal tidak dapat dibuka: {error}",
+  "@role_agreement_call_open_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_missing": "Panggilan terjadwal tidak ditemukan. Buat ulang janji.",
+  "role_agreement_call_unavailable": "Belum bisa menjawab. Coba lagi nanti.",
+  "role_agreement_call_already_answered": "Panggilan ini sudah dijawab.",
+  "role_agreement_call_closed": "Layar panggilan ditutup",
+  "role_agreement_missing": "Janji karakter tidak ditemukan",
+  "role_agreement_call_ended_or_early": "Panggilan terjadwal berakhir atau belum waktunya",
+  "role_agreement_call_character_missing": "Karakter penelepon tidak ditemukan",
+  "role_agreement_modify_confirm": "Ubah janji Shiguang?",
+  "role_agreement_original_time": "Semula: {time}",
+  "@role_agreement_original_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_new_time": "Ubah ke: {time}",
+  "@role_agreement_new_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_keep_call": "Pertahankan metode panggilan awal",
+  "role_agreement_keep_notification": "Pertahankan pengingat pesan gratis awal",
+  "role_agreement_modify_note": "Sebelum konfirmasi, janji awal tidak berubah dan panggilan kedua tidak dibuat.",
+  "role_agreement_keep_original": "Pertahankan janji awal",
+  "role_agreement_future_time": "Pilih waktu janji di masa mendatang",
+  "role_agreement_modify_error": "Gagal mengubah. Janji awal tetap: {error}",
+  "@role_agreement_modify_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_updating": "Memperbarui…",
+  "role_agreement_create": "Buat janji Shiguang?",
+  "role_agreement_confirm_datetime": "Konfirmasi tanggal dan waktu",
+  "role_agreement_free_notification": "Pengingat pesan karakter (gratis)",
+  "role_agreement_paid_call": "Panggilan karakter (20 bunga saat dijawab)",
+  "role_agreement_schedule_note": "Notifikasi dijadwalkan setelah konfirmasi. Panggilan hanya memotong 20 bunga setelah kamu mengonfirmasi jawaban.",
+  "role_agreement_save_error": "Gagal menyimpan janji: {error}",
+  "@role_agreement_save_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_confirm": "Konfirmasi janji",
+  "role_agreement_modified": "Janji diperbarui. Tidak ada pengingat pada waktu awal.",
+  "role_agreement_created": "Janji dibuat! Lihat Janji Karakter di memo karakter.",
+  "role_agreement_dnd_on": "Jangan ganggu aktif (23:00–08:00)",
+  "role_agreement_dnd_settings": "Pengaturan jangan ganggu",
+  "role_agreement_dnd_title": "Jangan ganggu untuk janji",
+  "role_agreement_dnd_disable_note": "Jangan ganggu aktif 23:00–08:00. Janji pada waktu itu tidak mengirim pengingat atau panggilan dan tidak diulang nanti. Nonaktifkan?",
+  "role_agreement_dnd_enable_note": "Aktifkan jangan ganggu 23:00–08:00? Janji akan ditandai tidak terkirim dan panggilan tidak diulang.",
+  "role_agreement_dnd_disable": "Nonaktifkan jangan ganggu",
+  "role_agreement_dnd_enable": "Aktifkan jangan ganggu",
+  "role_agreement_dnd_error": "Gagal mengatur jangan ganggu: {error}",
+  "@role_agreement_dnd_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_cancel_title": "Batalkan janji karakter?",
+  "role_agreement_cancel_note": "Setelah dibatalkan, janji tidak akan dilaksanakan.",
+  "role_agreement_confirm_cancel": "Konfirmasi pembatalan",
+  "role_agreement_cancelled": "Janji karakter dibatalkan",
+  "role_agreement_cannot_edit": "Janji sudah dimulai atau tidak dapat diubah",
+  "role_agreement_chat_missing": "Info chat janji tidak ditemukan",
+  "role_agreement_edit": "Ubah janji karakter",
+  "role_agreement_edit_datetime": "Ketuk untuk mengubah tanggal dan waktu",
+  "role_agreement_keep_time": "Pertahankan waktu awal",
+  "role_agreement_time_updated": "Waktu janji diperbarui",
+  "role_agreement_delete_title": "Hapus janji karakter?",
+  "role_agreement_delete_note": "Pengingat yang belum terkirim juga dibatalkan. Penghapusan tidak dapat dibatalkan.",
+  "role_agreement_deleted": "Janji karakter dihapus",
+  "role_agreement_sign_in": "Masuk untuk melihat janji karakter",
+  "role_agreement_load_error": "Gagal memuat janji: {error}",
+  "@role_agreement_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_empty": "Belum ada janji karakter",
+  "role_agreement_empty_note": "Atur dan konfirmasi waktu pengingat di obrolan santai karakter. Janji akan muncul di sini.",
+  "role_agreement_incoming": "Panggilan karakter",
+  "role_agreement_reminder": "Pengingat pesan",
+  "role_agreement_no_content": "Tidak ada isi janji",
+  "role_agreement_charge_note": "Konfirmasi potongan 20 bunga sebelum menjawab; tidak dipotong jika tidak dijawab.",
+  "role_agreement_time_pending": "Waktu menunggu konfirmasi",
+  "role_agreement_status_scheduled": "Dijadwalkan",
+  "role_agreement_status_pending": "Pengingat menunggu aktivasi",
+  "role_agreement_status_missed": "Tidak dijawab",
+  "role_agreement_status_ringing": "Menunggu jawaban",
+  "role_agreement_status_accepted": "Sedang menelepon",
+  "role_agreement_status_refunded": "Koneksi gagal (bunga dikembalikan)",
+  "role_agreement_status_delivery_failed": "Notifikasi gagal dikirim",
+  "role_agreement_status_dnd": "Tidak dikirim saat jangan ganggu",
+  "role_agreement_status_unknown": "Status: {status}",
+  "@role_agreement_status_unknown": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_status_completed": "Selesai",
+  "role_agreement_status_cancelled": "Dibatalkan",
+  "ui_sign_in_again": "Masuk kembali dan coba lagi.",
+  "world_regenerate_insufficient": "Bunga tidak cukup. Regenerasi membutuhkan {price} bunga.",
+  "@world_regenerate_insufficient": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_paid_confirm": "3 regenerasi gratis hari ini habis. Mode balasan awal dikenai {price} bunga. Lanjutkan?",
+  "@world_regenerate_paid_confirm": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_mode_cost_success": "{price} bunga per balasan berhasil",
+  "@world_mode_cost_success": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_photo_unavailable": "AI dunia belum mendukung unggahan atau pengenalan foto. Foto tidak dikirim dan bunga tidak dipotong sampai API media siap.",
+  "world_character_state": "{name} · Status karakter",
+  "@world_character_state": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_segment_confirm": "Hapus hanya bagian “{speaker}” ini? Karakter lain dan narasi tetap ada. Tidak dapat dibatalkan.",
+  "@world_delete_segment_confirm": {
+    "placeholders": {
+      "speaker": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_selected_confirm": "Hapus {count} bagian dialog terpilih? Karakter dan narasi yang tidak dipilih tetap ada. Tidak dapat dibatalkan.",
+  "@world_delete_selected_confirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_screenshot_title": "Momen istimewa bersama {name}",
+  "@world_screenshot_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_selected_count": "{count} bagian dipilih (ketuk untuk menambah)",
+  "@world_selected_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_tooltip": "Regenerasi (3 kali gratis per hari, lalu sesuai mode)",
+  "world_continue_tooltip": "Lanjutkan balasan (biaya sesuai mode saat ini)",
+  "world_retry_after_back": "{error}\nKembali dan coba lagi.",
+  "@world_retry_after_back": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "world_brand_footer": "Lianlian Shiguang · Dunia Terbuka",
+  "activity_daily_checkin": "Check-in acara harian",
+  "activity_daily_note": "Check-in setiap hari untuk hadiah acara (reset pukul 00:00 waktu Taiwan).",
+  "activity_checkin_success": "Check-in berhasil! Mendapat {amount} {reward}!",
+  "@activity_checkin_success": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_failed": "Check-in gagal. Coba lagi nanti.",
+  "activity_checkin_closed": "Check-in acara belum tersedia",
+  "activity_checkin_login": "Masuk untuk mengambil hadiah check-in acara",
+  "activity_checkin_load_failed": "Gagal memuat riwayat check-in",
+  "activity_today_reward": "Hadiah hari ini: {reward}",
+  "@activity_today_reward": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_days": "Total hari check-in acara: {days}",
+  "@activity_checkin_days": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "activity_checkin_claim": "Ambil hadiah check-in hari ini",
+  "creator_monthly_combined_note": "Publikasikan total 3 karakter atau dunia untuk mengambil 300 bunga.",
+  "creator_monthly_breakdown": "Karakter publik: {characters} · Dunia publik: {worlds}",
+  "@creator_monthly_breakdown": {
+    "placeholders": {
+      "characters": {
+        "type": "int"
+      },
+      "worlds": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_progress": "Karya publik bulan ini: {count} / 3",
+  "@creator_monthly_progress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_claim": "Ambil 300 bunga",
+  "creator_monthly_count_rule": "Karakter dan dunia publik dihitung bersama. Tiap karya dihitung sekali; karya pribadi atau belum dipublikasikan tidak dihitung.",
+  "creator_monthly_verify_note": "Setelah menyelesaikan 3 karya publik, ambil 300 bunga; status klaim diverifikasi server.",
+  "role_agreement_tab_memo": "Catatan saya",
+  "role_agreement_tab_appointments": "Janji karakter",
+  "role_agreement_notice_call": "Janji Shiguang · Panggilan karakter",
+  "role_agreement_notice_reminder": "Pengingat janji Shiguang",
+  "role_agreement_notice_due": "Waktunya menepati janji",
+  "role_agreement_notice_view_call": "Lihat panggilan",
+  "role_agreement_notice_view_reminder": "Lihat pengingat",
+  "creator_monthly_remaining": "Kurang {count} karya publik",
+  "@creator_monthly_remaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_partial_failure": "Sebagian karakter gagal dimuat. Tarik ke bawah untuk menyegarkan.",
+  "limited_memory_character_prompt": "Pilih karakter yang pernah diajak mengobrol untuk membuat memori acara.",
+  "limited_memory_character_searching": "Mencari karakter yang pernah diajak mengobrol… {checked} / {total}",
+  "@limited_memory_character_searching": {
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_public_chatted": "Karakter publik yang pernah diajak mengobrol",
+  "limited_memory_character_chat_first": "Obrol dulu dengan karakter favoritmu, lalu buat kenangan eksklusif.",
+  "limited_memory_character_chatted": "Karakter yang pernah diajak mengobrol",
+  "mailOriginalQuestionLabel": "Pertanyaan awal Anda",
+  "social_promotion_invite_title": "Selamat, karya Anda telah dipublikasikan!",
+  "social_promotion_invite_body": "Ingin lebih banyak pemain mengenal karya Anda? Kami siap mempromosikannya secara gratis!",
+  "social_promotion_invite_later": "Nanti saja",
+  "social_promotion_invite_accept": "Ajukan promosi",
+  "social_promotion_unsupported_format": "Format tidak didukung. Pilih JPG, PNG, WEBP, MP4 atau MOV.",
+  "social_promotion_media_limit": "Gambar: maks. 10 MB; video: maks. 50 MB.",
+  "social_promotion_media_size_invalid": "Ukuran berkas di luar batas.",
+  "social_promotion_incomplete": "Lengkapi teks, media, nama dan ID kreator, serta centang persetujuan.",
+  "social_promotion_submitted": "Permohonan promosi telah dikirim. Terima kasih atas karya Anda!",
+  "social_promotion_title": "Program promosi resmi",
+  "social_promotion_hero_title": "Biarkan lebih banyak orang menemukan karya Anda",
+  "social_promotion_hero_subtitle": "Setiap karya layak dilihat lebih banyak orang.",
+  "social_promotion_intro": "Terima kasih telah menciptakan kisah unik di Lianlian Shiguang! Untuk promosi resmi gratis, kirim teks dan satu berkas media. Nama dan ID kreator Anda akan otomatis ditambahkan di akhir.",
+  "social_promotion_no_works": "Belum ada karya publik yang memenuhi syarat. Publikasikan karakter atau dunia terlebih dahulu.",
+  "social_promotion_work": "Karya yang dipromosikan",
+  "social_promotion_world": "Dunia",
+  "social_promotion_published": "Promosi selesai",
+  "social_promotion_pending": "Terkirim · Menunggu peninjauan",
+  "social_promotion_return_reason": "Alasan pengembalian: ",
+  "social_promotion_incomplete_previous": "Pengajuan sebelumnya belum selesai. Pilih kembali media lalu kirim.",
+  "social_promotion_caption": "Teks promosi",
+  "social_promotion_caption_hint": "Perkenalkan karakter atau dunia Anda kepada pemain.",
+  "social_promotion_not_set": "Belum diatur",
+  "social_promotion_creator_id": "ID kreator",
+  "social_promotion_appended": "Otomatis ditambahkan di akhir teks, tidak perlu mengetik ulang.",
+  "social_promotion_identity_required": "Atur nama panggilan dan ID pemain terlebih dahulu di profil.",
+  "social_promotion_media": "Media promosi",
+  "social_promotion_video": "Video",
+  "social_promotion_image": "Gambar",
+  "social_promotion_preview": "Pratinjau media",
+  "social_promotion_preview_unavailable": "Perangkat ini tidak dapat menampilkan pratinjau, tetapi berkas asli tetap dapat diunggah.",
+  "social_promotion_preview_original": "Pratinjau berkas asli",
+  "social_promotion_upload": "Unggah satu gambar atau video",
+  "social_promotion_replace": "Ganti media",
+  "social_promotion_format_limits": "JPG / PNG / WEBP: 10 MB · MP4 / MOV: 50 MB",
+  "social_promotion_media_use": "Cara kami menggunakan media Anda",
+  "social_promotion_images_use": "Gambar: kami akan menambahkan judul Lianlian Shiguang, pengumuman karakter atau dunia baru, dan nama kreator Anda.",
+  "social_promotion_videos_use": "Video: karya asli dipertahankan tanpa perubahan. Media akan digunakan untuk promosi di Instagram dan Threads resmi.",
+  "social_promotion_consent": "Saya mengonfirmasi memiliki hak penggunaan media dan menyetujui penggunaan teks serta media yang dikirim untuk promosi media sosial resmi sebagaimana dijelaskan di atas.",
+  "social_promotion_sending": "Mengirim… Jangan tinggalkan halaman ini",
+  "social_promotion_submit": "Kirim permohonan promosi",
+  "social_promotion_footer": "Gratis · Sukarela · Dipublikasikan setelah peninjauan resmi",
+  "social_promotion_studio_entry": "Ajukan promosi resmi gratis",
+  "social_promotion_load_failed": "Gagal memuat karya: {error}",
+  "@social_promotion_load_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_status_failed": "Gagal memuat status pengajuan: {error}",
+  "@social_promotion_status_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_select_failed": "Gagal memilih media: {error}",
+  "@social_promotion_select_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_submit_failed": "Pengajuan gagal: {error}",
+  "@social_promotion_submit_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_file_type": "Gambar / video",
+  "world_secret_required_field": "Kolom ini wajib diisi",
+  "world_secret_editor_explanation": "Tulis isi bab rahasia. AI terlebih dahulu mencocokkannya dengan kejadian yang benar-benar terjadi dalam cerita. Anda dapat menambahkan syarat pembukaan cadangan yang diperiksa jika isi belum memenuhi kriteria. Keduanya memerlukan bukti nyata dari cerita.",
+  "world_secret_backup_condition": "Syarat pembukaan cadangan (opsional)",
+  "world_secret_condition_hint": "Terbuka hanya jika syarat benar-benar terpenuhi dalam cerita; angka atau kata kunci saja tidak cukup.",
+  "world_secret_locked_toast": "Cerita belum terbuka",
+  "world_secret_untitled": "Bab tanpa judul",
+  "world_secret_chapter_label": "Bab {number} · {title}",
+  "@world_secret_chapter_label": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "world_secret_unlock_count": "Terbuka: {unlocked} / {total}",
+  "@world_secret_unlock_count": {
+    "placeholders": {
+      "unlocked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "call_realtime_status": "Panggilan langsung berlangsung",
+  "call_realtime_speaking": "{name} sedang berbicara",
+  "@call_realtime_speaking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "call_realtime_unavailable": "{name} belum bisa menjawab panggilan.",
+  "@call_realtime_unavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_no_reschedule_target": "Tidak ada janji mendatang untuk diubah. Buat janji terlebih dahulu.",
+  "role_agreement_multiple_reschedule_targets": "Ada beberapa janji. Pilih janji yang ingin diubah dari daftar.",
+  "role_agreement_reschedule_time_unknown": "Waktu baru tidak dapat ditentukan otomatis. Pilih tanggal dan waktu di dialog berikutnya.",
+  "role_agreement_lookup_failed": "Gagal memuat janji. Coba lagi nanti.",
+  "mail_reward_limited_frame": "Bingkai avatar eksklusif",
+  "mail_reward_limited_sticker": "Stiker eksklusif",
+  "character_public_intro_description": "Ditampilkan pada kartu profil publik karakter. Tulis pengenalan untuk pemain.",
+  "character_public_intro_hint": "Perkenalkan latar belakang, kisah karakter, dan informasi untuk pemain…",
+  "desktop_chat_select_room": "Pilih ruang obrolan!",
+  "world_new_story_failed": "Tidak dapat memulai cerita baru. Coba lagi.",
+  "creator_support_case_load_error": "Gagal memuat kasus bantuan kreator: {error}",
+  "@creator_support_case_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "legal_web_document_hint": "Buka dokumen resmi di tab baru untuk membacanya secara lengkap.",
+  "legal_web_open_document": "Buka dokumen resmi",
+  "character_edit_message_character_settings": "[Kepribadian dan pengaturan karakter]\n{value1}",
+  "@character_edit_message_character_settings": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message": "[Nada dan gaya bicara]\n{value1}",
+  "@character_edit_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_variant_b": "[Interaksi sosial dan lingkungan]\n{value1}",
+  "@character_edit_message_variant_b": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_back": "🚪 Kembali ke ProfilePage awal: {result}",
+  "@character_edit_message_back": {
+    "placeholders": {
+      "result": {}
+    }
+  },
+  "character_edit_save_character_message": "📦 Bersiap memindahkan {value1} fragmen ingatan:",
+  "@character_edit_save_character_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_complete": "✅ Berhasil memindahkan {value1} fragmen ingatan",
+  "@character_edit_message_complete": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_background_start": "⏳ Memulai pemuatan awal Voice pertama di latar belakang: {voiceId}",
+  "@character_edit_preload_first_voice_sample_message_background_start": {
+    "placeholders": {
+      "voiceId": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_update": "⚠️ Daftar Voice diperbarui; hasil pemuatan awal lama dilewati",
+  "character_edit_preload_first_voice_sample_message_background_complete": "✅ Pemuatan awal Voice pertama di latar belakang selesai",
+  "character_edit_preload_first_voice_sample_message_failed": "⚠️ Gagal memuat awal Voice pertama:",
+  "character_edit_preload_first_voice_sample_message": "✅ matchVoiceFromBank mengembalikan: {value1}",
+  "@character_edit_preload_first_voice_sample_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_error_voice": "Format respons layanan suara tidak valid",
+  "character_edit_error_voice_variant_b": "Layanan suara tidak mengembalikan previews",
+  "character_edit_message_success_voice_match": "✅ Berhasil mencocokkan {value1} suara Voice Bank",
+  "@character_edit_message_success_voice_match": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_failed_match": "========== Pencocokan Voice Bank gagal ==========",
+  "character_edit_message_error_match": "========== Kesalahan pencocokan Voice Bank tidak diketahui ==========",
+  "character_edit_preview_voice_sample_error_preview": "Format respons layanan pratinjau tidak valid",
+  "character_edit_preview_voice_sample_error_preview_variant_b": "Data audio pratinjau kosong",
+  "character_edit_preview_voice_sample_error_failed_preview": "Gagal mengurai audio pratinjau",
+  "character_edit_test_voice_settings_message_failed": "========== testVoiceSettings gagal ==========",
+  "character_edit_confirm_voice_selection_message_selected": "✅ Voice ID aktual dipilih: {realVoiceId}",
+  "@character_edit_confirm_voice_selection_message_selected": {
+    "placeholders": {
+      "realVoiceId": {}
+    }
+  },
+  "character_edit_confirm_voice_selection_message_save_failed_select": "========== Gagal menyimpan pilihan Voice Bank ==========",
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Gagal memilih suara Voice Bank =========="
 }

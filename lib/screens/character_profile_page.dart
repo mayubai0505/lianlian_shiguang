@@ -31,6 +31,8 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../widgets/user_avatar_with_frame.dart';
+import '../widgets/monthly_member_badge.dart';
+import '../services/monthly_preview_service.dart';
 //角色卡片內容
 
 class CharacterProfilePage extends StatefulWidget {
@@ -79,6 +81,7 @@ class _CharacterProfilePageState extends State<CharacterProfilePage>
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _echoesStream;
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _loresStream;
   late final Future<DocumentSnapshot<Map<String, dynamic>>> _creatorProfileFuture;
+  bool _creatorMonthlyPreview = false;
 
   int _currentHeaderPhotoIndex = 0;
   // 🌟 總裁指令：不管是大寫還是小寫，通通都要聽 AppConfig 的話！
@@ -380,6 +383,19 @@ class _CharacterProfilePageState extends State<CharacterProfilePage>
         .collection('users')
         .doc(widget.character.createdBy)
         .get();
+    // Before launch only the creator's own authorized preview is visible.
+    // Never treat a viewer's preview flag as another user's membership.
+    final viewerUid = FirebaseAuth.instance.currentUser?.uid;
+    if (viewerUid != null && viewerUid == widget.character.createdBy &&
+        !monthlyV2Active()) {
+      MonthlyPreviewFlags.load(viewerUid).then((flags) {
+        if (!mounted || FirebaseAuth.instance.currentUser?.uid != viewerUid ||
+            widget.character.createdBy != viewerUid) return;
+        if (_creatorMonthlyPreview != flags.monthly) {
+          setState(() => _creatorMonthlyPreview = flags.monthly);
+        }
+      });
+    }
 // 🌟  去翻記事本，看看他以前看過迴音氣泡了沒
     _checkEchoTutorial();
     // 🌟 4. 魔法監聽器：當玩家切換分頁時觸發！
@@ -4699,6 +4715,7 @@ class _CharacterProfilePageState extends State<CharacterProfilePage>
                             String? photoUrl;
                             String? avatarPath;
                             bool isVerifiedCreator = false;
+                            DateTime? creatorMonthlyExpiry;
 
                             if (userSnapshot.hasData &&
                                 userSnapshot.data!.exists) {
@@ -4708,6 +4725,7 @@ class _CharacterProfilePageState extends State<CharacterProfilePage>
                                   userData['nickname'] ?? displayCreatorName;
                               photoUrl = userData['photoURL'] as String?;
                               avatarPath = userData['avatarPath'] as String?;
+                              creatorMonthlyExpiry = monthlyExpiry(userData['monthlySubEndDate']);
                               // Only verify the creator account itself, never a character.
                               isVerifiedCreator =
                                   userData['creatorStatus'] == 'approved' &&
@@ -4739,7 +4757,7 @@ class _CharacterProfilePageState extends State<CharacterProfilePage>
                                     avatarImage: imageProvider,
                                     size: 58,
                                     avatarRadius: 25,
-                                    frameScale: 1.20,
+                                    frameScale: 1.00,
                                     backgroundColor: theme.colorScheme.primary
                                         .withValues(alpha: 0.08),
                                     fallbackChild: Icon(
@@ -4787,6 +4805,14 @@ class _CharacterProfilePageState extends State<CharacterProfilePage>
                                               fit: BoxFit.contain,
                                             ),
                                           ],
+                                          if (creatorMonthlyExpiry != null)
+                                            MonthlyMemberBadge(
+                                              key: ValueKey('creator_monthly_$creatorId'),
+                                              expiry: creatorMonthlyExpiry,
+                                              size: 23,
+                                              preview: _creatorMonthlyPreview &&
+                                                  FirebaseAuth.instance.currentUser?.uid == creatorId,
+                                            ),
                                         ],
                                       ),
                                     ],

@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../services/app_constants.dart';
 import '../utils/image_utils.dart';
+import '../services/social_identity_cache.dart';
 
 /// 頁面基礎倍率 × 個別框圖補正；只改繪製尺寸，不改頭像或點擊範圍。
 double avatarFrameDisplayScale({
@@ -37,6 +38,7 @@ class UserAvatarWithFrame extends StatefulWidget {
   final BoxFit frameFit;
   // 未指定時維持舊呼叫端的大小及讀取方式。
   final double? frameScale;
+  final bool socialCache;
 
   const UserAvatarWithFrame({
     super.key,
@@ -48,6 +50,7 @@ class UserAvatarWithFrame extends StatefulWidget {
     this.fallbackChild,
     this.frameFit = BoxFit.contain,
     this.frameScale,
+    this.socialCache = false,
   });
 
   @override
@@ -66,7 +69,7 @@ class _UserAvatarWithFrameState extends State<UserAvatarWithFrame> {
   @override
   void didUpdateWidget(covariant UserAvatarWithFrame oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.userId != widget.userId ||
+    if (oldWidget.userId != widget.userId || oldWidget.socialCache != widget.socialCache ||
         (oldWidget.frameScale == null) != (widget.frameScale == null)) {
       _frameFuture = _loadFrameImageUrl();
     }
@@ -78,12 +81,11 @@ class _UserAvatarWithFrameState extends State<UserAvatarWithFrame> {
 
     try {
       final db = FirebaseFirestore.instance;
-      final userDoc = await db.collection('users').doc(uid).get();
-
-      // 角色 ID 不會有 users/{characterId}，直接視為沒有頭像框。
-      if (!userDoc.exists) return const _AvatarFrameData('');
-
-      final rawEquipped = userDoc.data()?['equippedAvatarFrame'];
+      final userData = widget.socialCache
+          ? await SocialIdentityCache.user(uid)
+          : (await db.collection('users').doc(uid).get()).data();
+      if (userData == null) return const _AvatarFrameData('');
+      final rawEquipped = userData['equippedAvatarFrame'];
       if (rawEquipped is! Map) return const _AvatarFrameData('');
 
       final equipped = Map<String, dynamic>.from(rawEquipped);
@@ -105,15 +107,16 @@ class _UserAvatarWithFrameState extends State<UserAvatarWithFrame> {
       // 公開頁的訪客無權讀取別人的 event_progress（這是正確的安全規則）。
       // 因此先從活動公開商店目錄取得框圖；不需要讀對方的持有清單。
       try {
-        final shopDoc = await db
+        final shopRef = db
             .collection('artifacts')
             .doc(AppConfig.appId)
             .collection('events')
             .doc(eventId)
             .collection('shop_items')
-            .doc(itemId)
-            .get();
-        final shop = shopDoc.data();
+            .doc(itemId);
+        final shop = widget.socialCache
+            ? await SocialIdentityCache.document(shopRef)
+            : (await shopRef.get()).data();
         if (shop != null &&
             (shop['itemType'] ?? '').toString() == 'avatar_frame') {
           final imageUrl = (shop['imageUrl'] ?? '').toString().trim();
@@ -191,6 +194,7 @@ class _UserAvatarWithFrameState extends State<UserAvatarWithFrame> {
         children: [
           avatar,
           FutureBuilder<_AvatarFrameData>(
+            key: ValueKey(widget.userId),
             future: _frameFuture,
             builder: (context, snapshot) {
               final frameUrl = snapshot.data?.url.trim() ?? '';

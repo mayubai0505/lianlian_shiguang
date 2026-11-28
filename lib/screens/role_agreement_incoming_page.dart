@@ -1,3 +1,4 @@
+import 'package:lianlian_shiguang/l10n/app_l10n.dart';
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -95,7 +96,7 @@ class _RoleAgreementIncomingPageState extends State<RoleAgreementIncomingPage> {
         );
       }
       final avatar = RoleAgreementNativeCalls.safeAvatarUrl(widget.previewAvatarUrl);
-      final name = widget.previewName.trim().isEmpty ? '角色' : widget.previewName.trim();
+      final name = widget.previewName.trim().isEmpty ? appL10n.character_management_character_fallback : widget.previewName.trim();
       return Scaffold(backgroundColor: const Color(0xFF1E1E1E), body: SafeArea(
         child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -108,12 +109,12 @@ class _RoleAgreementIncomingPageState extends State<RoleAgreementIncomingPage> {
             const SizedBox(height: 24),
             if (!snapshot.hasError) const CircularProgressIndicator(color: Colors.white70),
             const SizedBox(height: 16),
-            Text(snapshot.hasError ? _friendlyError(snapshot.error!) : '正在連線中…',
+            Text(snapshot.hasError ? _friendlyError(snapshot.error!) : appL10n.role_agreement_call_connecting,
               textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
             const SizedBox(height: 32),
             FilledButton(onPressed: _endDirectRoute,
               style: FilledButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
-              child: Text(snapshot.hasError ? '關閉' : '取消')),
+              child: Text(snapshot.hasError ? appL10n.common_close : appL10n.cancel)),
           ])))));
     });
   }
@@ -121,14 +122,14 @@ class _RoleAgreementIncomingPageState extends State<RoleAgreementIncomingPage> {
   String _friendlyError(Object error) {
     if (error is FirebaseFunctionsException) {
       switch (error.code) {
-        case 'not-found': return '找不到這通約定來電，請重新建立約定。';
-        case 'failed-precondition': return error.message ?? '目前無法接聽，請稍後再試。';
-        case 'already-exists': return '這通電話已被接聽。';
-        case 'unauthenticated': return '請先登入。';
+        case 'not-found': return appL10n.role_agreement_call_missing;
+        case 'failed-precondition': return error.message ?? appL10n.role_agreement_call_unavailable;
+        case 'already-exists': return appL10n.role_agreement_call_already_answered;
+        case 'unauthenticated': return appL10n.please_login_first;
       }
     }
     if (error is StateError) return error.message.toString();
-    return '暫時無法連線，請稍後再試。';
+    return appL10n.announcement_connection_failed;
   }
 
   @override
@@ -142,7 +143,7 @@ class _RoleAgreementIncomingPageState extends State<RoleAgreementIncomingPage> {
   Future<_RoleAgreementInfo> _loadInfo() async {
     debugPrint('[RA] confirmation page loading');
     final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null || (widget.expectedUid != null && uid != widget.expectedUid)) throw StateError('請先登入');
+    if (uid == null || (widget.expectedUid != null && uid != widget.expectedUid)) throw StateError(appL10n.please_login_first);
     final ref = FirebaseFirestore.instance
       .collection('users').doc(uid)
       .collection('characters').doc(widget.characterId)
@@ -152,13 +153,13 @@ class _RoleAgreementIncomingPageState extends State<RoleAgreementIncomingPage> {
     for (var attempt = 0; attempt < 5 && agreement.exists &&
         agreement.data()?['status'] == 'scheduled'; attempt++) {
       await Future<void>.delayed(const Duration(milliseconds: 600));
-      if (!mounted) throw StateError('來電頁面已關閉');
+      if (!mounted) throw StateError(appL10n.role_agreement_call_closed);
       agreement = await ref.get(const GetOptions(source: Source.server));
     }
-    if (!agreement.exists) throw StateError('找不到這筆角色約定');
+    if (!agreement.exists) throw StateError(appL10n.role_agreement_missing);
     final data = agreement.data()!;
     if (data['method'] != 'call' || data['status'] != 'ringing') {
-      throw StateError('這通約定來電已結束或尚未到時間');
+      throw StateError(appL10n.role_agreement_call_ended_or_early);
     }
     final appId = const String.fromEnvironment('APP_ID',defaultValue:'lianlianshiguang');
     final db = FirebaseFirestore.instance;
@@ -168,7 +169,7 @@ class _RoleAgreementIncomingPageState extends State<RoleAgreementIncomingPage> {
       charDoc = await db.collection('artifacts').doc(appId).collection('users').doc(uid)
         .collection('private_characters').doc(widget.characterId).get();
     }
-    if (!charDoc.exists) throw StateError('無法找到來電角色');
+    if (!charDoc.exists) throw StateError(appL10n.role_agreement_call_character_missing);
     final character = await Character.fromFirestoreAsync(charDoc);
     return _RoleAgreementInfo(character:character,content:(data['content']??'').toString(),
       sessionId:(data['sessionId']??'').toString(),status:(data['status']??'').toString());
@@ -187,7 +188,7 @@ class _RoleAgreementIncomingPageState extends State<RoleAgreementIncomingPage> {
       if (mounted) Navigator.pop(context);
     } catch (e) {
       _missed=false;
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('拒接失敗：${_friendlyError(e)}')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(appL10n.role_agreement_call_decline_error(_friendlyError(e)))));
     } finally {if(mounted)setState(()=>_busy=false);}
   }
 
@@ -218,7 +219,7 @@ class _RoleAgreementIncomingPageState extends State<RoleAgreementIncomingPage> {
     } catch(e) {
       debugPrint('[RA] V4.1 navigation failed: ${e.runtimeType}');
       _opened=false;
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('接聽失敗：${_friendlyError(e)}')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(appL10n.role_agreement_call_answer_error(_friendlyError(e)))));
     } finally {if(mounted)setState(()=>_busy=false);}
   }
 
@@ -262,15 +263,15 @@ class _RoleAgreementIncomingPageState extends State<RoleAgreementIncomingPage> {
           if (snapshot.connectionState != ConnectionState.done) {
             return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
               const CircularProgressIndicator(), const SizedBox(height: 20),
-              const Text('角色來電・載入中…'), const SizedBox(height: 20),
-              TextButton(onPressed: _busy ? null : _decline, child: const Text('拒接')),
+              Text(appL10n.role_agreement_call_loading), const SizedBox(height: 20),
+              TextButton(onPressed: _busy ? null : _decline, child: Text(appL10n.role_agreement_call_decline)),
             ]));
           }
           if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('無法開啟約定來電：${_friendlyError(snapshot.error!)}', textAlign: TextAlign.center),
+              Text(appL10n.role_agreement_call_open_error(_friendlyError(snapshot.error!)), textAlign: TextAlign.center),
               TextButton(onPressed: () { if (widget.inAppInvitation) _reportMissed('unanswered');
-                else Navigator.of(context).pop(); }, child: const Text('關閉')),
+                else Navigator.of(context).pop(); }, child: Text(appL10n.common_close)),
             ])));
           final info = snapshot.data!;
           return Container(decoration: BoxDecoration(gradient: LinearGradient(
@@ -279,18 +280,18 @@ class _RoleAgreementIncomingPageState extends State<RoleAgreementIncomingPage> {
             child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(28),
               child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text('拾光約定・角色主動來電', style: theme.textTheme.titleMedium,
+                  Text(appL10n.role_agreement_call_title, style: theme.textTheme.titleMedium,
                     textAlign: TextAlign.center), const SizedBox(height: 40),
                   _avatar(info.character, colors.primary), const SizedBox(height: 28),
                   Text(info.character.name, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
                     textAlign: TextAlign.center), const SizedBox(height: 24),
-                  Text('正在撥打電話給你…', style: theme.textTheme.bodyLarge),
+                  Text(appL10n.role_agreement_call_ringing, style: theme.textTheme.bodyLarge),
                   const SizedBox(height: 14),
-                  const Text('接通後將扣除20朵花花', textAlign: TextAlign.center),
+                  Text(appL10n.role_agreement_call_cost, textAlign: TextAlign.center),
                   const SizedBox(height: 48),
                   Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                    _action('拒接', Icons.call_end_rounded, const Color(0xFFCF5362), _busy ? null : _decline),
-                    _action(_busy ? '連線中…' : '接聽', Icons.call_rounded, const Color(0xFF399B72),
+                    _action(appL10n.role_agreement_call_decline, Icons.call_end_rounded, const Color(0xFFCF5362), _busy ? null : _decline),
+                    _action(_busy ? appL10n.role_agreement_call_connecting : appL10n.role_agreement_call_answer, Icons.call_rounded, const Color(0xFF399B72),
                       _busy ? null : () => _answer(info)),
                   ]),
                 ])))));

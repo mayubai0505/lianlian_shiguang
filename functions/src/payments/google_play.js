@@ -1,23 +1,8 @@
 'use strict';
-// 台灣 2026-12-01 00:00 = UTC 2026-11-30 16:00。
-// 使用商店驗證的購買時間，不用入帳時間，避免延遲補單損失原優惠。
-const FIRST_PURCHASE_BONUS_CHANGE_AT = Date.parse('2026-11-30T16:00:00.000Z');
-function verifiedPurchaseTimeMs(value, fallbackNow) {
-  const milliseconds = typeof value === 'number' ? value :
-    (typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : Date.parse(value));
-  if (Number.isFinite(milliseconds) && milliseconds > 0 && milliseconds <= fallbackNow.getTime() + 86400000) {
-    return milliseconds;
-  }
-  // 非預期無購買時間時，使用伺服器時間；不信任前端自報日期。
-  return fallbackNow.getTime();
-}
-function firstPurchaseBonus(base, first, monthly, purchaseTimeMs, preview = false) {
-  const bonusPercent = monthly || !first ? 0 :
-    (purchaseTimeMs < FIRST_PURCHASE_BONUS_CHANGE_AT && !preview ? 100 : 20);
-  // 花花為整數，優惠加贈採向下取整。
-  const bonusPoints = Math.floor(base * bonusPercent / 100);
-  return {bonusPercent, bonusPoints, amount: base + bonusPoints};
-}
+const {prepareMonthlyGift} = require('../notifications/collectible_gifts');
+const {previewFlags} = require('./monthly_preview');
+const {monthlyV2Active} = require('./purchase_benefits');
+const {FIRST_PURCHASE_BONUS_CHANGE_AT, verifiedPurchaseTimeMs, purchaseBenefits, purchaseLogTitle, extendMembership} = require('./purchase_benefits');
 const crypto = require('node:crypto');
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 const points = {90:90,215:215,370:370,590:590,780:780,1030:1030,1420:1420,
@@ -107,41 +92,42 @@ function createFulfillHandler({db, FieldValue, HttpsError, verifyPurchase, now =
       const userSnap = await tx.get(userRef);
       if (!userSnap.exists) throw new HttpsError('failed-precondition', '玩家資料尚未建立。');
       const user = userSnap.data();
+      const fulfilledAt = now();
        // Google purchaseType=0 is a verified license-test purchase. Never
        // accelerate an actual paid order, even for an allowlisted UID.
        const tester = verified.purchaseType === 0
          ? await tx.get(db.collection('iap_sandbox_testers').doc(uid)) : null;
-       const preview = tester?.exists === true && tester.data().enabled === true &&
-         tester.data().firstPurchasePreview === true &&
-         now().getTime() < FIRST_PURCHASE_BONUS_CHANGE_AT;
-      const first = !(Array.isArray(user.purchaseHistory) && user.purchaseHistory.includes(productId));
-      const purchaseTimeMs = verifiedPurchaseTimeMs(verified.purchaseTimeMillis, now());
-      const {amount, bonusPercent, bonusPoints} = firstPurchaseBonus(info.base, first, info.monthly, purchaseTimeMs, preview);
+      const flags = previewFlags(verified.purchaseType === 0 && tester?.exists ? tester.data() : null, fulfilledAt);
+      const preview = flags.firstPurchase;
+      const monthlyPreview = flags.monthly;
+      const purchaseTimeMs = verifiedPurchaseTimeMs(verified.purchaseTimeMillis, fulfilledAt);
+      const {first, amount, bonusType, bonusPercent, bonusPoints, firstPurchasePercent,
+        memberBonusPercent, firstPurchaseBonusPoints, memberBonusPoints, memberBonusReview} = purchaseBenefits({
+        base:info.base, monthly:info.monthly, productId:productId, user, purchaseTimeMs, current:fulfilledAt, preview, monthlyPreview});
       const update = {flowerPoints:FieldValue.increment(amount),
         totalSpent:FieldValue.increment(info.price),
         purchaseHistory:FieldValue.arrayUnion(productId)};
+      const issueGift = info.monthly ? await prepareMonthlyGift({db,tx,userRef,user,FieldValue,purchased:true,now:fulfilledAt,preview:monthlyPreview}) : null;
+      let membershipGrant = null;
       if (info.monthly) {
-        const current = now();
-        const rawEnd = user.monthlySubEndDate;
-        const parsed = typeof rawEnd?.toDate === 'function' ? rawEnd.toDate() : new Date(rawEnd || 0);
-        const active = Number.isFinite(parsed.getTime()) && parsed > current;
-        const end = new Date(Math.min((active ? parsed : current).getTime() + 30*86400000,
-          current.getTime() + 180*86400000));
-        Object.assign(update, {isMonthlySubscribed:true, monthlySubEndDate:end.toISOString(),
-          monthlyCardStatus:'active', maxRegenerateCount:20});
-        if (!active) update.regenerateCount = 20;
+        const plan = extendMembership(user, fulfilledAt);
+        membershipGrant = {start:plan.start,end:plan.end};
+        Object.assign(update,{isMonthlySubscribed:true, monthlySubEndDate:new Date(plan.end).toISOString(),
+          monthlyMembershipPeriods:plan.periods, monthlyCardStatus:'active', maxRegenerateCount:20});
+        if (!plan.active) update.regenerateCount=20;
       }
+      if (issueGift) issueGift();
+      if (memberBonusReview) tx.set(db.collection('iap_payment_review').doc(`google_${tokenHash}`), {provider:'google_play',uid,productId,orderId, reason:'historical_membership_unverified',status:'pending',purchaseTimeMs,potentialBonusPoints:Math.floor(info.base*5/100),createdAt:stamp}, {merge:true});
       tx.set(userRef, update, {merge:true});
-      tx.set(logRef, {title:info.monthly ? '啟動：星光契約（月卡立即贈點）' :
-        `儲值：${amount} 點${bonusPercent ? `（含首購加贈${bonusPercent}%）` : ''}`,
+      tx.set(logRef, {title:purchaseLogTitle(info.monthly, amount, bonusType, bonusPercent),
         amount, type:'purchase', provider:'google_play', productId, orderId,
-        bonusPercent, bonusPoints, purchaseTimeMs, firstPurchasePreview:preview,
+        bonusType,bonusPercent,bonusPoints,firstPurchasePercent,memberBonusPercent,firstPurchaseBonusPoints,memberBonusPoints,memberBonusReview,membershipGrant, purchaseTimeMs, firstPurchasePreview:preview,monthlyV2Preview:monthlyPreview,
         // Existing totalSpent remains a TWD catalog value, not store settlement.
         price:info.price, currency:'TWD', priceSource:'catalog', createdAt:stamp});
-      tx.set(receiptRef, {...record, points:amount});
-      tx.set(orderRef, {...record, points:amount});
+      tx.set(receiptRef, {...record, points:amount,bonusType,bonusPercent,bonusPoints,firstPurchasePercent,memberBonusPercent,firstPurchaseBonusPoints,memberBonusPoints,memberBonusReview,purchaseTimeMs,membershipGrant});
+      tx.set(orderRef, {...record, points:amount,bonusType,bonusPercent,bonusPoints,firstPurchasePercent,memberBonusPercent,firstPurchaseBonusPoints,memberBonusPoints,memberBonusReview,purchaseTimeMs,membershipGrant});
       return {fulfilled:true, alreadyFulfilled:false, points:amount,
-        isFirstTime:first && !info.monthly, bonusPercent, bonusPoints};
+        monthlyV2:monthlyV2Active(fulfilledAt,monthlyPreview),isFirstTime:first, bonusType,bonusPercent,bonusPoints,firstPurchasePercent,memberBonusPercent,firstPurchaseBonusPoints,memberBonusPoints};
     });
   };
 }

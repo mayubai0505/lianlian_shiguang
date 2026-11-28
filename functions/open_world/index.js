@@ -377,6 +377,11 @@ function registerWorldFunctions(exports, deps) {
     region:REGION, memory:'512MiB',timeoutSeconds:180,
     secrets:[geminiApiKey,openRouterApiKey],
   }, worldMemoryTools.onWorldMessage);
+  exports.worldSummaryBackfillJob = onDocumentCreated({
+    document:'artifacts/{appId}/world_chat_sessions/{sessionId}/world_summary_jobs/{jobId}',
+    region:REGION,memory:'512MiB',timeoutSeconds:120,maxInstances:2,
+    secrets:[geminiApiKey,openRouterApiKey],
+  },worldMemoryTools.onWorldSummaryJob);
 
 // 世界觀專屬計費配置：聊天模式與玩法消費分開，禁止雙重扣費。
 const WORLD_CHAT_MODES = Object.freeze({
@@ -1114,7 +1119,7 @@ exports.worldPrivateTest = onCall({
     try {
       // 舊劇情不可再被 RAG、摘要或時間線取回；保留玩家手動新增的關於我們／與我相關。
       // recursiveDelete 會分批刪除，避免單次批次寫入 500 筆上限。
-      for (const name of ['messages','world_memory','world_memory_events','story_summary_entries']) {
+      for (const name of ['messages','world_memory','world_memory_events','story_summary_entries','world_summary_jobs']) {
         await db.recursiveDelete(room.collection(name));
       }
       if (resetType === 'full_reset') {
@@ -1142,6 +1147,7 @@ exports.worldPrivateTest = onCall({
           lastMessage:firstLine || openingText,lastActivity:FieldValue.serverTimestamp(),messageCount:0,
           storyClock:FieldValue.delete(),storyClockUpdatedAt:FieldValue.delete(),
           fictionalStoryClock:FieldValue.delete(),storyTimeAnchor:FieldValue.delete(),
+          creatorClockVersion:FieldValue.delete(),creatorAncientTimeCarry:FieldValue.delete(),creatorCountdownState:FieldValue.delete(),creatorCountdownTemplateHash:FieldValue.delete(),
           lastCreatorStatus:FieldValue.delete(),lastCreatorStatusTemplateHash:FieldValue.delete(),
           storyTimeAnchorUpdatedAt:FieldValue.delete(),
         });
@@ -1694,8 +1700,16 @@ exports.worldPrivateTest = onCall({
       // always gets the same seed, including concurrent first requests. Once
       // persisted, normal clock progression and explicit player overrides win.
       const modernWorldClock = storyClock.detectTimeStyle(world) !== 'ancient';
-      if (modernWorldClock && !previousFictionalClock &&
-          (!previousStoryClock || !previousStoryClock.dateKnown)) {
+      const legacyEraClock = !previousFictionalClock && roomConfig.creatorClockVersion !== 2
+        ? storyClock.numericEraStatusClock(world.customOutputFormat,latestStatusText || world.customOutputFormat) : null;
+      if (legacyEraClock) previousStoryClock=legacyEraClock;
+      if (!modernWorldClock && previousStoryClock && !previousFictionalClock && roomConfig.creatorClockVersion !== 2) {
+        const visibleBranch=storyClock.ancientStatusTime(world.customOutputFormat,latestStatusText || world.customOutputFormat,roomConfig.creatorAncientTimeCarry);
+        if(visibleBranch)previousStoryClock={...previousStoryClock,...visibleBranch};
+      }
+
+      if (modernWorldClock && !previousFictionalClock && !legacyEraClock &&
+          (!previousStoryClock || (!previousStoryClock.dateKnown && roomConfig.creatorClockVersion !== 2))) {
         previousStoryClock = storyClock.initialStoryClock(world, sessionId, previousStoryClock);
       }
       // A creator may use ancient branches without a parsable date in the status.
@@ -1703,14 +1717,17 @@ exports.worldPrivateTest = onCall({
       // Do not expose a fabricated Gregorian date in an ancient world.
       if (!modernWorldClock && !previousStoryClock && !previousFictionalClock) {
         previousStoryClock = storyClock.normalize({year:2000,month:1,day:1,
-          hour:8,minute:0,yearKnown:false,dateKnown:false});
+          ...(storyClock.ancientStatusTime(world.customOutputFormat,latestStatusText || world.customOutputFormat,roomConfig.creatorAncientTimeCarry)||{hour:8,minute:0}),yearKnown:false,dateKnown:false});
       }
       const displayStoryTime = clock => storyClock.displayTime(clock,world);
       const creatorTimePolicy = storyClock.creatorTimePolicy(world);
       const worldDefaultAdvance = storyClock.advanceForWorld(world,3);
       const provisionalStoryClock = storyClock.resolveClock(
         previousFictionalClock ? null : previousStoryClock,
-        action === 'send' ? rawMessage : '', worldDefaultAdvance, 5);
+        action === 'send' ? rawMessage : '', worldDefaultAdvance, creatorTimePolicy.fixedMinutes || 5);
+      if(action==='regenerate')provisionalStoryClock.clock=previousStoryClock;
+      const provisionalFictionalClock=action==='regenerate'?previousFictionalClock:storyClock.resolveFictionalClock(previousFictionalClock,action==='send'?rawMessage:'',worldDefaultAdvance);
+      const provisionalTimeText=provisionalFictionalClock?storyClock.displayFictionalClock(provisionalFictionalClock,world):provisionalStoryClock.clock?displayStoryTime(provisionalStoryClock.clock):'';
       const activeWorldScene = roomConfig.activeWorldScene || {};
       // 玩家在此房間勾選的狀態欄項目（獨立於創作者模板）。
       const statusLabels = Object.freeze({
@@ -1855,7 +1872,7 @@ exports.worldPrivateTest = onCall({
         WORLD_LANGUAGE_DIRECTIVE,
         buildWorldTimeDirective(currentStoryTimeAnchor),
         storyClock.timePresentationDirective(world),
-        provisionalStoryClock.clock ? `【後端故事時鐘】本輪目前時間為 ${displayStoryTime(provisionalStoryClock.clock)}。普通互動依本世界時間規則自然推進；你可在 JSON 頂層建議 storyMinutesElapsed（1～5 整數），後端會依創作者可辨識的時間設定核對。玩家明確跨日或設定時間優先，絕不可自行倒退。` : '【後端故事時鐘】故事尚未建立絕對時間。可自然敘事但不要擅自捏造具體日期或時間。',
+        provisionalTimeText ? `【後端故事時鐘】本輪目前時間為 ${provisionalTimeText}。普通互動依本世界時間規則自然推進；你可在 JSON 頂層建議 storyMinutesElapsed（1～5 整數），後端會依創作者可辨識的時間設定核對。玩家明確跨日或設定時間優先，絕不可自行倒退。` : '【後端故事時鐘】故事尚未建立絕對時間。可自然敘事但不要擅自捏造具體日期或時間。',
         WORLD_MODE_STYLE[worldMode],
         WORLD_BODY_LENGTH_DIRECTIVE[worldMode] || '',
          activeWorldScene.title && activeWorldScene.description
@@ -2526,7 +2543,7 @@ exports.worldPrivateTest = onCall({
       const aiNarratedElapsedMinutes = action === 'regenerate' ? null :
         storyClock.explicitAiNarratedElapsedMinutes(
           (Array.isArray(parsed.segments) ? parsed.segments : [])
-            .map(s => String(s?.text || '')).join('\n'));
+            .filter(s => !s?.isStatusBar && s?.kind !== 'status').map(s => String(s?.text || '')).join('\n'));
       const writerElapsedMinutes = aiNarratedElapsedMinutes ??
         storyClock.advanceForWorld(world,parsed.storyMinutesElapsed);
       if (aiNarratedElapsedMinutes !== null) {
@@ -2537,7 +2554,7 @@ exports.worldPrivateTest = onCall({
       }
       const resolvedStoryClock = storyClock.resolveClock(
         previousFictionalClock ? null : previousStoryClock,
-        action === 'send' ? rawMessage : '', writerElapsedMinutes, 5);
+        action === 'send' ? rawMessage : '', writerElapsedMinutes, creatorTimePolicy.fixedMinutes || 5);
       // resolveClock intentionally caps *ordinary* turns at five minutes.
       // Override that cap only when the AI itself described a completed,
       // explicit scene jump, and no player time command took precedence.
@@ -2761,8 +2778,8 @@ exports.worldPrivateTest = onCall({
           previousFictionalClock && savedFictionalClock
             ? savedFictionalClock.day > previousFictionalClock.day
             : previousStoryClock && finalStoryClock
-              ? Date.UTC(finalStoryClock.year,finalStoryClock.month-1,finalStoryClock.day) >
-                Date.UTC(previousStoryClock.year,previousStoryClock.month-1,previousStoryClock.day)
+              ? storyClock.storyClockTimestamp(finalStoryClock,true) >
+                storyClock.storyClockTimestamp(previousStoryClock,true)
               : false
         );
         // Day boundary calculated from the saved SERVER clock only. The visible
@@ -2772,7 +2789,7 @@ exports.worldPrivateTest = onCall({
           if(previousFictionalClock && savedFictionalClock)
             return Math.max(0,savedFictionalClock.day-previousFictionalClock.day);
           if(previousStoryClock && finalStoryClock){
-            const day=c=>Date.UTC(c.year,c.month-1,c.day);
+            const day=c=>storyClock.storyClockTimestamp(c,true);
             return Math.max(0,Math.round((day(finalStoryClock)-day(previousStoryClock))/86400000));
           }
           return 0;
@@ -2788,7 +2805,7 @@ exports.worldPrivateTest = onCall({
             return Math.max(0,b-a);
           }
           if (previousStoryClock && finalStoryClock) {
-            const asDate=c=>Date.UTC(c.year,c.month-1,c.day,c.hour,c.minute);
+            const asDate=c=>storyClock.storyClockTimestamp(c);
             return Math.max(0,Math.round((asDate(finalStoryClock)-asDate(previousStoryClock))/60000));
           }
           return 0;
@@ -2804,7 +2821,7 @@ exports.worldPrivateTest = onCall({
             previous:previousStatusForEraDate,
             saved:roomConfig.creatorCountdownTemplateHash === creatorStatusTemplateHash
               ? roomConfig.creatorCountdownState : {},
-            elapsedMinutes:validatedElapsedMinutes,regenerate:action === 'regenerate'});
+            elapsedMinutes:validatedElapsedMinutes,backendDaysElapsed:verifiedBackendDaysElapsed,regenerate:action === 'regenerate'});
           if(result.handled)creatorCountdownState=result.state;
           return result.status;
         };
@@ -2813,7 +2830,7 @@ exports.worldPrivateTest = onCall({
         // configuration or explicit player input may establish an exact date.
         if (savedFictionalClock) finalStoryClock = null;
         const serverTimeText = savedFictionalClock
-          ? storyClock.displayFictionalClock(savedFictionalClock)
+          ? storyClock.displayFictionalClock(savedFictionalClock,world)
           : finalStoryClock ? storyClock.displayTime(finalStoryClock,world) : '';
         logger.info('world story clock diagnostic', {
           mode:worldMode, action, clockType:finalStoryClock ? 'calendar' : savedFictionalClock ? 'fictional' : 'unknown',
@@ -3091,6 +3108,11 @@ exports.worldPrivateTest = onCall({
           if(continuityGuard.eligible)logger.info('WORLD CREATOR STATUS CONTINUITY GUARD',{
             mode:worldMode,action,eligible:continuityGuard.eligible,
             restored:continuityGuard.restored,allowed:continuityGuard.allowed});
+          newCreatorStatusForPersistence=storyClock.alignCreatorClockDisplay(customStatusTemplate,
+            newCreatorStatusForPersistence,previousStatusForEraDate,savedFictionalClock || finalStoryClock,
+            {backendDaysElapsed:verifiedBackendDaysElapsed,regenerate:action==='regenerate',absoluteCalendarOverride:action==='send'&&Boolean(storyClock.explicitPlayerAncientTime(rawMessage)?.day)});
+          newCreatorStatusForPersistence=storyClock.protectAdditionalDayCounters(customStatusTemplate,newCreatorStatusForPersistence,previousStatusForEraDate,verifiedBackendDaysElapsed);
+          newCreatorStatusForPersistence=storyClock.alignInlineDayCountdowns(customStatusTemplate,newCreatorStatusForPersistence,previousStatusForEraDate,verifiedBackendDaysElapsed);
           // Reapply current-turn visibility after all recovery and time guards.
           newCreatorStatusForPersistence=enforceCreatorQueryOnlyVisibleStatus(customStatusTemplate,
             enforceCreatorConditionalStatus(customStatusTemplate,newCreatorStatusForPersistence,rawMessage).status).trim();
@@ -3154,7 +3176,7 @@ exports.worldPrivateTest = onCall({
             ...r,hasMetPlayer:affinitySnap.docs.find(d=>d.id===r.id)?.data()?.hasMetPlayer===true,
           })),visibleNpcIds,
           storyTime:finalStoryClock ? storyClock.displayTime(finalStoryClock,world)
-            : finalFictionalClock ? storyClock.displayFictionalClock(finalFictionalClock) : '',
+            : finalFictionalClock ? storyClock.displayFictionalClock(finalFictionalClock,world) : '',
           storySummary:rememberedStory,
           // Do not pass raw hidden creator chapters or secret documents here.
           knownEvents:retrievedWorldEvents,
@@ -3346,9 +3368,9 @@ exports.worldPrivateTest = onCall({
           ...(creatorCountdownState ? {creatorCountdownState,
             creatorCountdownTemplateHash:creatorStatusTemplateHash} : {}),
           ...(action === 'send' && playerTimeAnchor ? {storyTimeAnchor:playerTimeAnchor, storyTimeAnchorUpdatedAt:now} : {}),
-          ...(finalStoryClock ? {storyClock:finalStoryClock, storyClockUpdatedAt:now,
+          ...(finalStoryClock ? {storyClock:finalStoryClock,creatorClockVersion:2, storyClockUpdatedAt:now,
             fictionalStoryClock:FieldValue.delete()} : {}),
-          ...(finalFictionalClock ? {fictionalStoryClock:finalFictionalClock,
+          ...(finalFictionalClock ? {fictionalStoryClock:finalFictionalClock,creatorClockVersion:2,
             storyClock:FieldValue.delete(),storyClockUpdatedAt:FieldValue.delete()} : {}),
           messageCount:FieldValue.increment(action === 'continue' ? 1 : 2)});
         // 公開世界真正聊天次數：玩家成功送出一則文字才 +1。
@@ -3467,6 +3489,11 @@ exports.worldPrivateTest = onCall({
   // remains unchanged, so existing iOS/Android/Web releases keep working.
   const isWriteAction = ['send','interact','regenerate','continue'].includes(action);
   const useCompactResponse = isWriteAction && payload.responseMode === 'delta_v1';
+  if (action === 'load' || action === 'send' || action === 'continue' || action === 'interact') {
+    // Only reserve a bounded job here; the AI call runs in a separate trigger.
+    await worldMemoryTools.enqueueWorldSummary({room,uid,worldId,sessionId,worldName:world.name}).catch(error=>
+      logger.warn('world summary enqueue failed',{code:String(error?.code||error?.name||'unknown').slice(0,64)}));
+  }
   const messageReadLimit = useCompactResponse ? 6 : 200;
   const historySnap=await msgs.orderBy('timestamp','desc').limit(messageReadLimit).get();
   const orderedHistory = historySnap.docs.slice().sort((a,b) => {

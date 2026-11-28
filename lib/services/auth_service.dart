@@ -2,11 +2,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/foundation.dart';
 import '../screens/login_page.dart';
 import 'package:flutter/material.dart'; // 🌟 加入這一行，紅字就會消失！
-import 'package:flutter/foundation.dart' show kIsWeb; // 確保判斷網頁版的工具也在
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'dart:convert';
@@ -14,6 +12,7 @@ import 'package:crypto/crypto.dart';
 import 'dart:math';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:lianlian_shiguang/l10n/app_l10n.dart';
+import 'push_device_binding.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -23,16 +22,34 @@ class AuthService {
   // 改回這個，讓紅線消失
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
 
-  bool _isInitialized = false;
+  // GoogleSignIn.instance is process-wide; initialization must be shared.
+  static Future<void>? _googleInitialization;
+  static final ValueNotifier<bool> interactiveLogin = ValueNotifier<bool>(false);
 
-  // ✅ 2. 迎合 7.0 新版：強制要求在使用前必須呼叫 initialize()
   Future<void> _ensureInitialized() async {
-    if (!_isInitialized) {
-      // ✨ 關鍵修改：在 initialize 裡面把網頁版的 Client ID 塞進去
-      await _googleSignIn.initialize(
-        clientId: kIsWeb ? '892791360631-0q8r6c8kh64k7vm208vkrmpt9rm4i6f4.apps.googleusercontent.com' : null,
-      );
-      _isInitialized = true;
+    final future = _googleInitialization ??= _googleSignIn.initialize(
+      clientId: kIsWeb ? '892791360631-0q8r6c8kh64k7vm208vkrmpt9rm4i6f4.apps.googleusercontent.com' : null,
+    );
+    try {
+      await future;
+    } catch (_) {
+      if (identical(_googleInitialization, future)) _googleInitialization = null;
+      rethrow;
+    }
+  }
+
+  // Failed/declined interactive login must not clear unrelated local settings.
+  Future<void> abortInteractiveLogin() async {
+    await PushDeviceBinding.detachBeforeSignOut();
+    await _auth.signOut();
+    // Firebase sign-out is authoritative; Google cleanup must not block it.
+    if (!kIsWeb && _googleInitialization != null) {
+      try {
+        await _ensureInitialized();
+        await _googleSignIn.signOut();
+      } catch (e) {
+        debugPrint('[Auth] provider cleanup failed: $e');
+      }
     }
   }
 
@@ -57,7 +74,7 @@ class AuthService {
 
         final GoogleSignInAccount? googleUser = await _googleSignIn.authenticate(
           scopeHint: <String>['email', 'profile'],
-        ).timeout(const Duration(seconds: 15));
+        );
 
         if (googleUser == null) return null;
 
@@ -84,9 +101,13 @@ class AuthService {
       }
       return null;
 
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      debugPrint('[Auth] Google sign-in failed: ${e.code}');
+      rethrow;
     } catch (e) {
-      print("🔴 Google 登入時發生錯誤: $e");
-      return null;
+      debugPrint('[Auth] Google sign-in failed: $e');
+      rethrow;
     }
   }
 
@@ -152,12 +173,13 @@ class AuthService {
 
       // ✨ 關鍵：清空本地 SharedPreferences，殺掉所有暫存幽靈
       final prefs = await SharedPreferences.getInstance();
-      await prefs.clear();
-
-      if (!kIsWeb) {
-        await _googleSignIn.signOut();
+      await abortInteractiveLogin();
+      // Retain only push-device retry metadata across account changes.
+      for (final key in prefs.getKeys().toList()) {
+        if (!key.startsWith(PushDeviceBinding.preferencePrefix)) {
+          await prefs.remove(key);
+        }
       }
-      await _auth.signOut();
 
       if (context.mounted) {
         Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
@@ -196,7 +218,7 @@ class AuthService {
         );
 
         if (result.status == LoginStatus.success) {
-          print("🔑 抓到的 FB Token 是: ${result.accessToken!.tokenString}");
+          // Never log provider access tokens.
           final String token = result.accessToken!.tokenString;
 
           OAuthCredential credential;

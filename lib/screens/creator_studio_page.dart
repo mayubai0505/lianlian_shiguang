@@ -255,7 +255,7 @@ class _CreatorStudioPageState extends State<CreatorStudioPage> {
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (_) => const CreatorSocialPromotionPage())),
                     icon: const Icon(Icons.campaign_outlined),
-                    label: Text(promotionText(context, '申請官方免費宣傳', 'Request free official promotion')),
+                    label: Text(l10n.social_promotion_studio_entry),
                   )),
                 ),
                 Expanded(

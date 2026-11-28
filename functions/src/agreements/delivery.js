@@ -17,6 +17,7 @@ async function callerPresentation(db,APP_ID,job,agreement){
   return {name:String(agreement.characterName||'角色').trim().slice(0,60)||'角色',avatar:''};
 }
 const {loadCallRecordRoom,writeCallRecord}=require('./call_record');
+const {filterOwnedTokens,validToken}=require('../notifications/push_device_binding');
 const {queueMissedFollowup,createMissedFollowup}=require('./missed_followup');
 // US region minute scheduler. Firestore jobs contain no message secrets and
 // all state changes are transaction-guarded to avoid duplicate deliveries.
@@ -28,12 +29,25 @@ function createRoleAgreementDelivery({db,APP_ID,FieldValue,sendToUserDevices,log
   const {getMessaging}=require('firebase-admin/messaging');
   async function sendAndroidIncoming(uid,message) {
     const list=await db.collection('users').doc(uid).collection('fcmTokens').get();
-    const tokens=[...new Set(list.docs.filter(doc=>doc.data()?.platform==='android')
-      .map(doc=>doc.data()?.token||doc.id).filter(t=>typeof t==='string'&&t.length>20))];
-    if(!tokens.length)return {successCount:0};
-    const response=await getMessaging().sendEachForMulticast({tokens,
-      data:message.data,android:message.android});
-    return {successCount:response.successCount};
+    const candidates=[...new Set(list.docs.filter(doc=>doc.data()?.platform==='android')
+      .map(doc=>doc.data()?.token||doc.id).filter(validToken))];
+    let successCount=0,failureCount=0,tokenCount=0;
+    const errorCodes={};
+    for(let i=0;i<candidates.length;i+=500){
+      const tokens=await filterOwnedTokens(db,uid,candidates.slice(i,i+500));
+      if(!tokens.length)continue;
+      const response=await getMessaging().sendEachForMulticast({tokens,
+        data:{...message.data,recipientUid:String(uid)},android:message.android});
+      tokenCount+=tokens.length;
+      successCount+=response.successCount;
+      failureCount+=response.failureCount;
+      for(const r of response.responses||[]){
+        if(!r.success){const code=r.error?.code||'unknown';errorCodes[code]=(errorCodes[code]||0)+1;}
+      }
+    }
+    logger.info('ROLE_AGREEMENT_ANDROID_PUSH',{agreementId:message.data.agreementId,
+      candidateCount:candidates.length,tokenCount,successCount,failureCount,errorCodes});
+    return {successCount,failureCount,tokenCount};
   }
   const jobs = db.collection('artifacts').doc(APP_ID).collection('role_agreement_jobs');
   const agreementRef = job => db.collection('users').doc(job.uid).collection('characters')
@@ -127,6 +141,7 @@ function createRoleAgreementDelivery({db,APP_ID,FieldValue,sendToUserDevices,log
           },
           data: {
             type:call?'role_agreement_call':'role_agreement_reminder',
+            recipientUid:String(job.uid),
             characterId:job.characterId,agreementId:job.agreementId,
             sessionId:String(agreement.sessionId||''),
             characterName:characterName,
@@ -150,6 +165,7 @@ function createRoleAgreementDelivery({db,APP_ID,FieldValue,sendToUserDevices,log
                 characterId:job.characterId,sessionId:String(agreement.sessionId||''),
                 characterName:characterName
               },logger});
+              logger.info('ROLE_AGREEMENT_IOS_PUSH',{agreementId:job.agreementId,successCount:voip.successCount});
               success=success || voip.successCount>0;
             } else {
               // iOS/legacy fallback: ordinary high-priority FCM notification.

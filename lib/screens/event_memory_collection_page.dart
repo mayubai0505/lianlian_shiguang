@@ -1082,9 +1082,9 @@ class _EventMemoryCollectionDetailPageState
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: Text(widget.memory.isAi ? '刪除限定回憶？' : appL10n.event_memory_collection_delete_collection_title_collection_cancel),
+          title: Text(widget.memory.isAi ? appL10n.limited_memory_delete_title : appL10n.event_memory_collection_delete_collection_title_collection_cancel),
           content: Text(
-            widget.memory.isAi ? '刪除後將無法復原，已消耗的花花不會退還。活動期間仍可重新付費生成，其他收藏不受影響。' : appL10n.event_memory_collection_delete_collection_message_collection_cancel_memory,
+            widget.memory.isAi ? appL10n.limited_memory_delete_notice : appL10n.event_memory_collection_delete_collection_message_collection_cancel_memory,
             textAlign: TextAlign.center,
           ),
           actionsAlignment: MainAxisAlignment.center,
@@ -1095,7 +1095,7 @@ class _EventMemoryCollectionDetailPageState
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(widget.memory.isAi ? '確認刪除' : AppLocalizations.of(dialogContext)!.memory_collection_remove_favorite1),
+              child: Text(widget.memory.isAi ? appL10n.confirm_delete_title : AppLocalizations.of(dialogContext)!.memory_collection_remove_favorite1),
             ),
           ],
         );
@@ -1216,7 +1216,7 @@ class _EventMemoryCollectionDetailPageState
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
                   : const Icon(Icons.bookmark_remove_outlined),
-              label: Text(memory.isAi ? '刪除限定回憶' : AppLocalizations.of(context)!.memory_collection_remove_favorite1),
+              label: Text(memory.isAi ? appL10n.limited_memory_delete : AppLocalizations.of(context)!.memory_collection_remove_favorite1),
               style: TextButton.styleFrom(
                 foregroundColor: theme.colorScheme.error,
                 minimumSize: const Size.fromHeight(46),

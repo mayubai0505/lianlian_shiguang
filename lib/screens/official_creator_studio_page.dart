@@ -1,3 +1,4 @@
+import 'package:lianlian_shiguang/l10n/app_l10n.dart';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -1323,26 +1324,26 @@ class _CreatorMonthlyRewardPageState extends State<_CreatorMonthlyRewardPage> {
         Card(child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text(AppLocalizations.of(context)!.official_studio_text_1841(month),style:GoogleFonts.notoSerifTc(fontSize:20,fontWeight:FontWeight.w600)),
           const SizedBox(height:8),
-          Text('公開角色與公開世界合計完成 3 個，即可領取 300 朵花花。',
+          Text(appL10n.creator_monthly_combined_note,
               style:TextStyle(color:Theme.of(context).colorScheme.onSurfaceVariant,height:1.6)),
           if(characterCount!=null || worldCount!=null) ...[
             const SizedBox(height:10),
-            Text('公開角色 ${characterCount??0} 個・公開世界 ${worldCount??0} 個',
+            Text(appL10n.creator_monthly_breakdown(characterCount ?? 0, worldCount ?? 0),
                 style:TextStyle(fontSize:12,color:Theme.of(context).colorScheme.onSurfaceVariant)),
           ],
-          const SizedBox(height:18),Text('本月公開作品進度：$count / 3',style:const TextStyle(fontWeight:FontWeight.w600)),
+          const SizedBox(height:18),Text(appL10n.creator_monthly_progress(count.toInt()),style:const TextStyle(fontWeight:FontWeight.w600)),
           const SizedBox(height:8),LinearProgressIndicator(value:count/3,color:color,minHeight:9,borderRadius:BorderRadius.circular(8)),
           const SizedBox(height:18),SizedBox(width:double.infinity,child:FilledButton.icon(
               onPressed:_loading||_claiming||d==null||claimed||count<3?null:_claim,
               icon:_claiming?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.local_florist_outlined),
-              label:Text(claimed?AppLocalizations.of(context)!.official_studio_text_1981:count<3?AppLocalizations.of(context)!.official_studio_text_1861(3-count):'領取 300 朵花花'))),
+              label:Text(claimed?AppLocalizations.of(context)!.official_studio_text_1981:count<3?appL10n.creator_monthly_remaining((3-count).toInt()):appL10n.creator_monthly_claim))),
           if(_loading)const Padding(padding:EdgeInsets.only(top:12),child:LinearProgressIndicator()),
         ]))),
         const SizedBox(height:12),
-        Text('計算方式：公開角色與公開世界合併計算；同一作品只計一次，私人或未公開作品不計入。',
+        Text(appL10n.creator_monthly_count_rule,
             style:TextStyle(fontSize:12,height:1.7,color:Theme.of(context).colorScheme.onSurfaceVariant)),
         const SizedBox(height:8),
-        Text('達成 3 個公開作品後可領取 300 朵花花；獎勵領取狀態仍由伺服器驗證。',
+        Text(appL10n.creator_monthly_verify_note,
             style:TextStyle(fontSize:12,height:1.6,color:Theme.of(context).colorScheme.onSurfaceVariant)),
       ]))),);
   }

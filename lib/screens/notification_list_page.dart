@@ -192,8 +192,9 @@ class _NotificationListPageState extends State<NotificationListPage> {
       // 未領取的創作者禮物必須保留信件入口，避免玩家失去領取管道。
       final pendingChecks = await Future.wait(_selectedMailIds.map((mailId) =>
           db.collection('users').doc(userId).collection('mailbox').doc(mailId).get()));
-      if (pendingChecks.any((mail) => mail.data()?['type'] == 'creator_flower_gift' &&
-          mail.data()?['claimStatus'] == 'pending')) {
+      if (pendingChecks.any((mail) => (mail.data()?['type'] == 'creator_flower_gift' &&
+          mail.data()?['claimStatus'] == 'pending') ||
+          (mail.data()?['type'] == 'collectible_gift' && mail.data()?['claimed'] != true))) {
         if (mounted) ToastUtils.showCenterToast(context, AppLocalizations.of(context)!.notification_claim_before_delete1, isError: true);
         return;
       }
@@ -378,7 +379,8 @@ class _NotificationListPageState extends State<NotificationListPage> {
       context,
       MaterialPageRoute(
         builder: (_) => _RewardCampaignDetailPage(
-          campaignId: data['rewardCampaignId']?.toString() ??
+          recipientUid: userId,
+          campaignId: data['type'] == 'collectible_gift' ? docId : data['rewardCampaignId']?.toString() ??
               data['campaignId']?.toString() ??
               '',
           title: data['title']?.toString() ?? l10n.mailActivityGiftFallback,
@@ -390,6 +392,8 @@ class _NotificationListPageState extends State<NotificationListPage> {
           rewardItem: data['rewardItem'] is Map
               ? Map<String, dynamic>.from(data['rewardItem'] as Map)
               : const <String, dynamic>{},
+          attachments: (data['attachments'] is List ? data['attachments'] as List : const [])
+              .whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList(),
           timeText: timeText,
           endAt: _readMailDateTime(
             data['endAt'] ?? data['expiresAt'],
@@ -796,7 +800,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
                         'assets/images/chat/chat_mail_support_badge.png',
                       );
                     } else if (type == 'admin_mail' ||
-                        type == 'reward_campaign' ||
+                        type == 'reward_campaign' || type == 'collectible_gift' ||
                         type == 'affection') {
                       leadingIcon = _buildMailboxBadge(
                         'assets/images/chat/chat_mail_announcement_badge.png',
@@ -1037,7 +1041,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
                             return;
                           }
 
-                          if (type == 'reward_campaign') {
+                          if (type == 'reward_campaign' || type == 'collectible_gift') {
                             await _openRewardCampaignDetail(
                               userId: userId,
                               docId: doc.id,
@@ -1253,22 +1257,26 @@ class _CreatorGiftClaimDetailPageState extends State<_CreatorGiftClaimDetailPage
 
 class _RewardCampaignDetailPage extends StatefulWidget {
   final String campaignId;
+  final String recipientUid;
   final String title;
   final String body;
   final int rewardAmount;
   final String rewardType;
   final Map<String, dynamic> rewardItem;
+  final List<Map<String, dynamic>> attachments;
   final String timeText;
   final DateTime? endAt;
   final bool initiallyClaimed;
 
   const _RewardCampaignDetailPage({
     required this.campaignId,
+    required this.recipientUid,
     required this.title,
     required this.body,
     required this.rewardAmount,
     required this.rewardType,
     required this.rewardItem,
+    this.attachments = const [],
     required this.timeText,
     required this.endAt,
     required this.initiallyClaimed,
@@ -1294,7 +1302,8 @@ class _RewardCampaignDetailPageState
   String get _rewardName {
     final name = widget.rewardItem['name']?.toString().trim() ?? '';
     if (name.isNotEmpty) return name;
-    return widget.rewardType == 'avatar_frame' ? '限定頭像框' : '限定貼圖';
+    final l10n = AppLocalizations.of(context)!;
+    return widget.rewardType == 'avatar_frame' ? l10n.avatar_frame_message : l10n.memory_collection_stickers1;
   }
 
   String get _rewardImageUrl =>
@@ -1315,6 +1324,7 @@ class _RewardCampaignDetailPageState
   Future<void> _claimReward() async {
     final l10n = AppLocalizations.of(context)!;
     if (_isClaiming || _isClaimed || _isExpired) return;
+    if (FirebaseAuth.instance.currentUser?.uid != widget.recipientUid) return;
 
     if (widget.campaignId.isEmpty) {
       ToastUtils.showCenterToast(
@@ -1334,13 +1344,14 @@ class _RewardCampaignDetailPageState
           .httpsCallable('claimRewardCampaignUs')
           .call({
         'campaignId': widget.campaignId,
+        'expectedUid': widget.recipientUid,
       });
 
       final data = result.data is Map
           ? Map<String, dynamic>.from(result.data as Map)
           : <String, dynamic>{};
 
-      if (!mounted) return;
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != widget.recipientUid) return;
 
       setState(() {
         _isClaimed = true;
@@ -1356,10 +1367,11 @@ class _RewardCampaignDetailPageState
 
       ToastUtils.showCenterToast(
         context,
+        receivedType == 'collectible_gift' ? l10n.rewardCampaignClaimed :
         receivedType == 'avatar_frame'
-            ? '已領取頭像框：${claimedName.isNotEmpty ? claimedName : _rewardName}'
+            ? l10n.reward_claim_named(claimedName.isNotEmpty ? claimedName : _rewardName)
             : receivedType == 'sticker'
-                ? '已領取貼圖：${claimedName.isNotEmpty ? claimedName : _rewardName}'
+                ? l10n.reward_claim_named(claimedName.isNotEmpty ? claimedName : _rewardName)
                 : l10n.rewardCampaignClaimSuccess(receivedAmount),
       );
     } on FirebaseFunctionsException catch (error) {
@@ -1473,7 +1485,23 @@ class _RewardCampaignDetailPageState
                       style: TextStyle(color: Colors.grey),
                     ),
                     const SizedBox(height: 8),
-                    if (_isItemReward) ...[
+                    if (widget.rewardType == 'collectible_gift') ...[
+                      Wrap(
+                        spacing: 12, runSpacing: 16, alignment: WrapAlignment.center,
+                        children: widget.attachments.map((item) => SizedBox(
+                          width: 106,
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            SizedBox(width: 92, height: 92, child: CachedNetworkImage(
+                              imageUrl: item['imageUrl']?.toString() ?? '', fit: BoxFit.contain,
+                              errorWidget: (_, __, ___) => const Icon(Icons.image_not_supported_outlined),
+                            )),
+                            const SizedBox(height: 6),
+                            Text(item['name']?.toString() ?? '', textAlign: TextAlign.center,
+                                style: TextStyle(color: theme.colorScheme.onSurface)),
+                          ]),
+                        )).toList(),
+                      ),
+                    ] else if (_isItemReward) ...[
                       if (_rewardImageUrl.isNotEmpty) ...[
                         SizedBox(
                           width: 172,
@@ -1502,7 +1530,7 @@ class _RewardCampaignDetailPageState
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        widget.rewardType == 'avatar_frame' ? '限定頭像框' : '限定貼圖',
+                        widget.rewardType == 'avatar_frame' ? l10n.mail_reward_limited_frame : l10n.mail_reward_limited_sticker,
                         style: TextStyle(
                           color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
                           fontSize: 12,

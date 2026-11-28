@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart'; // ✨ 引入 Provider
 import '../services/theme_notifier.dart'; // ✨ 引入主題背景
@@ -32,6 +33,7 @@ class _ChatHomePageState extends State<ChatHomePage> {
   final User? _currentUser = FirebaseAuth.instance.currentUser;
   Stream<QuerySnapshot>? _sessionsStream;
   Stream<QuerySnapshot>? _worldSessionsStream;
+  Stream<QuerySnapshot>? _mailboxStream;
   int _selectedChatCategory = 0; // 0：角色聊天，1：開放世界
   // 桌面版：兩種分類各自記住最後選取的房間。
   // 切換分頁時不清空選取，避免返回後又出現「選擇一個聊天室吧！」。
@@ -111,7 +113,42 @@ class _ChatHomePageState extends State<ChatHomePage> {
 
   // 同一個頭像 URL 永遠重用同一個 ImageProvider。
   // 這樣從聊天室返回列表時，不會因為 widget rebuild 又短暫出現 loading 圈。
-  final Map<String, CachedNetworkImageProvider> _avatarProviderCache = {};
+  final Map<String, ImageProvider> _avatarProviderCache = {};
+  final Map<String, Future<String?>> _storageAvatarUrls = {};
+
+  Future<String?> _resolveStorageAvatar(String url) {
+    if (_storageAvatarUrls.length >= 128 && !_storageAvatarUrls.containsKey(url)) {
+      _storageAvatarUrls.remove(_storageAvatarUrls.keys.first);
+    }
+    return _storageAvatarUrls.putIfAbsent(url, () async {
+      try {
+        return await FirebaseStorage.instance.refFromURL(url).getDownloadURL();
+      } catch (_) {
+        _storageAvatarUrls.remove(url);
+        return null;
+      }
+    });
+  }
+
+  ImageProvider? _avatarProvider(String raw) {
+    final path = raw.trim();
+    if (path.isEmpty) return null;
+    final existing = _avatarProviderCache[path];
+    if (existing != null) return existing;
+    final ImageProvider provider;
+    if (path.startsWith('assets/')) {
+      provider = AssetImage(path);
+    } else if (path.startsWith('http://') || path.startsWith('https://')) {
+      provider = CachedNetworkImageProvider(path, maxWidth: 168);
+    } else {
+      return null;
+    }
+    if (_avatarProviderCache.length >= 128) {
+      _avatarProviderCache.remove(_avatarProviderCache.keys.first);
+    }
+    _avatarProviderCache[path] = provider;
+    return provider;
+  }
   bool _hasHandledInitialNotification =
   false;
   bool _hasCheckedNotification = false;
@@ -130,6 +167,9 @@ class _ChatHomePageState extends State<ChatHomePage> {
     });
 
     if (_currentUser != null) {
+      _mailboxStream = FirebaseFirestore.instance.collection('users')
+          .doc(_currentUser.uid).collection('mailbox')
+          .where('isRead', isEqualTo: false).snapshots();
       _sessionsStream = FirebaseFirestore.instance
           .collection('artifacts')
           .doc(_appId)
@@ -506,23 +546,16 @@ class _ChatHomePageState extends State<ChatHomePage> {
         continue;
       }
 
+      final provider = _avatarProvider(imageUrl);
+      if (provider == null) continue;
+      if (_preloadedAvatarUrls.length >= 128) {
+        _preloadedAvatarUrls.remove(_preloadedAvatarUrls.first);
+      }
       _preloadedAvatarUrls.add(imageUrl);
-
-      final provider = _avatarProviderCache.putIfAbsent(
-        imageUrl,
-            () => CachedNetworkImageProvider(
-          imageUrl,
-          maxWidth: 168,
-        ),
-      );
-
-      precacheImage(
-        provider,
-        context,
-      ).catchError((error) {
+      unawaited(precacheImage(provider, context, onError: (error, stackTrace) {
         _preloadedAvatarUrls.remove(imageUrl);
-        debugPrint('預載聊天室頭像失敗：$imageUrl，$error');
-      });
+        debugPrint('預載聊天室頭像失敗：$error');
+      }));
     }
   }
 
@@ -783,10 +816,8 @@ class _ChatHomePageState extends State<ChatHomePage> {
 
     if (_isNavigatingToChat || !mounted) return;
 
-    setState(() {
-      _isNavigatingToChat = true;
-    });
-
+    _isNavigatingToChat = true;
+    try {
     final l10n = AppLocalizations.of(context)!;
 
     // 頭像預載改成背景執行，不阻擋進入聊天室。
@@ -810,10 +841,6 @@ class _ChatHomePageState extends State<ChatHomePage> {
         ),
       );
 
-      if (!mounted) return;
-      setState(() {
-        _isNavigatingToChat = false;
-      });
       return;
     }
 
@@ -837,11 +864,9 @@ class _ChatHomePageState extends State<ChatHomePage> {
       ),
     );
 
-    if (!mounted) return;
-
-    setState(() {
+    } finally {
       _isNavigatingToChat = false;
-    });
+    }
   }
 
   Widget _buildCharacterAvatar({
@@ -873,13 +898,20 @@ class _ChatHomePageState extends State<ChatHomePage> {
       );
     }
 
-    final provider = _avatarProviderCache.putIfAbsent(
-      normalizedUrl,
-          () => CachedNetworkImageProvider(
-        normalizedUrl,
-        maxWidth: 168,
-      ),
-    );
+    if (normalizedUrl.startsWith('gs://')) {
+      return FutureBuilder<String?>(
+        key: ValueKey<String>(normalizedUrl),
+        future: _resolveStorageAvatar(normalizedUrl),
+        builder: (context, snapshot) {
+          final url = snapshot.data;
+          return url == null || url == normalizedUrl
+              ? ClipOval(child: fallbackAvatar())
+              : _buildCharacterAvatar(imageUrl: url, theme: theme);
+        },
+      );
+    }
+    final provider = _avatarProvider(normalizedUrl);
+    if (provider == null) return ClipOval(child: fallbackAvatar());
 
     return SizedBox(
       width: 56,
@@ -918,19 +950,16 @@ class _ChatHomePageState extends State<ChatHomePage> {
     if (imageUrl.trim().isEmpty || !mounted) return;
 
     try {
-      final normalizedUrl = imageUrl.trim();
-      final provider = _avatarProviderCache.putIfAbsent(
-        normalizedUrl,
-            () => CachedNetworkImageProvider(
-          normalizedUrl,
-          maxWidth: 168,
-        ),
-      );
-
-      await precacheImage(
-        provider,
-        context,
-      );
+      var normalizedUrl = imageUrl.trim();
+      if (normalizedUrl.startsWith('gs://')) {
+        normalizedUrl = await _resolveStorageAvatar(normalizedUrl) ?? '';
+      }
+      if (!mounted) return;
+      final provider = _avatarProvider(normalizedUrl);
+      if (provider == null) return;
+      await precacheImage(provider, context, onError: (error, stackTrace) {
+        debugPrint('預載角色圖片失敗：$error');
+      });
     } catch (e) {
       debugPrint('預載角色圖片失敗：$imageUrl，$e');
     }
@@ -1076,7 +1105,7 @@ class _ChatHomePageState extends State<ChatHomePage> {
     return StreamBuilder<QuerySnapshot>(
       stream: _worldSessionsStream,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
           return const SliverFillRemaining(
             child: Center(child: CircularProgressIndicator()),
           );
@@ -1260,7 +1289,7 @@ class _ChatHomePageState extends State<ChatHomePage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('選擇一個聊天室吧！',
+            Text(AppLocalizations.of(context)!.desktop_chat_select_room,
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w600,
@@ -1343,12 +1372,7 @@ class _ChatHomePageState extends State<ChatHomePage> {
                         ),
                         // (原封不動) 信箱按鈕
                         StreamBuilder<QuerySnapshot>(
-                          stream: FirebaseFirestore.instance
-                              .collection('users')
-                              .doc(FirebaseAuth.instance.currentUser?.uid ?? '')
-                              .collection('mailbox')
-                              .where('isRead', isEqualTo: false)
-                              .snapshots(),
+                          stream: _mailboxStream,
                           builder: (context, snapshot) {
                             int unreadCount = 0;
                             if (snapshot.hasData) {
@@ -1430,7 +1454,7 @@ class _ChatHomePageState extends State<ChatHomePage> {
                         : StreamBuilder<QuerySnapshot>(
                       stream: _sessionsStream,
                       builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
+                        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
                           return const SliverFillRemaining(
                             child: Center(child: CircularProgressIndicator()),
                           );
@@ -1532,6 +1556,7 @@ class _ChatHomePageState extends State<ChatHomePage> {
                                     sessionData['isPinned'] == true;
 
                                 return Container(
+                                  key: ValueKey<String>('chat_room_$sessionId'),
                                   margin: EdgeInsets.symmetric(
                                     horizontal: isDesktop ? 9 : 16,
                                     vertical: isDesktop ? 4 : 6,

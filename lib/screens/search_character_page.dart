@@ -232,7 +232,7 @@ class _SearchCharacterPageState extends State<SearchCharacterPage> {
       debugPrint('搜尋角色開啟失敗：$error');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('角色載入失敗，請稍後再試')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.widget_settings_message_try_again_later_failed_load_character)),
         );
       }
     } finally {

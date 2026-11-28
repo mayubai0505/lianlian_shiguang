@@ -7,7 +7,9 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/toast_utils.dart';
-import 'character_model.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import '../services/social_identity_cache.dart';
+import '../widgets/social_author_badges.dart';
 // ⚠️ 總裁請注意：這裡的 import 請替換成您實際的檔案路徑
 import '../models/moment_model.dart';
 import '../models/comment_model.dart';
@@ -46,50 +48,233 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
   String _currentAuthorId = '';
   String _currentAuthorName = ''; // ✨ 改成空字串，稍後由 l10n 動態處理
   String _currentAuthorAvatar = '';
-  // 只查詢實際以玩家本人身分留言的 UID；快取 Future 避免重複讀取。
-  final Map<String, Future<bool>> _creatorBadgeChecks = <String, Future<bool>>{};
   final Map<String, bool> _commentIsPersonalAuthor = <String, bool>{};
+  String _playerName = '';
+  String _playerAvatar = '';
+  Future<List<_CommentIdentity>>? _identitiesFuture;
+  final Set<String> _warmedImages = <String>{};
+  final Map<String, Future<String>> _photoUrlRefresh = {};
+  final Set<String> _photoWarmKeys = {};
+  final Set<String> _photoFallbacks = {};
+  final Map<String, String> _resolvedPhotoUrls = {};
+  final Set<String> _photoFailures = {};
+  final Map<String, int> _photoRevisions = {};
+  final Set<String> _photoRecovering = {};
+  final Map<String, Comment> _photoQueue = {};
+  bool _warmingPhotos = false;
 
-  Future<bool> _isVerifiedCreator(String uid) async {
-    if (uid.isEmpty) return false;
-    try {
-      final doc = await _db.collection('users').doc(uid).get();
-      final data = doc.data();
-      return data != null &&
-          data['creatorStatus'] == 'approved' &&
-          data['creatorVerified'] == true &&
-          data['creatorDashboardEnabled'] == true;
-    } catch (error) {
-      debugPrint('讀取創作者認證失敗: $error');
-      return false;
-    }
+  bool _hasPhoto(Comment c) => c.imageUrl.trim().isNotEmpty ||
+      c.imageStoragePath.trim().isNotEmpty;
+
+  String _photoKey(Comment c) => '${c.id}|${c.imageUrl}|${c.imageStoragePath}';
+
+  bool _isHttpPhoto(String url) =>
+      url.startsWith('https://') || url.startsWith('http://');
+
+  int _photoDecodeWidth(BuildContext context) =>
+      (190 * MediaQuery.of(context).devicePixelRatio).ceil().clamp(190, 760).toInt();
+
+  ImageProvider _photoProvider(String url, int width) =>
+      ResizeImage.resizeIfNeeded(width, null, CachedNetworkImageProvider(url));
+
+  String _photoUrl(Comment c) => _resolvedPhotoUrls[_photoKey(c)] ?? c.imageUrl.trim();
+
+  Future<String> _refreshPhotoUrl(Comment c) => _photoUrlRefresh.putIfAbsent(
+    _photoKey(c), () async {
+      try {
+        final path = c.imageStoragePath.trim();
+        final raw = c.imageUrl.trim();
+        final ref = path.isNotEmpty
+            ? (path.startsWith('gs://') || _isHttpPhoto(path)
+                ? FirebaseStorage.instance.refFromURL(path)
+                : FirebaseStorage.instance.ref(path))
+            : FirebaseStorage.instance.refFromURL(raw);
+        return await ref.getDownloadURL().timeout(const Duration(seconds: 15));
+      } catch (e) {
+        debugPrint('留言照片網址更新失敗: ${c.id}: $e');
+        return '';
+      }
+    });
+
+  // 每張照片最多自動重新取得網址一次；不在 build 中直接 setState。
+  void _recoverPhoto(Comment c) {
+    final key = _photoKey(c);
+    if (!_photoFallbacks.add(key)) return;
+    _photoRecovering.add(key);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final oldUrl = _photoUrl(c);
+      final url = await _refreshPhotoUrl(c);
+      if (!mounted) return;
+      if (_isHttpPhoto(url)) {
+        // 若網址不變，先移除本次失敗的記憶體項目再試一次。
+        if (url == oldUrl) {
+          try {
+            await CachedNetworkImage.evictFromCache(url);
+            if (!mounted) return;
+            await _photoProvider(url, _photoDecodeWidth(context)).evict();
+          } catch (_) { /* Retry even if cache eviction fails. */ }
+          if (!mounted) return;
+        }
+        setState(() {
+          _resolvedPhotoUrls[key] = url;
+          _photoFailures.remove(key);
+          _photoRecovering.remove(key);
+          _photoRevisions[key] = (_photoRevisions[key] ?? 0) + 1;
+        });
+      } else {
+        setState(() {
+          _photoRecovering.remove(key);
+          _photoFailures.add(key);
+        });
+      }
+    });
   }
 
-  Widget _creatorBadgeForComment(Comment comment) {
-    // 角色留言的 authorId 是角色 ID，而 createdBy 是擁有者 UID；
-    // 即使該擁有者是認證創作者，角色也不能繼承徽章。
-    if (_commentIsPersonalAuthor[comment.id] != true) {
-      return const SizedBox.shrink();
+  void _retryPhoto(Comment c) {
+    final key = _photoKey(c);
+    setState(() {
+      _photoFallbacks.remove(key);
+      _photoFailures.remove(key);
+      _photoUrlRefresh.remove(key);
+    });
+    _recoverPhoto(c);
+  }
+
+  // 只預載少量照片，與實際縮圖使用完全相同的 provider/key。
+  // 已收合的回覆也納入；點擊展開時優先安排該串。
+  void _queuePhotoWarm(Iterable<Comment> comments, {bool priority = false}) {
+    if (!mounted) return;
+    final incoming = <String, Comment>{};
+    for (final c in comments.where(_hasPhoto).take(8)) {
+      final key = _photoKey(c);
+      if (!_photoWarmKeys.contains(key)) incoming[key] = c;
     }
-    final check = _creatorBadgeChecks.putIfAbsent(
-      comment.authorId,
-          () => _isVerifiedCreator(comment.authorId),
+    if (priority) {
+      final old = Map<String, Comment>.of(_photoQueue);
+      _photoQueue..clear()..addAll(incoming)..addAll(old);
+    } else {
+      _photoQueue.addAll(incoming);
+    }
+    while (_photoQueue.length > 16) { _photoQueue.remove(_photoQueue.keys.last); }
+    if (_warmingPhotos || _photoQueue.isEmpty) return;
+    _warmingPhotos = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        while (mounted && _photoQueue.isNotEmpty && _photoWarmKeys.length < 32) {
+          final keys = _photoQueue.keys.take(2).toList();
+          final batch = keys.map((key) => _photoQueue.remove(key)!).toList();
+          await Future.wait(batch.map((c) async {
+            final key = _photoKey(c);
+            if (!_photoWarmKeys.add(key)) return;
+            var url = _photoUrl(c);
+            if (!_isHttpPhoto(url)) {
+              url = await _refreshPhotoUrl(c);
+              if (!mounted || !_isHttpPhoto(url)) return;
+              setState(() => _resolvedPhotoUrls[key] = url);
+            }
+            if (!mounted) return;
+            try {
+              await precacheImage(_photoProvider(url, _photoDecodeWidth(context)), context,
+                  onError: (_, __) {}).timeout(const Duration(seconds: 12));
+            } catch (_) { /* Visible images can still load/retry independently. */ }
+          }));
+        }
+      } finally {
+        _warmingPhotos = false;
+        if (_photoWarmKeys.length >= 32) _photoQueue.clear();
+      }
+    });
+  }
+
+  void _warmInitialCommentPhotos() {
+    final byId = {for (final c in _comments) c.id: c};
+    final roots = <Comment>[];
+    final replies = <String, List<Comment>>{};
+    for (final c in _comments) {
+      final root = _resolveRootCommentId(c, byId);
+      if (root == c.id) { roots.add(c); }
+      else { replies.putIfAbsent(root, () => []).add(c); }
+    }
+    final visible = <Comment>[];
+    final hidden = <Comment>[];
+    for (final root in roots.take(4)) {
+      visible.add(root);
+      final thread = replies[root.id] ?? <Comment>[];
+      if (thread.isNotEmpty) {
+        visible.add(thread.last);
+        hidden.addAll(thread.take(thread.length - 1));
+      }
+    }
+    _queuePhotoWarm([...visible, ...hidden]);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final c in [...visible, ...hidden].take(12)) {
+        _warmImage(c.authorAvatar);
+      }
+    });
+  }
+
+  Widget _commentPhoto(Comment c, bool isReply) {
+    final url = _photoUrl(c);
+    final key = _photoKey(c);
+    final size = isReply ? 150.0 : 190.0;
+    Widget placeholder({bool failed = false}) => Container(
+      width: size, height: size,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      alignment: Alignment.center,
+      child: failed
+          ? IconButton(icon: const Icon(Icons.refresh), tooltip: AppLocalizations.of(context)!.comment_photo_reload, onPressed: () => _retryPhoto(c))
+          : const SizedBox(width: 20, height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2)),
     );
-    return FutureBuilder<bool>(
-      future: check,
-      builder: (context, snapshot) {
-        if (snapshot.data != true) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(left: 4),
-          child: Image.asset(
-            'assets/images/creator/creator_verified_badge.png',
-            width: 18,
-            height: 18,
-            fit: BoxFit.contain,
-          ),
-        );
-      },
+    if (_photoRecovering.contains(key)) return placeholder();
+    if (!_isHttpPhoto(url)) {
+      if (!_photoFailures.contains(key)) _recoverPhoto(c);
+      return ClipRRect(borderRadius: BorderRadius.circular(12),
+        child: placeholder(failed: _photoFailures.contains(key)));
+    }
+    return GestureDetector(
+      onTap: () => _showCommentImage(url),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image(
+          key: ValueKey('$key|$url|${_photoRevisions[key] ?? 0}'),
+          image: _photoProvider(url, _photoDecodeWidth(context)),
+          width: size, height: size, fit: BoxFit.cover,
+          frameBuilder: (context, child, frame, sync) =>
+              sync || frame != null ? child : placeholder(),
+          errorBuilder: (_, __, ___) {
+            if (!_photoFallbacks.contains(key)) {
+              _recoverPhoto(c);
+              return placeholder();
+            }
+            return placeholder(failed: !_photoRecovering.contains(key));
+          },
+        ),
+      ),
     );
+  }
+
+  void _warmImage(String path) {
+    if (!mounted || path.trim().isEmpty || _warmedImages.length >= 24 ||
+        !_warmedImages.add(path)) return;
+    precacheImage(getAvatarImageProvider(path), context, onError: (_, __) {
+      _warmedImages.remove(path);
+    });
+  }
+
+  Future<List<_CommentIdentity>> _identities() =>
+      _identitiesFuture ??= _fetchMyCharacters().then((items) {
+        if (mounted) {
+          for (final item in items.take(8)) { _warmImage(item.avatarPath); }
+        }
+        return items;
+      });
+
+  Widget _creatorBadgeForComment(Comment comment) {
+    if (_commentIsPersonalAuthor[comment.id] != true) return const SizedBox.shrink();
+    return SocialAuthorBadges(key: ValueKey(comment.authorId), userId: comment.authorId);
   }
 
   List<Comment> _comments = [];
@@ -136,7 +321,11 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
     super.initState();
     // 延遲一下讓 context 準備好，以便抓取翻譯官
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _loadInitialIdentity();
+      Future<void>.delayed(const Duration(milliseconds: 800), () {
+        if (mounted) _identities();
+      });
     });
     _listenToComments();
   }
@@ -179,6 +368,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
             }));
           _isLoadingComments = false;
         });
+        _warmInitialCommentPhotos();
       }
     });
   }
@@ -190,18 +380,22 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
     if (user == null) return;
 
     try {
-      final doc = await _db.collection('users').doc(user.uid).get();
-      if (doc.exists && mounted) {
-        final data = doc.data()!;
+      final data = await SocialIdentityCache.user(user.uid);
+      if (data != null && mounted && FirebaseAuth.instance.currentUser?.uid == user.uid) {
         setState(() {
-          _currentAuthorName = data['nickname'] ?? l10n.chat_mysterious_player;
-          _currentAuthorAvatar = data['avatarPath'] ?? 'assets/images/avatar1.webp';
-          _currentAuthorId = user.uid;
+          _playerName = (data['nickname'] ?? l10n.chat_mysterious_player).toString();
+          _playerAvatar = (data['avatarPath'] ?? 'assets/images/avatar1.webp').toString();
+          if (_currentAuthorId.isEmpty || _currentAuthorId == user.uid) {
+            _currentAuthorName = _playerName;
+            _currentAuthorAvatar = _playerAvatar;
+            _currentAuthorId = user.uid;
+          }
         });
 
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('nickname', _currentAuthorName);
-        await prefs.setString('avatarPath', _currentAuthorAvatar);
+        await prefs.setString('nickname', _playerName);
+        await prefs.setString('avatarPath', _playerAvatar);
+        _warmImage(_playerAvatar);
       }
     } catch (e) {
       print("讀取留言身分失敗: $e");
@@ -209,29 +403,61 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
   }
 
   // ✨ 新增：這就是妳缺少的那個「抓角色」函式！
-  Future<List<Character>> _fetchMyCharacters() async {
+  Future<List<_CommentIdentity>> _fetchMyCharacters() async {
     final userId = FirebaseAuth.instance.currentUser?.uid;
     if (userId == null) return [];
     try {
+      final root = _db.collection('artifacts').doc(AppConfig.appId);
       final responses = await Future.wait([
-        _db.collection('artifacts').doc(AppConfig.appId).collection('public_characters').where('createdBy', isEqualTo: userId).get(),
-        _db.collection('artifacts').doc(AppConfig.appId).collection('users').doc(userId).collection('private_characters').get(),
+        root.collection('public_characters').where('createdBy', isEqualTo: userId).get(),
+        root.collection('users').doc(userId).collection('private_characters').get(),
       ]);
-
-      final List<Future<Character>> publicFutures = responses[0].docs
-          .map((doc) => Character.fromFirestoreAsync(doc)).toList();
-
-      final List<Future<Character>> privateFutures = responses[1].docs
-          .map((doc) => Character.fromFirestoreAsync(doc)).toList();
-
-      final List<Character> publicChars = await Future.wait(publicFutures);
-      final List<Character> privateChars = await Future.wait(privateFutures);
-
-      final List<Character> myCharacters = [...publicChars, ...privateChars];
-
-      return myCharacters;
+      if (FirebaseAuth.instance.currentUser?.uid != userId) return [];
+      final docs = {for (final doc in [...responses[0].docs, ...responses[1].docs]) doc.id: doc};
+      // Identity picker needs only name/avatar, not every character's entire gallery.
+      final result = <_CommentIdentity>[];
+      for (final doc in docs.values) {
+        final data = doc.data();
+        var avatar = (data['avatarPath'] ?? '').toString().trim();
+        final paths = data['galleryPaths'];
+        if (paths is List && paths.isNotEmpty) {
+          final first = paths.first.toString().trim();
+          if (first.isNotEmpty) avatar = first;
+        } else if (data['gallery'] is List && (data['gallery'] as List).isNotEmpty) {
+          final first = (data['gallery'] as List).first;
+          if (first is Map && (first['imageUrl'] ?? '').toString().trim().isNotEmpty) {
+            avatar = first['imageUrl'].toString().trim();
+          }
+        }
+        result.add(_CommentIdentity(doc.id, (data['name'] ?? '').toString(), avatar));
+      }
+      // Only resolve storage URLs where necessary; no full photos subcollection scan.
+      final resolved = <_CommentIdentity>[];
+      for (var start = 0; start < result.length; start += 8) {
+        resolved.addAll(await Future.wait(result.skip(start).take(8).map((item) async {
+          var avatar = item.avatarPath;
+          try {
+            // Older characters may have only a photos subcollection. Read at most one photo.
+            if (avatar.isEmpty || avatar == 'assets/images/blank_avatar.webp') {
+              final photos = await docs[item.id]!.reference.collection('photos')
+                  .orderBy('orderIndex').limit(1).get();
+              if (photos.docs.isNotEmpty) {
+                final first = (photos.docs.first.data()['imageUrl'] ?? '').toString().trim();
+                if (first.isNotEmpty) avatar = first;
+              }
+            }
+            if (avatar.startsWith('gs://')) {
+              avatar = await FirebaseStorage.instance.refFromURL(avatar).getDownloadURL();
+            }
+          } catch (_) {
+            if (avatar.startsWith('gs://')) avatar = '';
+          }
+          return _CommentIdentity(item.id, item.name, avatar);
+        })));
+      }
+      return FirebaseAuth.instance.currentUser?.uid == userId ? resolved : [];
     } catch (e) {
-      print("讀取角色失敗: $e");
+      debugPrint('讀取角色失敗: $e');
       return [];
     }
   }
@@ -320,8 +546,8 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
               minScale: 0.8,
               maxScale: 4,
               child: Center(
-                child: Image.network(
-                  imageUrl,
+                child: Image(
+                  image: CachedNetworkImageProvider(imageUrl),
                   fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => const Icon(
                     Icons.broken_image_outlined,
@@ -551,51 +777,55 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
 
   Future<void> _showIdentitySwitcher() async {
     final l10n = AppLocalizations.of(context)!;
-    final myCharacters = await _fetchMyCharacters();
-    final prefs = await SharedPreferences.getInstance();
-    final playerNickname = prefs.getString('nickname') ?? l10n.chat_mysterious_player;
-    final playerAvatar = prefs.getString('avatarPath') ?? 'assets/images/avatar1.webp';
-
-    if (!mounted) return;
-
-    showModalBottomSheet(
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || _isPostingComment) return;
+    final identities = _identities();
+    await showModalBottomSheet<void>(
       context: context,
-      builder: (context) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(title: Text(l10n.comment_identity_title, style: const TextStyle(fontWeight: FontWeight.bold))),
-            ListTile(
-              leading: UserAvatarWithFrame(
-                userId: FirebaseAuth.instance.currentUser?.uid ?? '',
-                avatarImage: getAvatarImageProvider(playerAvatar),
-                size: 44,
-                avatarRadius: 20,
-                fallbackChild: const Icon(Icons.person),
-              ),
-              title: Text(l10n.comment_identity_myself),
-              onTap: () {
-                setState(() {
-                  _currentAuthorName = playerNickname;
-                  _currentAuthorAvatar = playerAvatar;
-                  _currentAuthorId = FirebaseAuth.instance.currentUser?.uid ?? '';
+      builder: (sheetContext) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(title: Text(l10n.comment_identity_title, style: const TextStyle(fontWeight: FontWeight.bold))),
+          ListTile(
+            leading: UserAvatarWithFrame(userId: uid, socialCache: true,
+              frameScale: 1.10,
+              avatarImage: getAvatarImageProvider(_playerAvatar), size: 44, avatarRadius: 20,
+              fallbackChild: const Icon(Icons.person)),
+            title: Text(l10n.comment_identity_myself),
+            onTap: () {
+              if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+              setState(() {
+                _currentAuthorName = _playerName.isNotEmpty ? _playerName : l10n.chat_mysterious_player;
+                _currentAuthorAvatar = _playerAvatar;
+                _currentAuthorId = uid;
+              });
+              Navigator.pop(sheetContext);
+            },
+          ),
+          Flexible(child: FutureBuilder<List<_CommentIdentity>>(
+            future: identities,
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+              final items = snapshot.data!;
+              return ListView.builder(shrinkWrap: true, itemCount: items.length,
+                itemBuilder: (context, index) {
+                  final char = items[index];
+                  return ListTile(
+                    leading: CircleAvatar(backgroundImage: getAvatarImageProvider(char.avatarPath)),
+                    title: Text(char.name),
+                    onTap: () {
+                      if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+                      setState(() {
+                        _currentAuthorName = char.name;
+                        _currentAuthorAvatar = char.avatarPath;
+                        _currentAuthorId = char.id;
+                      });
+                      Navigator.pop(sheetContext);
+                    },
+                  );
                 });
-                Navigator.pop(context);
-              },
-            ),
-            ...myCharacters.map((char) => ListTile(
-              leading: CircleAvatar(backgroundImage: getAvatarImageProvider(char.avatarPath)),
-              title: Text(char.name),
-              onTap: () {
-                setState(() {
-                  _currentAuthorName = char.name;
-                  _currentAuthorAvatar = char.avatarPath;
-                  _currentAuthorId = char.id;
-                });
-                Navigator.pop(context);
-              },
-            )),
-          ],
-        ),
+            },
+          )),
+        ]),
       ),
     );
   }
@@ -749,11 +979,11 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
   }) {
     final currentUser = FirebaseAuth.instance.currentUser;
     final bool isMe = comment.authorId == currentUser?.uid;
-    final String displayName = isMe ? safeAuthorName : comment.authorName;
-    final String displayAvatar =
-    isMe ? _currentAuthorAvatar : comment.authorAvatar;
+    final String displayName = isMe && _playerName.isNotEmpty ? _playerName : comment.authorName;
+    final String displayAvatar = isMe && _playerAvatar.isNotEmpty ? _playerAvatar : comment.authorAvatar;
 
     return Padding(
+      key: ValueKey('comment_tile_${comment.id}'),
       padding: EdgeInsets.only(left: isReply ? 40.0 : 0.0),
       child: GestureDetector(
         onLongPress: () => _showCommentOptions(comment),
@@ -763,6 +993,8 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
               ? UserAvatarWithFrame(
                   key: ValueKey('comment_avatar_${comment.authorId}'),
                   userId: comment.authorId,
+                  socialCache: true,
+                  frameScale: 1.10,
                   avatarImage: getAvatarImageProvider(displayAvatar),
                   size: 44,
                   avatarRadius: 20,
@@ -814,27 +1046,9 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
               const SizedBox(height: 4),
               if (comment.content.trim().isNotEmpty)
                 Text(comment.content),
-              if (comment.imageUrl.trim().isNotEmpty) ...[
+              if (_hasPhoto(comment)) ...[
                 if (comment.content.trim().isNotEmpty) const SizedBox(height: 8),
-                GestureDetector(
-                  onTap: () => _showCommentImage(comment.imageUrl),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      comment.imageUrl,
-                      width: isReply ? 150 : 190,
-                      height: isReply ? 150 : 190,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        width: isReply ? 150 : 190,
-                        height: 90,
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        alignment: Alignment.center,
-                        child: const Icon(Icons.broken_image_outlined),
-                      ),
-                    ),
-                  ),
-                ),
+                _commentPhoto(comment, isReply),
               ],
               const SizedBox(height: 4),
               Text(
@@ -952,6 +1166,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                         replies.length - visibleReplies.length;
 
                     return Column(
+                      key: ValueKey('comment_thread_${rootComment.id}'),
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _buildCommentTile(
@@ -984,6 +1199,12 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                                   MaterialTapTargetSize.shrinkWrap,
                                 ),
                                 onPressed: () {
+                                  if (!isExpanded) {
+                                    _queuePhotoWarm(replies, priority: true);
+                                    for (final reply in replies.take(8)) {
+                                      _warmImage(reply.authorAvatar);
+                                    }
+                                  }
                                   setState(() {
                                     if (isExpanded) {
                                       _expandedReplyThreads.remove(
@@ -1092,7 +1313,9 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                     onTap: _showIdentitySwitcher,
                     child: UserAvatarWithFrame(
                       key: ValueKey('comment_input_$_currentAuthorId'),
-                      userId: _currentAuthorId,
+                      userId: _currentAuthorId == FirebaseAuth.instance.currentUser?.uid ? _currentAuthorId : '',
+                      socialCache: true,
+                      frameScale: 1.10,
                       avatarImage:
                       getAvatarImageProvider(_currentAuthorAvatar),
                       size: 42,
@@ -1156,8 +1379,11 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
     );
   }
 
-  ImageProvider getAvatarImageProvider(String path) {
-    if (path.startsWith('http')) return NetworkImage(path);
-    return AssetImage(path.isNotEmpty ? path : 'assets/images/avatar1.webp');
-  }
+}
+
+class _CommentIdentity {
+  final String id;
+  final String name;
+  final String avatarPath;
+  const _CommentIdentity(this.id, this.name, this.avatarPath);
 }

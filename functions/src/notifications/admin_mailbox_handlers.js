@@ -1,4 +1,5 @@
 'use strict';
+const {catalogItems,giftMail}=require('./collectible_gifts');
 // V41: 管理員站內信 UID 查詢與寄信；原處理器內容完整搬移。
 function createAdminMailboxHandlers({db,APP_ID,FieldValue,HttpsError,requireRewardCampaignAdmin}) {
  return {
@@ -122,9 +123,14 @@ function createAdminMailboxHandlers({db,APP_ID,FieldValue,HttpsError,requireRewa
         "未設定暱稱的玩家"
       ).trim();
 
+    const refs = request.data?.attachmentRefs ?? [];
+    if (!Array.isArray(refs)) throw new HttpsError('invalid-argument','附件格式錯誤');
+    const items = refs.length ? await catalogItems(db,refs,null,APP_ID) : [];
+    if (!items) throw new HttpsError('invalid-argument','附件不存在、重複或尚未設定圖片');
+
     const mailboxRef = recipientRef
       .collection("mailbox")
-      .doc();
+      .doc(items.length ? `collectible_gift_${db.collection("users").doc().id}` : db.collection("users").doc().id);
 
     const mailLogRef = db
       .collection("artifacts")
@@ -134,7 +140,7 @@ function createAdminMailboxHandlers({db,APP_ID,FieldValue,HttpsError,requireRewa
 
     const batch = db.batch();
 
-    batch.set(mailboxRef, {
+    batch.set(mailboxRef, items.length ? giftMail({items,title,body,fromId:adminUid,FieldValue}) : {
       type: "admin_mail",
 
       title,
@@ -160,6 +166,7 @@ function createAdminMailboxHandlers({db,APP_ID,FieldValue,HttpsError,requireRewa
 
       adminUid,
       status: "sent",
+      attachmentRefs: refs,
 
       createdAt:
         FieldValue.serverTimestamp(),

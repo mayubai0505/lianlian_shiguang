@@ -1,3 +1,4 @@
+import 'package:lianlian_shiguang/l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -478,9 +479,9 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
           indicatorColor: primary,
           labelColor: primary,
           unselectedLabelColor: onSurface.withValues(alpha: 0.54),
-          tabs: const [
-            Tab(text: '我的備忘'),
-            Tab(text: '角色約定'),
+          tabs: [
+            Tab(text: appL10n.role_agreement_tab_memo),
+            Tab(text: appL10n.role_agreement_tab_appointments),
           ],
         ),
         actions: [
@@ -490,7 +491,7 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
             builder: (context, snapshot) {
               final on = snapshot.data?.data()?['roleAgreementDndEnabled'] == true;
               return IconButton(
-                tooltip: on ? '約定勿擾已開啟（23:00–08:00）' : '約定勿擾設定',
+                tooltip: on ? appL10n.role_agreement_dnd_on : appL10n.role_agreement_dnd_settings,
                 icon: Icon(on ? Icons.bedtime_rounded : Icons.bedtime_outlined,
                   color: on ? primary : onSurface.withValues(alpha: 0.65)),
                 onPressed: () async {
@@ -498,14 +499,14 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
                   if (uid == null) return;
                   final enable = await showDialog<bool>(context: context,
                     builder: (dialogContext) => AlertDialog(
-                      title: const Text('角色約定勿擾'),
+                      title: Text(appL10n.role_agreement_dnd_title),
                       content: Text(on
-                        ? '目前已啟用 23:00–08:00 勿擾。此時段到期的約定不會發送提醒或來電；不會延後補打。要關閉嗎？'
-                        : '是否啟用 23:00–08:00 勿擾？此時段到期的約定會標示「勿擾時段未發送」，不會補打電話。'),
+                        ? appL10n.role_agreement_dnd_disable_note
+                        : appL10n.role_agreement_dnd_enable_note),
                       actions: [
-                        TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('取消')),
+                        TextButton(onPressed:()=>Navigator.pop(dialogContext),child:Text(appL10n.cancel)),
                         FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),
-                          child:Text(on?'關閉勿擾':'啟用勿擾')),
+                          child:Text(on?appL10n.role_agreement_dnd_disable:appL10n.role_agreement_dnd_enable)),
                       ],
                     ));
                   if (enable != true) return;
@@ -515,7 +516,7 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
                       'roleAgreementTimezoneOffsetMinutes':DateTime.now().timeZoneOffset.inMinutes,
                     },SetOptions(merge:true));
                   } catch(e) {
-                    if (mounted) ToastUtils.showCenterToast(context,'設定勿擾失敗：$e',isError:true);
+                    if (mounted) ToastUtils.showCenterToast(context,appL10n.role_agreement_dnd_error(e.toString()),isError:true);
                   }
                 },
               );
@@ -652,11 +653,11 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('取消角色約定？'),
-        content: const Text('取消後，這項約定將不再執行。'),
+        title: Text(appL10n.role_agreement_cancel_title),
+        content: Text(appL10n.role_agreement_cancel_note),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('返回')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('確認取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(appL10n.world_chat_back1)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(appL10n.role_agreement_confirm_cancel)),
         ],
       ),
     );
@@ -667,7 +668,7 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
         'characterId': widget.character.id,
         'agreementId': agreementId,
       });
-      if (mounted) ToastUtils.showCenterToast(context, '已取消角色約定');
+      if (mounted) ToastUtils.showCenterToast(context, appL10n.role_agreement_cancelled);
     } catch (e) {
       debugPrint('❌ 取消角色約定失敗: $e');
       if (mounted) ToastUtils.showCenterToast(
@@ -681,12 +682,12 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
     final stamp = data['scheduledAt'];
     if (stamp is! Timestamp || data['status'] != 'scheduled' ||
         data['deliveryEnabled'] == false) {
-      ToastUtils.showCenterToast(context, '此約定已開始執行或不允許修改', isError: true);
+      ToastUtils.showCenterToast(context, appL10n.role_agreement_cannot_edit, isError: true);
       return;
     }
     final sessionId = (data['sessionId'] ?? '').toString();
     if (sessionId.isEmpty) {
-      ToastUtils.showCenterToast(context, '找不到約定聊天室資訊', isError: true);
+      ToastUtils.showCenterToast(context, appL10n.role_agreement_chat_missing, isError: true);
       return;
     }
     final original = stamp.toDate();
@@ -697,12 +698,12 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, refresh) => AlertDialog(
-          title: const Text('修改角色約定'),
+          title: Text(appL10n.role_agreement_edit),
           content: ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.edit_calendar_outlined),
             title: Text(DateFormat('yyyy/MM/dd HH:mm').format(edited)),
-            subtitle: const Text('點選修改日期與時間'),
+            subtitle: Text(appL10n.role_agreement_edit_datetime),
             onTap: submitting ? null : () async {
               final now = DateTime.now();
               final initial = edited.isAfter(now) ? edited : now.add(const Duration(days: 1));
@@ -721,12 +722,12 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
           ),
           actions: [
             TextButton(onPressed: submitting ? null : () => Navigator.pop(ctx),
-                child: const Text('保留原時間')),
+                child: Text(appL10n.role_agreement_keep_time)),
             FilledButton(
               onPressed: submitting ? null : () async {
                 if (!edited.isAfter(DateTime.now().add(const Duration(minutes: 1)))) {
                   ScaffoldMessenger.of(ctx).showSnackBar(
-                      const SnackBar(content: Text('請選擇未來的時間')));
+                      SnackBar(content: Text(appL10n.role_agreement_future_time)));
                   return;
                 }
                 refresh(() => submitting = true);
@@ -743,7 +744,7 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
                   }
                   if (!ctx.mounted) return;
                   Navigator.pop(ctx);
-                  if (mounted) ToastUtils.showCenterToast(context, '約定時間已更新');
+                  if (mounted) ToastUtils.showCenterToast(context, appL10n.role_agreement_time_updated);
                 } catch (e) {
                   if (ctx.mounted) {
                     debugPrint('❌ 更新角色約定失敗: $e');
@@ -753,7 +754,7 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
                   }
                 }
               },
-              child: Text(submitting ? '更新中…' : '確認修改'),
+              child: Text(submitting ? appL10n.role_agreement_updating : appL10n.about_us_edit_confirm),
             ),
           ],
         ),
@@ -765,11 +766,11 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
   Future<void> _deleteRoleAgreement(String agreementId) async {
     final confirmed = await showDialog<bool>(context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('刪除角色約定？'),
-        content: const Text('尚未送出的提醒會同步取消，刪除後將無法復原。'),
+        title: Text(appL10n.role_agreement_delete_title),
+        content: Text(appL10n.role_agreement_delete_note),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('返回')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('確認刪除')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(appL10n.world_chat_back1)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(appL10n.confirm_delete_title)),
         ],
       ));
     if (confirmed != true || !mounted) return;
@@ -782,7 +783,7 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
       if (result.data is! Map || result.data['success'] != true) {
         throw StateError('伺服器未確認刪除成功');
       }
-      if (mounted) ToastUtils.showCenterToast(context, '角色約定已刪除');
+      if (mounted) ToastUtils.showCenterToast(context, appL10n.role_agreement_deleted);
     } catch (e) {
       debugPrint('❌ 刪除角色約定失敗: $e');
       if (mounted) ToastUtils.showCenterToast(
@@ -797,7 +798,7 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
     final onSurface = theme.colorScheme.onSurface;
     final collection = _agreementsCollection;
     if (collection == null) {
-      return const Center(child: Text('請先登入後查看角色約定'));
+      return Center(child: Text(appL10n.role_agreement_sign_in));
     }
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: collection.snapshots(),
@@ -805,7 +806,7 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
         if (snapshot.hasError) {
           return Center(child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text('角色約定載入失敗：${snapshot.error}', textAlign: TextAlign.center),
+            child: Text(appL10n.role_agreement_load_error(snapshot.error.toString()), textAlign: TextAlign.center),
           ));
         }
         if (!snapshot.hasData) {
@@ -828,10 +829,10 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.event_available_outlined, color: primary.withValues(alpha: .55), size: 56),
               const SizedBox(height: 18),
-              Text('還沒有角色約定', style: GoogleFonts.notoSerifTc(
+              Text(appL10n.role_agreement_empty, style: GoogleFonts.notoSerifTc(
                 fontSize: 17, fontWeight: FontWeight.w600, color: onSurface)),
               const SizedBox(height: 10),
-              Text('在角色的閒聊模式中，約好提醒時間並完成確認後，約定就會顯示在這裡。',
+              Text(appL10n.role_agreement_empty_note,
                 textAlign: TextAlign.center, style: TextStyle(color: onSurface.withValues(alpha: .6), height: 1.6)),
             ]),
           ));
@@ -845,21 +846,21 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
             final scheduledAt = data['scheduledAt'];
             final when = scheduledAt is Timestamp
                 ? DateFormat('yyyy/MM/dd HH:mm').format(scheduledAt.toDate())
-                : '時間待確認';
+                : appL10n.role_agreement_time_pending;
             final isCall = data['method'] == 'call';
             final status = (data['status'] ?? 'scheduled').toString();
             final statusText = switch (status) {
-              'scheduled' => '已約定',
-              'pending_delivery' => '待啟用提醒',
-              'completed' => '已完成',
-              'cancelled' => '已取消',
-              'missed' => '未接聽',
-              'ringing' => '等待接聽',
-              'accepted' => '通話中',
-              'connection_failed' => '連線失敗（已退花）',
-              'delivery_failed' => '通知發送失敗',
-              'suppressed_dnd' => '勿擾時段未發送',
-              _ => '狀態：$status',
+              'scheduled' => appL10n.role_agreement_status_scheduled,
+              'pending_delivery' => appL10n.role_agreement_status_pending,
+              'completed' => appL10n.role_agreement_status_completed,
+              'cancelled' => appL10n.role_agreement_status_cancelled,
+              'missed' => appL10n.role_agreement_status_missed,
+              'ringing' => appL10n.role_agreement_status_ringing,
+              'accepted' => appL10n.role_agreement_status_accepted,
+              'connection_failed' => appL10n.role_agreement_status_refunded,
+              'delivery_failed' => appL10n.role_agreement_status_delivery_failed,
+              'suppressed_dnd' => appL10n.role_agreement_status_dnd,
+              _ => appL10n.role_agreement_status_unknown(status),
             };
             return Card(
               color: theme.colorScheme.surface,
@@ -872,12 +873,12 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
                     Icon(isCall ? Icons.phone_in_talk_outlined : Icons.notifications_active_outlined,
                       color: primary, size: 20),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(isCall ? '角色主動來電' : '訊息提醒',
+                    Expanded(child: Text(isCall ? appL10n.role_agreement_incoming : appL10n.role_agreement_reminder,
                       style: TextStyle(color: primary, fontWeight: FontWeight.w600))),
                     Text(statusText, style: TextStyle(color: onSurface.withValues(alpha: .56), fontSize: 12)),
                   ]),
                   const SizedBox(height: 12),
-                  Text(content.isEmpty ? '未填寫約定內容' : content,
+                  Text(content.isEmpty ? appL10n.role_agreement_no_content : content,
                     style: GoogleFonts.notoSerifTc(fontSize: 15, color: onSurface)),
                   const SizedBox(height: 9),
                   Text(when, style: TextStyle(color: onSurface.withValues(alpha: .65), fontSize: 12)),
@@ -890,25 +891,25 @@ class _MemoPageState extends State<MemoPage> with SingleTickerProviderStateMixin
                           TextButton.icon(
                             onPressed: () => _editRoleAgreement(docs[index].id, data),
                             icon: const Icon(Icons.edit_calendar_outlined, size: 18),
-                            label: const Text('修改'),
+                            label: Text(appL10n.edit_btn),
                           ),
                         if (status == 'scheduled' || status == 'pending_delivery' || status == 'ringing')
                           TextButton.icon(
                             onPressed: () => _cancelRoleAgreement(docs[index].id),
                             icon: const Icon(Icons.event_busy_outlined, size: 18),
-                            label: const Text('取消'),
+                            label: Text(appL10n.cancel),
                           ),
                         TextButton.icon(
                           onPressed: () => _deleteRoleAgreement(docs[index].id),
                           icon: const Icon(Icons.delete_outline, size: 18),
-                          label: const Text('刪除'),
+                          label: Text(appL10n.delete_btn),
                         ),
                       ],
                     ),
                   ),
                   if (isCall) Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text('接聽前確認扣除 20 花花；未接聽不扣費',
+                    child: Text(appL10n.role_agreement_charge_note,
                       style: TextStyle(color: onSurface.withValues(alpha: .56), fontSize: 11)),
                   ),
                 ]),

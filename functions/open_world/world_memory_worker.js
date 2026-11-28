@@ -2,6 +2,7 @@
 
 // World-only memory jobs. No changes to the existing single-character RAG collections.
 const {createMemoryScopeTools} = require('../src/memory/scope');
+const backfill = require('../src/memory/summary_backfill');
 
 const EMBEDDING_MODEL = 'gemini-embedding-001';
 const EMBEDDING_VERSION = 'gemini-embedding-001:768:v1';
@@ -180,38 +181,45 @@ function createWorldMemoryTools({db, APP_ID, crypto, FieldValue, logger, callAiW
     const roomSnap = await room.get();
     if (!roomSnap.exists || roomSnap.data()?.userId !== uid || roomSnap.data()?.worldId !== worldId)
       return {skipped:true,reason:'room_mismatch'};
+    if (String(roomSnap.data()?.activeRequestId||'').startsWith('reset_')) return {skipped:true,reason:'room_resetting'};
     const total = Number(roomSnap.data()?.messageCount || 0);
     const memoryRef = room.collection('world_memory').doc('story');
     const oldSnap = await memoryRef.get();
     const old = oldSnap.data() || {};
     const checkpoint = Number(old.messageCount || 0);
     const oldSummary = String(old.summary || '');
-    const delta = total - checkpoint;
-    if (delta > 90) return {skipped:true,reason:'backlog_over_90_requires_backfill',newMessageCount:delta};
-    if (total < 4 || (oldSummary && delta < minimumNewMessages) || (!oldSummary && delta < 12))
-      return {skipped:true,reason:'not_enough_messages',newMessageCount:Math.max(0,delta)};
+    let legacyEntry;
+    if (!backfill.validCursor(old.sourceCursor) && !checkpoint && !oldSummary) {
+      legacyEntry=(await room.collection('story_summary_entries').orderBy('createdAt','desc').limit(1).get()).docs[0];
+    }
+    const legacyCoverageUnknown = !backfill.validCursor(old.sourceCursor) && Boolean(checkpoint || oldSummary || legacyEntry);
+    // A legacy counter is not a position in a mutable collection. Use the known
+    // summary write time conservatively rather than duplicating old chapters.
+    const boundary = legacyCoverageUnknown ? backfill.legacyMillisBoundary((old.updatedAt || legacyEntry?.data()?.createdAt)?.toMillis?.() || 0) : null;
+    if (legacyCoverageUnknown && !boundary) return {skipped:true,reason:'legacy_coverage_unknown'};
+    const page = await backfill.readPage(room.collection('messages'),{cursor:old.sourceCursor,boundary});
+    const batch = backfill.selectBatch(page,{maxMessages:24,maxChars:19000,render:d=>{
+      const m=d.data()||{};
+      if(d.id==='opening')return {text:''};
+      if(m.sender==='user')return {role:'user',text:String(m.text||'').trim().slice(0,1200)};
+      if(m.sender!=='ai')return {text:''};
+      const text=(Array.isArray(m.segments)?m.segments:[]).filter(s=>s.isStatusBar!==true)
+        .map(s=>`${s.kind==='npc'?String(s.name||'NPC'):'世界旁白'}：${String(s.text||'').slice(0,1000)}`).join('\n').slice(0,6000).trim();
+      return {role:'assistant',text};
+    }});
+    const minimum = Math.max(4,Math.min(24,Number(minimumNewMessages)||12));
+    if (!batch.items.some(x=>x.role==='assistant') || (!old.backfillPending && batch.items.length<minimum && !(batch.hasMore && batch.items.length>=2)))
+      return {skipped:true,reason:'not_enough_messages',newMessageCount:Math.max(0,total-checkpoint)};
     const leaseRef = room.collection('world_memory').doc('summary_lease');
-    const acquired = await db.runTransaction(async tx => {
-      const lease = await tx.get(leaseRef);
-      if (Number(lease.data()?.until || 0) > Date.now()) return false;
-      tx.set(leaseRef,{until:Date.now()+115000,userId:uid});
-      return true;
-    });
-    if (!acquired) return {skipped:true,reason:'already_processing'};
+    const budgetRef=db.collection('users').doc(uid).collection('world_summary_ai_budget').doc(new Date().toISOString().slice(0,10));
+    const token = await backfill.claimLease(db,leaseRef,FieldValue,{cooldownMs:60000,leaseMs:120000,budgetRef,dailyCap:24});
+    if (!token) return {skipped:true,reason:'already_processing_or_cooldown'};
     try {
-      // Initial migration: old summaries have only messageCount. Read at most the NEW tail.
-      // Never re-send the last 90 messages on every refresh.
-      const amount = Math.min(90,Math.max(12,delta));
-      const snap = await room.collection('messages').orderBy('timestamp','desc').limit(amount+4).get();
-      const picked = snap.docs.filter(doc => ['user','ai'].includes(doc.data()?.sender) && doc.id !== 'opening')
-        .slice(0,amount).reverse();
-      const history = picked.map(d => {
-        const m = d.data() || {};
-        if (m.sender === 'user') return `玩家：${String(m.text || '').slice(0,1200)}`;
-        return (Array.isArray(m.segments)?m.segments:[]).filter(s=>s.isStatusBar!==true)
-          .map(s=>`${s.kind==='npc'?String(s.name || 'NPC'):'世界旁白'}：${String(s.text || '').slice(0,1000)}`).join('\n');
-      }).filter(Boolean).join('\n').slice(-19000);
-      if (!history.trim()) return {skipped:true,reason:'no_history'};
+      const fresh=(await memoryRef.get()).data()||{};
+      if(Number(fresh.messageCount||0)!==checkpoint||!backfill.sameCursor(fresh.sourceCursor,old.sourceCursor))return {skipped:true,reason:'stale_checkpoint'};
+      const history = batch.items.map(x=>x.role==='user'?`玩家：${x.text}`:x.text).join('\n');
+      const nextCheckpoint=checkpoint+batch.items.length;
+      const digest=backfill.digestOf(batch);
       const prompt = [
         '你是世界觀記憶檔案管理員。使用臺灣繁體中文，將既有摘要與本次「尚未整理的新對話」增量合併。',
         '200～500字；優先保存人物身份、長期關係、約定、關鍵事件、目前地點、已確定故事時間和未完成目標。',
@@ -228,26 +236,88 @@ function createWorldMemoryTools({db, APP_ID, crypto, FieldValue, logger, callAiW
           `世界：${String(worldName || '').slice(0,120)}\n既有長期摘要：\n${oldSummary.slice(0,4000)}\n本次新對話：\n${history}`}],
           temperature:0.25,max_tokens:1100},
       });
-      let result = response?.choices?.[0]?.message?.content || '';
+      const choice=response?.choices?.[0];
+      if(String(choice?.finish_reason||'').toLowerCase()!=='stop') throw new Error('INCOMPLETE_WORLD_SUMMARY');
+      let result = choice?.message?.content || '';
       if (Array.isArray(result)) result = result.map(x=>x.text || '').join('');
       const summary = plainWorldSummary(normalizeAiResponseScript(String(result).trim(),'台灣繁體中文')).slice(0,4800).trim();
       if (!summary) throw new Error('EMPTY_WORLD_SUMMARY');
       const entriesRef = room.collection('story_summary_entries');
       const progressed = await db.runTransaction(async tx => {
-        const latest = await tx.get(memoryRef);
-        if (Number(latest.data()?.messageCount || 0) !== checkpoint) return false;
-        const entryRef = entriesRef.doc(`checkpoint_${total}`);
-        const existing = await tx.get(entryRef);
-        if (!existing.exists) tx.create(entryRef, {userId:uid,worldId,sessionId,content:summary,
-          createdAt:FieldValue.serverTimestamp(),checkpoint:total});
-        tx.set(memoryRef,{userId:uid,worldId,sessionId,summary,messageCount:total,
+        const entryRef = entriesRef.doc(`batch_${digest}`);
+        const [latest,existing,currentRoom,currentLease,...sourceDocs]=await Promise.all([
+          tx.get(memoryRef),tx.get(entryRef),tx.get(room),tx.get(leaseRef),...batch.docs.map(d=>tx.get(d.ref))]);
+        if (existing.exists) return false;
+        if (!currentRoom.exists || currentRoom.data()?.userId!==uid || currentRoom.data()?.worldId!==worldId ||
+            String(currentRoom.data()?.activeRequestId||'').startsWith('reset_') || currentLease.data()?.token!==token ||
+            Number(latest.data()?.messageCount||0)!==checkpoint || !backfill.sameCursor(latest.data()?.sourceCursor,old.sourceCursor) ||
+            !sourceDocs.every((d,i)=>backfill.sameVersion(d,batch.docs[i]))) return false;
+        tx.create(entryRef,{userId:uid,worldId,sessionId,content:summary,createdAt:batch.cursor.at,
+          generatedAt:FieldValue.serverTimestamp(),checkpoint:nextCheckpoint,sourceThrough:batch.cursor});
+        tx.set(memoryRef,{userId:uid,worldId,sessionId,summary,messageCount:nextCheckpoint,sourceCursor:batch.cursor,
+          backfillPending:batch.hasMore,legacyCoverageUnknown:legacyCoverageUnknown||old.legacyCoverageUnknown===true,
           updatedAt:FieldValue.serverTimestamp()}, {merge:true});
         return true;
       });
-      return {skipped:!progressed,reason:progressed?'':'stale_checkpoint',messageCount:total};
+      return {skipped:!progressed,reason:progressed?'':'stale_checkpoint',messageCount:progressed?nextCheckpoint:checkpoint,
+        processedMessages:progressed?batch.items.length:0,hasMore:batch.hasMore,legacyCoverageUnknown:legacyCoverageUnknown||old.legacyCoverageUnknown===true};
     } finally {
-      await leaseRef.delete().catch(()=>{});
+      await backfill.releaseLease(db,leaseRef,token,FieldValue);
     }
+  }
+
+  // Queue one bounded batch on an active room visit / successful chat, without
+  // waiting for AI in the interactive callable. Reservations also bound spend.
+  // Authenticate job payloads even if an older deployment has permissive room rules.
+  function signSummaryJob(jobId,data) {
+    const secret=geminiApiKey.value();
+    if(!secret)return '';
+    return crypto.createHmac('sha256',secret).update(JSON.stringify(['world-summary-v1',jobId,data.uid,data.worldId,data.sessionId,
+      data.worldName,data.openingAt?.seconds,data.openingAt?.nanoseconds])).digest('hex');
+  }
+  async function enqueueWorldSummary({room,uid,worldId,sessionId,worldName}) {
+    const now=Date.now(), day=new Date(now).toISOString().slice(0,10);
+    const slot=Math.floor(now/300000); // at most one attempt per room per five-minute bucket
+    const job=room.collection('world_summary_jobs').doc(`slot_${slot}`);
+    const daily=db.collection('users').doc(uid).collection('world_summary_budget').doc(day);
+    const memory=room.collection('world_memory').doc('story');
+    const opening=room.collection('messages').doc('opening');
+    return db.runTransaction(async tx=>{
+      const [r,m,j,b,o]=await Promise.all([tx.get(room),tx.get(memory),tx.get(job),tx.get(daily),tx.get(opening)]);
+      if(!r.exists||r.data()?.userId!==uid||r.data()?.worldId!==worldId||!o.exists||j.exists||
+          String(r.data()?.activeRequestId||'').startsWith('reset_')||Number(b.data()?.count||0)>=12)return false;
+      const delta=Number(r.data()?.messageCount||0)-Number(m.data()?.messageCount||0);
+      if(delta<12 && !(m.data()?.backfillPending===true&&delta>0))return false;
+      const data={uid,worldId,sessionId,worldName:String(worldName||'').slice(0,120),openingAt:o.data()?.timestamp};
+      if(!data.openingAt)return false;
+      const signature=signSummaryJob(job.id,data);if(!signature)return false;
+      tx.create(job,{...data,signature,status:'queued',createdAt:FieldValue.serverTimestamp()});
+      tx.set(daily,{count:FieldValue.increment(1),date:day},{merge:true});return true;
+    });
+  }
+  async function onWorldSummaryJob(event) {
+    const job=event.data?.ref, {appId,sessionId}=event.params||{};
+    if(!job||appId!==APP_ID)return;
+    const data=event.data.data()||{};
+    const room=job.parent.parent;
+    if(!room||data.sessionId!==sessionId||!data.uid||!data.worldId)return;
+    const signature=signSummaryJob(job.id,data);
+    if(!signature || data.signature!==signature)return;
+    const acquired=await db.runTransaction(async tx=>{
+      const [j,r,o]=await Promise.all([tx.get(job),tx.get(room),tx.get(room.collection('messages').doc('opening'))]);
+      const at=o.data()?.timestamp;
+      if(!j.exists||j.data()?.status!=='queued'||j.data()?.signature!==signature||!r.exists||r.data()?.userId!==data.uid||r.data()?.worldId!==data.worldId||
+        !at||at.seconds!==data.openingAt?.seconds||at.nanoseconds!==data.openingAt?.nanoseconds||
+        String(r.data()?.activeRequestId||'').startsWith('reset_'))return false;
+      tx.update(job,{status:'running',startedAt:FieldValue.serverTimestamp()});return true;
+    });
+    if(!acquired)return;
+    let result;
+    try{result=await summarizeRoom({room,uid:data.uid,worldId:data.worldId,sessionId,worldName:data.worldName});}
+    catch(error){result={skipped:true,reason:'generation_failed'};logger.warn('world summary backfill failed',{code:String(error?.code||error?.name||'unknown').slice(0,64)});}
+    // update, never set: a reset/deletion must not resurrect a job.
+    await job.update({status:result.skipped?'skipped':'done',reason:result.reason||'',processedMessages:result.processedMessages||0,
+      finishedAt:FieldValue.serverTimestamp()}).catch(()=>{});
   }
 
   // Production canary: disabled by default. Read per-message so the owner can stop
@@ -328,6 +398,6 @@ function createWorldMemoryTools({db, APP_ID, crypto, FieldValue, logger, callAiW
       logger.warn('world incremental summary failed',{sessionId,code:String(error?.code || error?.name || 'unknown').slice(0,40)});
     }
   }
-  return {onWorldMessage,summarizeRoom};
+  return {onWorldMessage,summarizeRoom,enqueueWorldSummary,onWorldSummaryJob};
 }
 module.exports={createWorldMemoryTools,EMBEDDING_VERSION};

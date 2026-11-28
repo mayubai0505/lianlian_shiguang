@@ -163,7 +163,7 @@ function applyServerStatusTime(template, generated, timeText) {
     if(numeric.test(leading)) {
       leading=leading.replace(numeric,hhmm);
     } else if(/^(?:\s*第[零〇一二兩三四五六七八九十百千\d]{1,8}[日天]\s*[,，、]?\s*)?(?:上午|早上|下午|晚上|凌晨|中午|傍晚|清晨)(?:[。．.!！]?\s*)$/u.test(leading.trim())) {
-      leading=leading.replace(/(?:上午|早上|下午|晚上|凌晨|中午|傍晚|清晨)/u,hhmm);
+      return line;
     } else {
       return line;
     }
@@ -224,7 +224,7 @@ function enforceModernStatusTime(status, timeText) {
     } else if (/^\s*(?:[^，,、｜|\n]{0,18}?第\s*[零〇一二兩三四五六七八九十百千\dNＮnｎ]{1,8}\s*[日天]\s*[,，、]\s*)?(?:上午|早上|下午|晚上|夜晚|深夜|凌晨|中午|傍晚|清晨|半夜)[。．.!！]?\s*$/u.test(head)) {
       // Replace a bare daypart only when the whole calendar/time value is a
       // recognizable clock expression; never touch narrative or a later field.
-      head = head.replace(/(?:上午|早上|下午|晚上|夜晚|深夜|凌晨|中午|傍晚|清晨|半夜)/u, hhmm);
+      return prefix + head + tail;
     } else {
       // Unrecognized time wording must not undo a validated server-day correction.
       // If the day was unchanged, reconstructing the row is a no-op.
@@ -281,6 +281,7 @@ function protectCreatorCalendarDisplay(template, generated, authoritativeTime=''
     if(!split)return line;
     let head=split[1];
     const tail=split[2]||'';
+    if(/紀元|紀年|星曆|年號|農曆|陰曆/u.test(authoredHead+' '+head))return line;
     const creatorHasDate=numericDate.test(authoredHead)||datePlaceholder.test(authoredHead);
     if(!isDateRow && !creatorHasDate)return line;
     // Do not promote a clock-only or narrative-only date field to a calendar.

@@ -79,7 +79,8 @@ function explicitAiNarratedElapsedMinutes(reply) {
  return null;
 }
 
-function dateOk(y,m,d){ const dt=new Date(Date.UTC(y,m-1,d)); return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d; }
+function utcDate(y,m,d,h=0,min=0){const dt=new Date(0);dt.setUTCFullYear(y,m-1,d);dt.setUTCHours(h,min,0,0);return dt;}
+function dateOk(y,m,d){ const dt=utcDate(y,m,d); return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d; }
 function normalize(clock){
  if(!clock || typeof clock!=='object')return null;
  const year=Number(clock.year),month=Number(clock.month),day=Number(clock.day),hour=Number(clock.hour),minute=Number(clock.minute);
@@ -87,38 +88,46 @@ function normalize(clock){
  return {year,month,day,hour,minute,yearKnown:clock.yearKnown===true, dateKnown:clock.dateKnown!==false};
 }
 function label(clock){const c=normalize(clock);if(!c)return '尚未確認';const date=c.dateKnown?`${c.yearKnown?c.year+'/':''}${PAD(c.month)}/${PAD(c.day)} `:'';return `${date}${PAD(c.hour)}:${PAD(c.minute)}`;}
-function addMinutes(clock,mins){const c=normalize(clock);if(!c)return null;const t=Date.UTC(c.year,c.month-1,c.day,c.hour,c.minute)+Math.max(0,Math.trunc(mins))*60000;const d=new Date(t);return {...c,year:d.getUTCFullYear(),month:d.getUTCMonth()+1,day:d.getUTCDate(),hour:d.getUTCHours(),minute:d.getUTCMinutes()};}
+function addMinutes(clock,mins){const c=normalize(clock);if(!c)return null;const t=utcDate(c.year,c.month,c.day,c.hour,c.minute).getTime()+Math.max(0,Math.trunc(mins))*60000;const d=new Date(t);return {...c,year:d.getUTCFullYear(),month:d.getUTCMonth()+1,day:d.getUTCDate(),hour:d.getUTCHours(),minute:d.getUTCMinutes()};}
 // Only treat a next-day phrase as a scene transition when the player actually
 // directs the scene forward. Future warnings, plans and hypothetical mentions
 // (e.g. "隔天被我發現誰受傷") are not time commands.
 function explicitNextDayTransition(player) {
- const text=String(player||'').trim();
- const day='(?:隔天|第二天|翌日|次日)';
- const part='(凌晨|清晨|早上|上午|一早|中午|下午|傍晚|晚上|深夜|半夜)?';
- const front='(?:^|[\n。！？!?；;])\s*[（(]?\s*';
- // Direct time / scene commands, including parenthesized roleplay instructions.
- const directive=new RegExp(front+'(?:故事時間|時間|劇情|場景|畫面)\s*(?:來到|跳到|跳至|推進到|切到|進入)\s*'+day+'(?:的)?\s*'+part,'u');
- const commanded=text.match(directive);
- if(commanded)return {period:commanded[1]||''};
- // A new-scene opening (not a future-tense mention buried in dialogue).
- const opening=new RegExp(front+day+'(?:的)?\s*'+part+'(?=\s*(?:$|[，,。、）)]|我(?:醒來|起床|睜開)|醒來|起床|天亮))','u');
- const opened=text.match(opening);
- if(opened)return {period:opened[1]||''};
- // A completed overnight transition in narration.
- const overnight=new RegExp('(?:^|[\n。！？!?；;])\s*[（(]?\s*(?:一夜過去|過了一晚|睡了一晚|睡了一夜|睡到|一覺睡到)\s*[，, ]*'+day+'(?:的)?\s*'+part,'u');
- const slept=text.match(overnight);
- if(slept)return {period:slept[1]||''};
-  // "我睡了一晚，隔天醒來" (completed action, not a future warning).
-  if(/(?:睡了一晚|睡了一夜|睡過一晚|一覺睡醒)\s*[，,]?\s*(?:隔天|第二天|翌日|次日)(?:的)?\s*(?:醒來|起床|睜開)/u.test(text) &&
-     !/(?:如果|假如|假設|萬一|要是|不准|不能|別|打算|計畫)\s*[^。！？!?；;\n]{0,28}(?:睡了一晚|睡了一夜|睡過一晚|一覺睡醒)/u.test(text))return {period:''};
-  // Embedded completed transition, e.g. "我收拾完東西睡去，隔天醒來".
-  if(/(?:睡去|睡著|入睡|休息|過夜|一夜過去)[^。！？!?；;\n]{0,18}(?:隔天|第二天|翌日|次日)(?:的)?\s*(?:凌晨|清晨|早上|上午|一早|中午|下午|傍晚|晚上|深夜|半夜)?(?:\s*(?:醒來|起床|睜開|天亮))?/u.test(text) &&
-     !/(?:如果|假如|假設|萬一|要是|打算|計畫|預計|希望)[^。！？!?；;\n]{0,30}(?:隔天|第二天|翌日|次日)/u.test(text)) {
-    const m=text.match(/(?:隔天|第二天|翌日|次日)(?:的)?\s*(凌晨|清晨|早上|上午|一早|中午|下午|傍晚|晚上|深夜|半夜)?/u);
-    return {period:m?.[1]||''};
-  }
-  if(/(?:^|[\n。！？!?；;，,）)])\s*(?:天亮後|天亮了|到了天亮)(?=$|[，,。！？!?；;\s])/u.test(text))return {period:'早上'};
-  return null;
+ const text=String(player||'').trim().replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\n]*"/gu,' ');
+ if(/^(?:如果|假如|假設|回憶|回想|夢見|打算|計畫|預計|希望)/u.test(text))return null;
+ const re=/(?:^|[\n。！？!?；;，,])\s*[（(]?\s*(?:(?:故事時間|時間|劇情|場景|畫面)\s*(?:來到|跳到|跳至|推進到|切到|進入)\s*|(?:一夜過去|過了一晚|睡了一晚|睡了一夜|睡到|一覺睡到|睡去|入睡)[，,\s]*)?(隔天|第二天|翌日|次日|隔日)(?:的)?\s*(凌晨|清晨|早晨|早上|上午|一早|中午|下午|傍晚|黃昏|晚上|夜晚|深夜|半夜)?\s*(?:(\d{1,2})[:：](\d{2})|([子丑寅卯辰巳午未申酉戌亥])時)?(?=\s*(?:$|[，,。！？!？、）)]|我(?:醒來|起床|睜開)|醒來|起床|天亮))/u;
+ const m=text.match(re);
+ if(m){let hour=null,minute=0;const period=m[2]||'';
+  if(m[3]!==undefined){hour=Number(m[3]);minute=Number(m[4]);if(/下午|晚上|夜晚|傍晚|黃昏/u.test(period)&&hour<12)hour+=12;if(/凌晨|早上|上午/u.test(period)&&hour===12)hour=0;if(hour>23||minute>59)return null;}
+  else if(m[5])hour=branchStart(m[5]);
+  return {period,hour,minute};}
+ if(/(?:睡了一晚|睡了一夜|睡過一晚|一覺睡醒)\s*[，,]?\s*(?:隔天|第二天|翌日|次日)(?:的)?\s*(?:醒來|起床|睜開)/u.test(text))return {period:'早上',hour:null,minute:0};
+ return null;
+}
+function branchStart(branch){const i='子丑寅卯辰巳午未申酉戌亥'.indexOf(branch);return i===0?0:2*i-1;}
+function nextDayHM(next,base){
+ if(next.hour!==null)return {hour:next.hour,minute:next.minute};
+ const p=next.period;
+ const hour=/清晨/u.test(p)?6:/早上|上午|早晨|一早/u.test(p)?8:/凌晨/u.test(p)?3:/中午/u.test(p)?12:/下午/u.test(p)?15:/傍晚|黃昏/u.test(p)?18:/晚上|夜晚/u.test(p)?20:/深夜/u.test(p)?23:/半夜/u.test(p)?0:base.hour;
+ return {hour,minute:p?0:base.minute};
+}
+// Scene cuts only, not future dialogue or plans. Month/year jumps require a known calendar.
+function relativeSceneCut(message){
+ const text=String(message||'').trim().replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\n]*"/gu,' ');
+ if(/^(?:如果|假如|假設|回憶|回想|夢見|打算|計畫|預計|希望)/u.test(text))return null;
+ const m=text.match(/(?:^|[\n。！？!?；;])\s*[（(]?\s*(?:(?:時間|劇情|場景|畫面)\s*(?:推進|跳到|來到)\s*|(?:過了|經過)\s*)?(半|\d{1,4}|[零〇一二兩三四五六七八九十百千]{1,6})\s*(個?時辰|個?小時|鐘頭|分鐘|天|日|個?月|年)\s*(?:後|過後|之後|(?=[）)。！，,；;\n]|$))(?:的)?\s*(凌晨|清晨|早晨|早上|上午|一早|中午|下午|傍晚|黃昏|晚上|夜晚|深夜|半夜)?(?=\s*(?:$|[，,。！？!？、）)]))/u);
+ if(!m)return null;
+ const n=m[1]==='半'?0.5:parseDayNumber(m[1]);if(!Number.isFinite(n)||n<=0)return null;
+ // Bare durations without a completed prefix or 後 are not commands.
+ if(!/後|過了|經過|推進|跳到|來到/u.test(m[0]))return null;
+ const unit=m[2],period=m[3]||'';
+ if(/月|年/u.test(unit)){const months=n*(unit==='年'?12:1);return Number.isInteger(months)&&months<=1200?{months,period}:null;}
+ const minutes=n*(/時辰/u.test(unit)?120:/小時|鐘頭/u.test(unit)?60:/天|日/u.test(unit)?1440:1);
+ return Number.isSafeInteger(minutes)&&minutes<=5256000?{minutes,period}:null;
+}
+function applyRelativeClock(base,cut){
+ if(cut.months){const d=new Date(0);d.setUTCFullYear(base.year,base.month-1+cut.months,1);d.setUTCHours(base.hour,base.minute,0,0);const end=new Date(d);end.setUTCMonth(end.getUTCMonth()+1,0);d.setUTCDate(Math.min(base.day,end.getUTCDate()));return {...base,year:d.getUTCFullYear(),month:d.getUTCMonth()+1,day:d.getUTCDate()};}
+ const next=addMinutes(base,cut.minutes);return cut.period?{...next,...nextDayHM({period:cut.period,hour:null},next)}:next;
 }
 function resolveClock(previous, player, advanceMinutes=3, maxNaturalMinutes=5){
  const base=normalize(previous);const text=String(player||'').trim();
@@ -143,19 +152,16 @@ function resolveClock(previous, player, advanceMinutes=3, maxNaturalMinutes=5){
   const time=text.match(/(?:現在(?:的)?時間\s*(?:是|為)?\s*|時間\s*[:：]\s*|(?:改成|跳到|來到)\s*)(?:(早上|上午|下午|晚上|凌晨|中午|傍晚)\s*)?(\d{1,2})(?:[:：點時](\d{1,2}))?/u);
   if(time){let h=Number(time[2]);const mer=time[1]||'';if(['下午','晚上','傍晚'].includes(mer)&&h<12)h+=12;if(['凌晨','早上','上午'].includes(mer)&&h===12)h=0;if(h<24&&Number(time[3]||0)<60){const seed=base||{year:2000,month:1,day:1,yearKnown:false,dateKnown:false};return {clock:{...seed,hour:h,minute:Number(time[3]||0)},reason:'player_time_override'};}}
   if(base){const nextDay=explicitNextDayTransition(text);
-   if(nextDay){const next=addMinutes(base,24*60);let hour=next.hour,minute=next.minute;
-     if(/早上|上午|清晨|一早/u.test(nextDay.period)){hour=7;minute=10;}
-     else if(/中午/u.test(nextDay.period)){hour=12;minute=0;}
-     else if(/下午/u.test(nextDay.period)){hour=15;minute=0;}
-     else if(/晚上|夜晚/u.test(nextDay.period)){hour=20;minute=0;}
-     else {hour=base.hour;minute=base.minute;}
-     return {clock:{...next,hour,minute},reason:'player_next_day'};
-   }
+   if(nextDay){const next=addMinutes(base,1440);return {clock:{...next,...nextDayHM(nextDay,base)},reason:'player_next_day'};}
+   const cut=relativeSceneCut(text);
+   if(cut)return {clock:applyRelativeClock(base,cut),reason:cut.months?'player_elapsed_months':'player_scene_cut'};
+   const ancientTarget=explicitPlayerAncientTime(text);
+   if(ancientTarget && !ancientTarget.day && !ancientTarget.month && !ancientTarget.year){const h=branchStart(ancientTarget.branch);const q=ancientTarget.quarter?('一二三四五六七八'.indexOf(ancientTarget.quarter[0]))*15:0;return {clock:{...base,hour:h+Math.floor(q/60),minute:q%60},reason:'player_ancient_time'};}
    const sceneElapsed=explicitSceneElapsedMinutes(text);
    if(sceneElapsed!==null)return {clock:addMinutes(base,sceneElapsed),reason:'player_elapsed_natural_language'};
    const ancientElapsed=explicitAncientElapsed(text);
    if(ancientElapsed!==null)return {clock:addMinutes(base,ancientElapsed),reason:'player_elapsed_ancient'};
-   const elapsed=text.match(/(?:過了|經過|時間過了|時間推進)(\d{1,3})\s*(分鐘|分|小時|個小時|天|日)/u);
+   const elapsed=text.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\n]*"/gu,' ').match(/(?:過了|經過|時間過了|時間推進)(\d{1,3})\s*(分鐘|分|小時|個小時|天|日)/u);
    if(elapsed){const n=Number(elapsed[1]);const unit=elapsed[2];const minutes=n*(unit==='分鐘'||unit==='分'?1:(unit==='天'||unit==='日'?1440:60));return {clock:addMinutes(base,minutes),reason:'player_elapsed'};}
   }
  }
@@ -268,6 +274,7 @@ function advanceForWorld(world={},requested=3){
 function detectTimeStyle(world={}) {
  const creator=creatorTimePolicy(world).style;
  if(creator)return creator;
+ if(authoredClockRows(world.customOutputFormat,world.customOutputFormat).some(r=>/[子丑寅卯辰巳午未申酉戌亥]時/u.test(r.body)))return 'ancient';
  const explicit=String(world.timeSystem || world.timeFormat || world.calendarSystem || '').trim().toLowerCase();
  if (/^(modern|24h|digital|western)$/.test(explicit) || /(?:西元|24小時制|二十四小時制)/u.test(explicit)) return 'modern';
  if (/^(ancient|shichen|traditional|chinese_ancient)$/.test(explicit) || /(?:十二時辰|古代時辰|傳統時辰)/u.test(explicit)) return 'ancient';
@@ -324,7 +331,7 @@ function normalizeFictionalClock(value) {
 function parseFictionalTime(value) {
  const text=String(value||'');
  // Parse a status value, not free-form prose. The label is validated by status_template.
- const m=text.match(/第\s*([零〇一二兩三四五六七八九十百千\d]{1,8})\s*[日天]\s*[,，、\s]*([01]?\d|2[0-3])\s*[:：]\s*([0-5]\d)/u);
+ const m=text.match(/第\s*([零〇一二兩三四五六七八九十百千\d]{1,8})\s*[日天]\s*[,，、・·\s]*([01]?\d|2[0-3])\s*[:：]\s*([0-5]\d)/u);
  if(!m)return null;
  return normalizeFictionalClock({day:parseDayNumber(m[1]),hour:Number(m[2]),minute:Number(m[3])});
 }
@@ -337,7 +344,7 @@ const FICTIONAL_DAYPART_START = Object.freeze({
 });
 function parseFictionalDaypart(value) {
   const source=String(value||'').trim();
-  const match=source.match(/^第\s*([零〇一二兩三四五六七八九十百千\d]{1,8})\s*[日天]\s*[,，、\s]*(凌晨|清晨|早上|上午|中午|下午|傍晚|晚上|半夜)(?=$|[。．!！\s｜|])/u);
+  const match=source.match(/^第\s*([零〇一二兩三四五六七八九十百千\d]{1,8})\s*[日天]\s*[,，、・·\s]*(凌晨|清晨|早上|上午|中午|下午|傍晚|晚上|半夜)(?=$|[。．!！\s｜|])/u);
   if(!match)return null;
   const hm=FICTIONAL_DAYPART_START[match[2]];
   return normalizeFictionalClock({day:parseDayNumber(match[1]),hour:hm[0],minute:hm[1]});
@@ -346,11 +353,15 @@ function parseFictionalDaypart(value) {
 // random occurrences of 'morning' in dialogue or an author's instructions.
 function parseFictionalStatusAnchor(status) {
   for(const line of String(status||'').replace(/\r\n?/gu,'\n').split('\n')) {
-    const match=line.match(/^\s*(?:📅|📆|🗓️?)\s*[:：]\s*([^\n]*)$/u);
+    const match=line.match(/^\s*(?:[\p{Extended_Pictographic}\uFE0F]+\s*)?(?:日期|故事日期|時間|故事時間|日期時間|時辰|Day|Date|Time|📅|📆|🗓️?)\s*[:：]\s*([^\n]*)$/iu);
     if(!match)continue;
     const value=match[1].split(/[｜|]/u)[0].trim();
     const exact=parseFictionalTime(value);
     if(exact)return {clock:exact,source:'explicit_time'};
+    const branch=value.match(/^第\s*([零〇一二兩三四五六七八九十百千\d]{1,8})\s*[日天][,，、・·\s]*([子丑寅卯辰巳午未申酉戌亥])時/u);
+    if(branch){const c=normalizeFictionalClock({day:parseDayNumber(branch[1]),hour:branchStart(branch[2]),minute:0});if(c)return {clock:c,source:'branch_day'};}
+    const en=value.match(/^Day\s+(\d{1,4})[\s,・·-]+([01]?\d|2[0-3])[:：]([0-5]\d)/iu);
+    if(en){const c=normalizeFictionalClock({day:Number(en[1]),hour:Number(en[2]),minute:Number(en[3])});if(c)return {clock:c,source:'english_day'};}
     const part=parseFictionalDaypart(value);
     if(part)return {clock:part,source:'daypart_default'};
   }
@@ -361,27 +372,22 @@ function addFictionalMinutes(clock,minutes) {
  const next=(base.day-1)*1440+base.hour*60+base.minute+Math.max(0,Math.trunc(minutes));
  return {day:Math.floor(next/1440)+1,hour:Math.floor((next%1440)/60),minute:next%60};
 }
-function displayFictionalClock(clock) {
+function displayFictionalClock(clock,world={}) {
  const c=normalizeFictionalClock(clock);if(!c)return '';
- return `第${chineseDay(c.day)}日，${PAD(c.hour)}:${PAD(c.minute)}`;
+ return `第${chineseDay(c.day)}日，${detectTimeStyle(world)==='ancient'?branchOfHour(c.hour)+'時':PAD(c.hour)+':'+PAD(c.minute)}`;
 }
 function resolveFictionalClock(previous,player,minutes=3) {
  const base=normalizeFictionalClock(previous);if(!base)return null;
  const input=String(player||'');
  const nextDay=explicitNextDayTransition(input);
- if(nextDay) {
-  const next=addFictionalMinutes(base,1440);
-  if(/早上|上午|清晨|一早/u.test(nextDay.period))return {...next,hour:7,minute:10};
-  if(/中午/u.test(nextDay.period))return {...next,hour:12,minute:0};
-  if(/下午/u.test(nextDay.period))return {...next,hour:15,minute:0};
-  if(/晚上|夜晚/u.test(nextDay.period))return {...next,hour:20,minute:0};
-  return next;
- }
+ if(nextDay) return {...addFictionalMinutes(base,1440),...nextDayHM(nextDay,base)};
+ const cut=relativeSceneCut(input);
+ if(cut && !cut.months){const next=addFictionalMinutes(base,cut.minutes);return cut.period?{...next,...nextDayHM({period:cut.period,hour:null},next)}:next;}
  const sceneElapsed=explicitSceneElapsedMinutes(input);
  if(sceneElapsed!==null)return addFictionalMinutes(base,sceneElapsed);
  const ancientElapsed=explicitAncientElapsed(input);
  if(ancientElapsed!==null)return addFictionalMinutes(base,ancientElapsed);
- const elapsed=input.match(/(?:過了|經過|時間過了|時間推進)\s*(\d{1,3})\s*(分鐘|分|小時|個小時|天|日)/u);
+ const elapsed=input.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\n]*"/gu,' ').match(/(?:過了|經過|時間過了|時間推進)\s*(\d{1,3})\s*(分鐘|分|小時|個小時|天|日)/u);
  if(elapsed) {
   const n=Number(elapsed[1]),unit=elapsed[2];
   return addFictionalMinutes(base,n*(unit==='分鐘'||unit==='分'?1:unit==='天'||unit==='日'?1440:60));
@@ -402,7 +408,7 @@ function resolveFictionalClock(previous,player,minutes=3) {
 function isExplicitCreatorCalendarTransition(message) {
   const input=String(message||'').trim().slice(0,1500);
   if(!input || /^(?:如果|假如|假設|回憶|回想|曾經|聽說|夢見|夢裡)/u.test(input))return false;
-  if(explicitNextDayTransition(input))return true;
+  if(explicitNextDayTransition(input)||relativeSceneCut(input)||explicitAncientElapsed(input)!==null)return true;
   if(explicitSceneElapsedMinutes(input)!==null)return true;
   return /(?:^|[\n。！？!?；;])\s*[（(]?\s*(?:時間|故事時間|日期|故事日期|劇情|場景|畫面)\s*(?:改成|設定為|設定成|跳到|跳至|推進到|來到|切到|進入)\s*[^\n。！？!?；;]{1,80}/u.test(input) ||
     /(?:^|[\n。！？!?；;])\s*[（(]?\s*(?:過了|經過|時間過了|時間推進)\s*\d{1,3}\s*(?:分鐘|分|小時|個小時|天|日)/u.test(input);
@@ -665,7 +671,7 @@ function protectCreatorStoryDayOrdinal(template, generated, previous, options={}
       const leading=head.slice(Math.max(0,match.index-14),match.index);
       const nearest=leading.replace(/.*[，,、。:：;；｜|]/u,'').trim();
       if(excludePrefix.test(nearest))return false;
-      return dateLabel.test(label) || storyPrefix.test(nearest);
+      return dateLabel.test(label) || storyPrefix.test(label) || storyPrefix.test(nearest);
     });
     return hits.length===1 ? hits[0] : null; // Ambiguous multi-day rows fail closed.
   };
@@ -967,7 +973,7 @@ function advanceCreatorAncientDisplay(template, status, previous, elapsedMinutes
   if(!a || !b)return result(current,oldCarry);
   // If an explicit player/scene time update has already been validated by the
   // existing pipeline, do not advance it a second time.
-  if(options.explicitTransition || a[0]!==b[0])return result(current,0,true,'new_anchor');
+  if(options.explicitTransition)return result(current,0,true,'new_anchor');
   const duration=Number(elapsedMinutes);
   if(!Number.isSafeInteger(duration) || duration<0 || duration>120)return result(current,oldCarry);
   const branches='子丑寅卯辰巳午未申酉戌亥';
@@ -979,7 +985,7 @@ function advanceCreatorAncientDisplay(template, status, previous, elapsedMinutes
   const carried=oldCarry+duration;
   const steps=Math.floor(carried/step);
   const remain=carried%step;
-  if(!steps)return result(current,remain,true,'accumulated');
+  if(!steps){const lines=current.split(/\r?\n/u);lines[now.index]=lines[now.index].replace(b[0],a[0]);return result(lines.join('\n'),remain,true,'accumulated');}
   const initialBranch=branches.indexOf(a[6]);
   if(initialBranch<0)return result(current,oldCarry);
   const initialSlot=initialBranch*8+(withQuarter?quarter-1:0);
@@ -1054,13 +1060,89 @@ function advanceCreatorNumericEra(template, status, previous, elapsedMinutes, op
       day+=days;
     }
     const pad=(v,raw)=>String(v).padStart(raw.length,'0');
-    const stamp=a[1]+pad(year,a[2])+a[3]+(a[4]?pad(month,a[4])+a[5]:a[6])+pad(day,a[7])+a[8]+pad(Math.floor(minute/60),a[9])+':'+PAD(minute%60);
+    const stamp=a[1]+pad(year,a[2])+a[3]+(a[4]?pad(month,a[4])+a[5]:a[6])+pad(day,a[7])+a[8]+pad(Math.floor(minute/60),a[9])+(a[0].match(/\d{1,2}([:：])\d{2}$/u)?.[1]||':')+PAD(minute%60);
     let next=body.replace(era,()=>stamp);
     // Refresh only an existing ordinary daypart; do not add a new field.
-    next=next.replace(/(\d{1,2}[:：]\d{2}\s*)(凌晨|清晨|早上|上午|中午|下午|傍晚|黃昏|晚上|深夜|半夜)/u,(_,prefix)=>{const h=Math.floor(minute/60);return prefix+(h<5?'凌晨':h<7?'清晨':h<12?'上午':h<13?'中午':h<17?'下午':h<19?'黃昏':h<23?'晚上':'深夜');});
+    next=next.replace(/(\d{1,2}[:：]\d{2}\s*)(凌晨|清晨|早上|上午|中午|下午|傍晚|黃昏|晚上|深夜|半夜)/u,(_,prefix)=>{const h=Math.floor(minute/60);return prefix+(h<5?'凌晨':h<7?'清晨':h<12?'早上':h<13?'中午':h<17?'下午':h<19?'黃昏':h<23?'晚上':'深夜');});
     if(days)next=next.replace(countdown,(_,prefix,n,suffix)=>prefix+Math.max(0,Number(n)-days)+suffix);
     return m[1]+next;
   }).join('\n');
 }
 
-module.exports={advanceCreatorNumericEra,explicitAiNarratedElapsedMinutes,normalize,label,addMinutes,resolveClock,creatorInitialCalendar,initialStoryClock,parseStatusClock,enforceStatusTime,detectTimeStyle,branchOfHour,displayTime,timePresentationDirective,creatorTimePolicy,advanceForWorld,normalizeFictionalClock,parseFictionalTime,parseFictionalDaypart,parseFictionalStatusAnchor,displayFictionalClock,resolveFictionalClock,preserveOpaqueCreatorCalendar,isExplicitCreatorCalendarTransition,explicitPlayerAncientTime,reconcileExplicitPlayerAncientTime,protectHourglassStoryDate,advanceCreatorOrdinal24hCalendar,enforceCreatorTimeAuthority,protectCreatorStoryDayOrdinal,creatorOrdinalTimeRules,advanceCreatorOrdinalTimeHead,reconcileExplicitAncientSceneTime,advanceCreatorAncientDisplay};
+
+// Recover time-of-day from an authored previous branch row. No fabricated lunar date.
+function ancientStatusTime(template,status,carry=0){
+ const rows=authoredClockRows(template,status).filter(r=>/[子丑寅卯辰巳午未申酉戌亥]時/u.test(r.body));if(rows.length!==1)return null;
+ const m=rows[0].body.match(/([子丑寅卯辰巳午未申酉戌亥])時\s*([一二三四五六七八]刻)?/u);if(!m)return null;
+ const offset=m[2]?('一二三四五六七八'.indexOf(m[2][0]))*15:0;
+ const minute=(branchStart(m[1])*60+offset+Math.max(0,Math.min(m[2]?14:119,Number(carry)||0)))%1440;
+ return {hour:Math.floor(minute/60),minute:minute%60};
+}
+function authoredClockRows(template,status){
+ const row=/^(\s*([^：:\n]{1,60})[：:][ \t]*)(.*)$/u;
+ const eligible=k=>/(?:時間|时[间刻辰]|時[刻辰]|日期|紀元|星曆|日曆|天數|日數|📅|📆|🗓|🕰|⏰|🕒|⏳|\b(?:time|date|day)\b)/iu.test(k)&&!/(?:倒數|剩餘|期限|距離|預計|預定|生日|冷卻|查詢|規則)/u.test(k);
+ const counts=new Map();for(const line of String(template||'').split(/\r?\n/u)){const m=line.match(row);if(m&&eligible(m[2]))counts.set(m[2].trim(),(counts.get(m[2].trim())||0)+1);}
+ return String(status||'').split(/\r?\n/u).map((line,index)=>{const m=line.match(row);return m&&counts.get(m[2].trim())===1?{index,key:m[2].trim(),prefix:m[1],body:m[3]}:null;}).filter(Boolean);
+}
+function alignCreatorClockDisplay(template,status,previous,clock,options={}){
+ if(!clock)return status;
+ const prior=authoredClockRows(template,previous),current=authoredClockRows(template,status);
+ const lines=String(status||'').split(/\r?\n/u);
+ const period=/凌晨|清晨|早上|上午|中午|下午|傍晚|黃昏|晚上|夜晚|深夜|半夜/u;
+ const branch=/([子丑寅卯辰巳午未申酉戌亥])時(\s*[一二三四五六七八]刻)?/u;
+ const numeric=/([01]?\d|2[0-3])([:：])([0-5]\d)(?!\d)/u;
+ const lunar=/((?:[\p{Script=Han}]{1,12}(?:元|[零〇一二兩三四五六七八九十百千\d]{1,8})年\s*[・·，,、\s-]*)?[零〇一二兩三四五六七八九十\d]{1,4}月\s*[・·，,、\s-]*)([初廿卅零〇一二兩三四五六七八九十\d]{1,4})(日?)(?=\s*[・·，,、\s-]*[子丑寅卯辰巳午未申酉戌亥]時)/u;
+ const days=options.regenerate?0:Math.max(0,Number(options.backendDaysElapsed)||0);
+ const h=clock.hour,min=clock.minute;
+ const part=h<5?'凌晨':h<7?'清晨':h<12?'早上':h<13?'中午':h<17?'下午':h<19?'傍晚':h<23?'晚上':'深夜';
+ for(const r of current){const matches=prior.filter(x=>x.key===r.key);if(matches.length!==1)continue;const old=matches[0].body;let body=r.body;
+  // Keep creator's *previous* display style (branch, numeric, or plain daypart).
+  if(branch.test(old)){
+    const oldBranch=old.match(branch);const b=branchOfHour(h);const offset=(h*60+min+60)%120;
+    const replacement=b+'時'+(oldBranch[2]?oldBranch[2].replace(/[一二三四五六七八]/u,'一二三四五六七八'[Math.floor(offset/15)]):'');
+    if(branch.test(body))body=body.replace(branch,replacement);else if(numeric.test(body))body=body.replace(numeric,replacement);else if(period.test(body))body=body.replace(period,replacement);else continue;
+    const a=old.match(lunar),n=body.match(lunar);if(a&&n&&!options.absoluteCalendarOverride){const raw=a[2],v=raw.replace(/^初/u,'').replace(/^廿/u,'二十').replace(/^卅/u,'三十');const day=parseDayNumber(v);if(day&&day+days<=29){const num=day+days;const fmt=/^\d+$/u.test(raw)?String(num).padStart(raw.length,'0'):((raw.startsWith('初')&&num<=10?'初':'')+chineseDay(num));body=body.replace(lunar,()=>a[1]+fmt+a[3]);}else if(days===0)body=body.replace(lunar,()=>a[0]);}
+  }else if(numeric.test(old)&&numeric.test(body)&&!/(?:紀元|紀年|星曆)/u.test(old)){body=body.replace(numeric,(_,a,sep)=>String(h).padStart(a.length,'0')+sep+PAD(min));}
+  else if(!numeric.test(old)&&period.test(old)&&!/(?:紀元|紀年|星曆)/u.test(old)){
+    const oldPart=old.match(period)[0];const compatible=(/早上|上午/u.test(oldPart)&&h>=7&&h<12)||(/傍晚|黃昏/u.test(oldPart)&&h>=17&&h<19)||(/晚上|夜晚/u.test(oldPart)&&h>=19&&h<23);
+    const val=compatible?oldPart:part;if(numeric.test(body))body=body.replace(numeric,val);else if(period.test(body))body=body.replace(period,val);
+  }
+  lines[r.index]=r.prefix+body;
+ }
+ return lines.join('\n');
+}
+
+function protectAdditionalDayCounters(template,status,previous,days=0){
+ const row=/^(\s*([^：:\n]{1,60})[：:][ \t]*)(.*)$/u;
+ const names=new Set(String(template||'').split(/\r?\n/u).map(l=>l.match(row)?.[2]?.trim()).filter(Boolean));
+ const prev=new Map();for(const line of String(previous||'').split(/\r?\n/u)){const m=line.match(row);if(!m||!names.has(m[2].trim()))continue;const k=m[2].trim();prev.set(k,prev.has(k)?null:m[3]);}
+ return String(status||'').split(/\r?\n/u).map(line=>{const m=line.match(row);if(!m)return line;const k=m[2].trim(),old=prev.get(k);if(!old||/(?:倒數|剩餘|剩下|期限|距離|冷卻|任務|活動|簽到|挑戰|年齡)/u.test(k))return line;
+  const named=/(?:天數|日數|日序|紀日|\bday\s*count\b)/iu.test(k),time=/(?:時間|日期|紀元|天數|日數|日序|📅|\b(?:time|date|day)\b)/iu.test(k);
+  if(time&&/^\s*Day\s+\d{1,5}\b/iu.test(old)&&/^\s*Day\s+\d{1,5}\b/iu.test(m[3])){const n=old.match(/Day\s+(\d+)/iu)[1];return m[1]+m[3].replace(/(Day\s+)\d+/iu,(_,prefix)=>prefix+String(Number(n)+days).padStart(n.length,'0'));}
+  if(named){const a=old.match(/^\s*(\d{1,5})(\s*[天日])?\s*$/u),b=m[3].match(/^\s*(\d{1,5})(\s*[天日])?\s*$/u);if(a&&b)return m[1]+String(Number(a[1])+days).padStart(a[1].length,'0')+(a[2]||'');}
+  return line;}).join('\n');
+}
+// Only unambiguous creator numeric era rows are eligible for arithmetic anchor recovery.
+function numericEraStatusClock(template,status){
+ const rows=authoredClockRows(template,status).filter(r=>/(?:紀元|紀年|星曆)\s*\d+年/u.test(r.body));if(rows.length!==1)return null;
+ if(/(?:每月\s*\d+\s*[天日]|每年\s*\d+\s*個?月|非公曆|非公历|自訂曆法)/u.test(String(template||'')))return null;
+ const m=rows[0].body.match(/(?:紀元|紀年|星曆)\s*(\d{1,6})年\s*[・·，,、-]*\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*([01]?\d|2[0-3])[:：]([0-5]\d)/u);if(!m)return null;
+ const clock=normalize({year:Number(m[1]),month:Number(m[2]),day:Number(m[3]),hour:Number(m[4]),minute:Number(m[5]),yearKnown:false,dateKnown:false});return clock;
+}
+
+function storyClockTimestamp(c,dateOnly=false){return utcDate(c.year,c.month,c.day,dateOnly?0:c.hour,dateOnly?0:c.minute).getTime();}
+
+function alignInlineDayCountdowns(template,status,previous,days=0){
+ const rows=authoredClockRows(template,status),prior=authoredClockRows(template,previous),definitions=authoredClockRows(template,template);
+ const lines=String(status||'').split(/\r?\n/u);
+ const inline=/((?:距(?:離)?[^（）()\n｜|：:]{1,40}[：:]\s*|[^（）()\n｜|：:]{1,30}倒數\s*[:：]?\s*))(\d{1,5}|[零〇一二兩三四五六七八九十百千]{1,8})(\s*[天日])/gu;
+ const tokens=body=>[...String(body||'').matchAll(inline)];
+ for(const r of rows){const a=prior.filter(x=>x.key===r.key),def=definitions.filter(x=>x.key===r.key);if(a.length!==1||def.length!==1)continue;
+  const known=tokens(def[0].body),old=tokens(a[0].body);if(!old.length||!known.length)continue;
+  const body=r.body.replace(inline,(full,prefix,n,suffix)=>{const match=old.filter(x=>x[1]===prefix);if(match.length!==1||!known.some(x=>x[1]===prefix))return full;const value=parseDayNumber(match[0][2]);if(!Number.isInteger(value))return full;const next=Math.max(0,value-days);const shown=/^\d+$/u.test(match[0][2])?String(next).padStart(match[0][2].length,'0'):next===0?'零':chineseDay(next);return prefix+shown+suffix;});
+  lines[r.index]=r.prefix+body;
+ }
+ return lines.join('\n');
+}
+
+module.exports={alignInlineDayCountdowns,storyClockTimestamp,numericEraStatusClock,protectAdditionalDayCounters,relativeSceneCut,explicitNextDayTransition,ancientStatusTime,alignCreatorClockDisplay,explicitSceneElapsedMinutes,advanceCreatorNumericEra,explicitAiNarratedElapsedMinutes,normalize,label,addMinutes,resolveClock,creatorInitialCalendar,initialStoryClock,parseStatusClock,enforceStatusTime,detectTimeStyle,branchOfHour,displayTime,timePresentationDirective,creatorTimePolicy,advanceForWorld,normalizeFictionalClock,parseFictionalTime,parseFictionalDaypart,parseFictionalStatusAnchor,displayFictionalClock,resolveFictionalClock,preserveOpaqueCreatorCalendar,isExplicitCreatorCalendarTransition,explicitPlayerAncientTime,reconcileExplicitPlayerAncientTime,protectHourglassStoryDate,advanceCreatorOrdinal24hCalendar,enforceCreatorTimeAuthority,protectCreatorStoryDayOrdinal,creatorOrdinalTimeRules,advanceCreatorOrdinalTimeHead,reconcileExplicitAncientSceneTime,advanceCreatorAncientDisplay};

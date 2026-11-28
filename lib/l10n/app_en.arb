@@ -1890,7 +1890,8 @@
   "shop_tab_history": "Transaction History",
   "shop_empty_history": "No flower records yet!",
   "shop_unknown_item": "Unknown Item",
-  "shop_first_purchase_bonus": "20% First-Purchase Bonus!",  "story_summary_title": "Our Story",
+  "shop_first_purchase_bonus": "First +100%",
+  "story_summary_title": "Our Story",
   "story_summary_empty_content": "Summary content is empty.",
   "story_summary_deleted_toast": "Removed this memory",
   "story_summary_empty_list": "Your story hasn't started yet...\nChat more and let {name}\nwrite down your first memory!",
@@ -1939,11 +1940,11 @@
     }
   },
   "shop_log_monthly_card": "Activated: Starlight Contract (Monthly Card Instant Points)",
-  "shop_log_top_up_double": "Top-up: {points} points (includes 20% first-purchase bonus)",
+  "shop_log_top_up_double": "Top-up: {points} points (includes 100% first-purchase bonus)",
   "placeholders": {
-      "points": {
-        "type": "int"
-      }
+    "points": {
+      "type": "int"
+    }
   },
   "shop_log_top_up_normal": "Top-up: {points} pts",
   "@shop_log_top_up_normal": {
@@ -1962,7 +1963,7 @@
       }
     }
   },
-  "shop_purchase_success_double_bonus": "Congratulations! You've unlocked a 20% first-purchase bonus!",
+  "shop_purchase_success_double_bonus": "Congratulations! You've unlocked a 100% first-purchase bonus!",
   "shop_purchase_awesome": "Awesome",
   "shop_purchase_failed_title": "Purchase Canceled or Failed",
   "shop_purchase_failed_body": "No charge was made.\n\n(Error Code: {errorCode})",
@@ -2138,12 +2139,12 @@
       }
     }
   },
-  "passGuideTitle": "Lianlian Monthly Pass Exclusive Guide",
+  "passGuideTitle": "Why do I need a Monthly Pass?",
   "passGuideRegenerateTitle": "Why do you need 'Regenerate'?",
   "passGuideRegenerateContent": "AI can sometimes act like a clueless block of wood. When you encounter an unsatisfying response, just press 'Regenerate' to turn back time! You can make him rethink his words until he says that perfect line that makes your heart race.",
   "passGuideAffectionTitle": "What is the use of Affection Boost?",
   "passGuideAffectionContent": "In the game, Affection is the only key to unlocking a character's 'deepest secrets' and 'intimate private photos'. A 20% boost allows you to walk into the depths of his heart faster than anyone else.",
-  "passGuideUnlockButton": "I understand, unlock now!",
+  "passGuideUnlockButton": "Close",
   "pleaseWait": "Please wait",
   "createNewProfileTitle": "Create New Shiguang Profile",
   "editProfileTitle": "Edit Shiguang Profile",
@@ -7004,5 +7005,638 @@
   "store_pack_1290_name1": "True Love Pack",
   "store_pack_1314_name1": "Forever and Always Pack",
   "store_pack_1930_name1": "Vow Pack",
-  "store_pack_2990_name1": "Eternal Lovers Pack"
+  "store_pack_2990_name1": "Eternal Lovers Pack",
+  "shop_monthly_v2_name": "Moonlight Pact",
+  "shop_monthly_v2_renewal": "Valid for 30 days. Renew manually; no automatic charges.",
+  "monthly_v2_daily_title": "Daily gift",
+  "monthly_v2_daily_desc": "Claim 30 Flowers every day in the Heartbeat Diary for 30 days while your pass is active.",
+  "monthly_v2_topup_title": "Member top-up bonus",
+  "monthly_v2_topup_desc": "Get 5% extra on every Flower pack while your pass is active, with no purchase limit. Stacks with each pack’s first-purchase bonus.",
+  "monthly_v2_collection_title": "Exclusive collection",
+  "monthly_v2_collection_desc": "An avatar frame, 8 stickers and a chat background. Claim them from your mailbox to keep forever. Each set can be claimed once.",
+  "monthly_v2_badge_title": "Moonlight Pact badge",
+  "monthly_v2_badge_desc": "Displayed while your pass is active and hidden when it expires.",
+  "monthly_v2_max_total": "Up to 1,150 Flowers if claimed every day",
+  "shop_v2_preview": "Dec 1 test preview · Use the platform’s test payment method",
+  "shop_first_bonus_percent": "First +{percent}%",
+  "@shop_first_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "shop_member_bonus_percent": "Member +{percent}%",
+  "@shop_member_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "monthly_v2_task_locked": "Activate the Moonlight Pact to unlock this task.",
+  "heartbeat_tasks_load_failed": "Could not load tasks. Go back and try again.",
+  "passGuideV2Title": "Who is the pass for?",
+  "passGuideV2Content": "If you chat every day, often top up or enjoy collecting, the pass can help you plan your chat budget. If the free rewards already meet your needs, there is no need to buy it.",
+  "monthly_v2_collection_claim": "Claim your exclusive collection from your mailbox.",
+  "reward_claim_named": "Claimed: {name}",
+  "@reward_claim_named": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "comment_photo_reload": "Reload",
+  "limited_memory_permission": "This memory cannot be generated right now. Check event and character eligibility.",
+  "limited_memory_conditions": "The event, cost or flower balance may have changed. Check and try again.",
+  "limited_memory_data_changed": "Data has changed. Check the character image and event settings again.",
+  "limited_memory_status_unknown": "Unable to confirm the result. Check the status again.",
+  "limited_memory_refunded": "The last generation failed. Your refund is complete.",
+  "limited_memory_generate_again": "Generate another exclusive memory",
+  "limited_memory_generate": "Generate exclusive memory",
+  "limited_memory_confirm_cost": "This costs {cost} flowers. Each card may differ. Saved cards will not be overwritten; failures are automatically refunded. Generate now?",
+  "@limited_memory_confirm_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_confirm_generate": "Confirm generation",
+  "limited_memory_pending_short": "A memory is already being processed. Check again later.",
+  "limited_memory_weaving": "Weaving your special memory…",
+  "limited_memory_count": "Exclusive memories collected: {count}",
+  "@limited_memory_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_latest": "View latest memory",
+  "limited_memory_all_collection": "View all collections",
+  "limited_memory_pending": "A memory is already processing on your account. Check again later. Do not pay twice.",
+  "limited_memory_refresh": "Check status again",
+  "limited_memory_reference": "Choose a character reference image",
+  "limited_memory_no_image": "This character currently has no usable images.",
+  "limited_memory_cost": "Per generation: {cost} flowers",
+  "@limited_memory_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_again_cost": "Generate again · {cost} flowers",
+  "@limited_memory_generate_again_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_cost": "Generate exclusive memory · {cost} flowers",
+  "@limited_memory_generate_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_regenerate_note": "Generate again during the event, or remove unwanted cards from your collection.",
+  "limited_memory_unavailable": "Generation is unavailable for this event or chapter. Existing collections can still be viewed.",
+  "limited_memory_image_retry": "Image unavailable. Try again from your collection.",
+  "limited_memory_saved": "Permanently saved to your Shiguang archive",
+  "limited_memory_view_collection": "View collection",
+  "limited_memory_delete_title": "Delete exclusive memory?",
+  "limited_memory_delete_notice": "Deletion is permanent and spent flowers will not be refunded. You can pay to generate again during the event. Other collections are unaffected.",
+  "limited_memory_delete": "Delete exclusive memory",
+  "role_agreement_call_loading": "Incoming character call · Loading…",
+  "role_agreement_call_decline": "Decline",
+  "role_agreement_call_answer": "Answer",
+  "role_agreement_call_connecting": "Connecting…",
+  "role_agreement_call_title": "Shiguang appointment · Incoming character call",
+  "role_agreement_call_ringing": "Calling you…",
+  "role_agreement_call_cost": "20 flowers will be charged when connected",
+  "role_agreement_call_decline_error": "Could not decline: {error}",
+  "@role_agreement_call_decline_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_answer_error": "Could not answer: {error}",
+  "@role_agreement_call_answer_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_open_error": "Unable to open scheduled call: {error}",
+  "@role_agreement_call_open_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_missing": "Scheduled call not found. Create the appointment again.",
+  "role_agreement_call_unavailable": "Unable to answer right now. Try again later.",
+  "role_agreement_call_already_answered": "This call has already been answered.",
+  "role_agreement_call_closed": "The call screen is closed",
+  "role_agreement_missing": "Character appointment not found",
+  "role_agreement_call_ended_or_early": "This scheduled call has ended or is not due yet",
+  "role_agreement_call_character_missing": "Calling character not found",
+  "role_agreement_modify_confirm": "Change Shiguang appointment?",
+  "role_agreement_original_time": "Originally: {time}",
+  "@role_agreement_original_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_new_time": "Change to: {time}",
+  "@role_agreement_new_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_keep_call": "Keep the original character call method",
+  "role_agreement_keep_notification": "Keep the original free message reminder",
+  "role_agreement_modify_note": "Until you confirm, the original appointment remains unchanged and no second call is created.",
+  "role_agreement_keep_original": "Keep original appointment",
+  "role_agreement_future_time": "Choose a future appointment time",
+  "role_agreement_modify_error": "Change failed. Original appointment unchanged: {error}",
+  "@role_agreement_modify_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_updating": "Updating…",
+  "role_agreement_create": "Create Shiguang appointment?",
+  "role_agreement_confirm_datetime": "Confirm the date and time",
+  "role_agreement_free_notification": "Character message reminder (free)",
+  "role_agreement_paid_call": "Incoming character call (20 flowers to answer)",
+  "role_agreement_schedule_note": "A notification will be scheduled after confirmation. Incoming calls cost 20 flowers only after you confirm answering.",
+  "role_agreement_save_error": "Could not save appointment: {error}",
+  "@role_agreement_save_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_confirm": "Confirm appointment",
+  "role_agreement_modified": "Appointment updated. No reminder will be sent at the original time.",
+  "role_agreement_created": "Appointment created! View it under Character Appointments in the character memo.",
+  "role_agreement_dnd_on": "Appointment DND on (23:00–08:00)",
+  "role_agreement_dnd_settings": "Appointment DND settings",
+  "role_agreement_dnd_title": "Do not disturb for appointments",
+  "role_agreement_dnd_disable_note": "Do not disturb is on from 23:00–08:00. Appointments due then send no reminders or calls and are not retried later. Turn it off?",
+  "role_agreement_dnd_enable_note": "Enable do not disturb from 23:00–08:00? Appointments due then will be marked as not sent during DND. Calls will not be retried.",
+  "role_agreement_dnd_disable": "Turn off DND",
+  "role_agreement_dnd_enable": "Turn on DND",
+  "role_agreement_dnd_error": "Could not change DND: {error}",
+  "@role_agreement_dnd_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_cancel_title": "Cancel character appointment?",
+  "role_agreement_cancel_note": "This appointment will no longer take place after cancellation.",
+  "role_agreement_confirm_cancel": "Confirm cancellation",
+  "role_agreement_cancelled": "Character appointment cancelled",
+  "role_agreement_cannot_edit": "This appointment has started or cannot be changed",
+  "role_agreement_chat_missing": "Appointment chat information not found",
+  "role_agreement_edit": "Edit character appointment",
+  "role_agreement_edit_datetime": "Tap to change date and time",
+  "role_agreement_keep_time": "Keep original time",
+  "role_agreement_time_updated": "Appointment time updated",
+  "role_agreement_delete_title": "Delete character appointment?",
+  "role_agreement_delete_note": "Unsent reminders will also be cancelled. Deletion cannot be undone.",
+  "role_agreement_deleted": "Character appointment deleted",
+  "role_agreement_sign_in": "Sign in to view character appointments",
+  "role_agreement_load_error": "Could not load appointments: {error}",
+  "@role_agreement_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_empty": "No character appointments yet",
+  "role_agreement_empty_note": "Set and confirm a reminder time in the character’s casual chat. The appointment will appear here.",
+  "role_agreement_incoming": "Incoming character call",
+  "role_agreement_reminder": "Message reminder",
+  "role_agreement_no_content": "No appointment details",
+  "role_agreement_charge_note": "Confirm a charge of 20 flowers before answering; unanswered calls are free.",
+  "role_agreement_time_pending": "Time pending confirmation",
+  "role_agreement_status_scheduled": "Scheduled",
+  "role_agreement_status_pending": "Reminder pending activation",
+  "role_agreement_status_missed": "Missed",
+  "role_agreement_status_ringing": "Waiting for answer",
+  "role_agreement_status_accepted": "In call",
+  "role_agreement_status_refunded": "Connection failed (flowers refunded)",
+  "role_agreement_status_delivery_failed": "Notification delivery failed",
+  "role_agreement_status_dnd": "Not sent during DND",
+  "role_agreement_status_unknown": "Status: {status}",
+  "@role_agreement_status_unknown": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_status_completed": "Completed",
+  "role_agreement_status_cancelled": "Cancelled",
+  "ui_sign_in_again": "Sign in again and retry.",
+  "world_regenerate_insufficient": "Not enough flowers. Regeneration costs {price} flowers.",
+  "@world_regenerate_insufficient": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_paid_confirm": "Today's 3 free regenerations are used. The original reply mode costs {price} flowers. Continue?",
+  "@world_regenerate_paid_confirm": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_mode_cost_success": "{price} flowers per successful reply",
+  "@world_mode_cost_success": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_photo_unavailable": "World AI does not yet support photo uploads or recognition. The photo will not be sent and no flowers will be charged until the media API is ready.",
+  "world_character_state": "{name} · Character status",
+  "@world_character_state": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_segment_confirm": "Delete only this segment by “{speaker}”? Other characters and narration will remain. This cannot be undone.",
+  "@world_delete_segment_confirm": {
+    "placeholders": {
+      "speaker": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_selected_confirm": "Delete the {count} selected dialogue segments? Unselected characters and narration will remain. This cannot be undone.",
+  "@world_delete_selected_confirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_screenshot_title": "Special moments with {name}",
+  "@world_screenshot_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_selected_count": "{count} segments selected (tap to select more)",
+  "@world_selected_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_tooltip": "Regenerate (first 3 per day free, then charged by mode)",
+  "world_continue_tooltip": "Continue reply (charged by current mode)",
+  "world_retry_after_back": "{error}\nGo back and try again.",
+  "@world_retry_after_back": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "world_brand_footer": "Lianlian Shiguang · Open World",
+  "activity_daily_checkin": "Daily event check-in",
+  "activity_daily_note": "Check in daily for event rewards (resets at 00:00 Taiwan time).",
+  "activity_checkin_success": "Check-in successful! Received {amount} {reward}!",
+  "@activity_checkin_success": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_failed": "Check-in failed. Try again later.",
+  "activity_checkin_closed": "Event check-in is not available right now",
+  "activity_checkin_login": "Sign in to claim event check-in rewards",
+  "activity_checkin_load_failed": "Could not load check-in history",
+  "activity_today_reward": "Today's reward: {reward}",
+  "@activity_today_reward": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_days": "Total event check-in days: {days}",
+  "@activity_checkin_days": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "activity_checkin_claim": "Claim today's check-in reward",
+  "creator_monthly_combined_note": "Publish 3 characters or worlds in total to claim 300 flowers.",
+  "creator_monthly_breakdown": "Public characters: {characters} · Public worlds: {worlds}",
+  "@creator_monthly_breakdown": {
+    "placeholders": {
+      "characters": {
+        "type": "int"
+      },
+      "worlds": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_progress": "Public works this month: {count} / 3",
+  "@creator_monthly_progress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_claim": "Claim 300 flowers",
+  "creator_monthly_count_rule": "Public characters and worlds count together. Each work counts once; private or unpublished works are excluded.",
+  "creator_monthly_verify_note": "Claim 300 flowers after completing 3 public works; reward eligibility and claim status are verified by the server.",
+  "role_agreement_tab_memo": "My notes",
+  "role_agreement_tab_appointments": "Character appointments",
+  "role_agreement_notice_call": "Shiguang appointment · Character call",
+  "role_agreement_notice_reminder": "Shiguang appointment reminder",
+  "role_agreement_notice_due": "It's time for your appointment",
+  "role_agreement_notice_view_call": "View call",
+  "role_agreement_notice_view_reminder": "View reminder",
+  "creator_monthly_remaining": "{count} public works remaining",
+  "@creator_monthly_remaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_partial_failure": "Some characters failed to load. Pull down to refresh.",
+  "limited_memory_character_prompt": "Choose a character you've chatted with to create a special event memory.",
+  "limited_memory_character_searching": "Finding characters you've chatted with… {checked} / {total}",
+  "@limited_memory_character_searching": {
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_public_chatted": "Public characters you've chatted with",
+  "limited_memory_character_chat_first": "Chat with a character you like first, then create a exclusive memory.",
+  "limited_memory_character_chatted": "Chatted characters",
+  "social_promotion_invite_title": "Your work is now public!",
+  "social_promotion_invite_body": "Let more players discover your work. We would love to promote it for free!",
+  "social_promotion_invite_later": "Maybe later",
+  "social_promotion_invite_accept": "Request promotion",
+  "social_promotion_unsupported_format": "Unsupported format. Choose JPG, PNG, WEBP, MP4 or MOV.",
+  "social_promotion_media_limit": "Images: max 10 MB; videos: max 50 MB.",
+  "social_promotion_media_size_invalid": "File size is outside the limit.",
+  "social_promotion_incomplete": "Please complete the caption, media, creator name and ID, and consent.",
+  "social_promotion_submitted": "Promotion request submitted. Thank you for creating!",
+  "social_promotion_title": "Official promotion",
+  "social_promotion_hero_title": "Let more people discover your work",
+  "social_promotion_hero_subtitle": "Every creation deserves to be seen.",
+  "social_promotion_intro": "Thank you for creating a unique story in Lianlian Shiguang! If you would like free official promotion, submit a caption and one media file. Your creator name and ID will be appended automatically.",
+  "social_promotion_no_works": "You have no eligible public works yet. Publish a character or world first.",
+  "social_promotion_work": "Work to promote",
+  "social_promotion_world": "World",
+  "social_promotion_published": "Promotion completed",
+  "social_promotion_pending": "Submitted · Awaiting review",
+  "social_promotion_return_reason": "Revision requested: ",
+  "social_promotion_incomplete_previous": "Your previous submission was incomplete. Please select your media again.",
+  "social_promotion_caption": "Caption",
+  "social_promotion_caption_hint": "Tell players about your character or world.",
+  "social_promotion_not_set": "Not set",
+  "social_promotion_creator_id": "Creator ID",
+  "social_promotion_appended": "Automatically appended to your caption.",
+  "social_promotion_identity_required": "Please set your nickname and player ID in your profile.",
+  "social_promotion_media": "Media",
+  "social_promotion_video": "Video",
+  "social_promotion_image": "Image",
+  "social_promotion_preview": "Media preview",
+  "social_promotion_preview_unavailable": "This device cannot preview the file, but you can still upload the original.",
+  "social_promotion_preview_original": "Preview original",
+  "social_promotion_upload": "Upload one image or video",
+  "social_promotion_replace": "Replace media",
+  "social_promotion_format_limits": "JPG / PNG / WEBP: 10 MB · MP4 / MOV: 50 MB",
+  "social_promotion_media_use": "How we use your media",
+  "social_promotion_images_use": "Images: we will add the game title Lianlian Shiguang, the new character or world announcement, and your creator name.",
+  "social_promotion_videos_use": "Videos: your original work will be kept unchanged. Media will be used for promotion on our official Instagram and Threads accounts.",
+  "social_promotion_consent": "I confirm that I have the rights to use the media and agree that the official team may use the submitted caption and media for social media promotion as described above.",
+  "social_promotion_sending": "Submitting… Please stay on this page",
+  "social_promotion_submit": "Submit promotion request",
+  "social_promotion_footer": "Free · Optional · Subject to official review",
+  "social_promotion_studio_entry": "Request free official promotion",
+  "social_promotion_load_failed": "Unable to load works: {error}",
+  "@social_promotion_load_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_status_failed": "Unable to load submission: {error}",
+  "@social_promotion_status_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_select_failed": "Unable to select media: {error}",
+  "@social_promotion_select_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_submit_failed": "Submission failed: {error}",
+  "@social_promotion_submit_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_file_type": "Image / Video",
+  "world_secret_required_field": "This field is required",
+  "world_secret_editor_explanation": "Write the secret chapter content. The AI first compares it with events that have actually occurred in the story. You may also specify an optional backup unlock condition to be evaluated if the content does not pass the initial check. Both require actual evidence from the story.",
+  "world_secret_backup_condition": "Backup unlock condition (optional)",
+  "world_secret_condition_hint": "Unlocks only when the condition is actually met in the story; numbers or keywords alone are not enough.",
+  "world_secret_locked_toast": "This part of the story is not unlocked yet",
+  "world_secret_untitled": "Untitled chapter",
+  "world_secret_chapter_label": "Chapter {number} · {title}",
+  "@world_secret_chapter_label": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "world_secret_unlock_count": "Unlocked {unlocked} / {total}",
+  "@world_secret_unlock_count": {
+    "placeholders": {
+      "unlocked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "call_realtime_status": "Live call in progress",
+  "call_realtime_speaking": "{name} is speaking",
+  "@call_realtime_speaking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "call_realtime_unavailable": "{name} cannot answer right now.",
+  "@call_realtime_unavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_no_reschedule_target": "No upcoming appointment to edit. Please create one first.",
+  "role_agreement_multiple_reschedule_targets": "Multiple appointments found. Choose the one to edit from the appointment list.",
+  "role_agreement_reschedule_time_unknown": "The new time could not be determined automatically. Select the date and time in the next dialog.",
+  "role_agreement_lookup_failed": "Unable to load appointments. Please try again later.",
+  "mail_reward_limited_frame": "Exclusive avatar frame",
+  "mail_reward_limited_sticker": "Exclusive sticker",
+  "character_public_intro_description": "Shown on the public character profile card. Write an introduction for players to read.",
+  "character_public_intro_hint": "Introduce the character, their background, story, and anything players should know…",
+  "desktop_chat_select_room": "Choose a chat room!",
+  "world_new_story_failed": "Unable to start a new story. Please try again.",
+  "creator_support_case_load_error": "Unable to load creator support cases: {error}",
+  "@creator_support_case_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "legal_web_document_hint": "Open the official document in a new browser tab to read it in full.",
+  "legal_web_open_document": "Open official document",
+  "moment_forward_chat_preview": "[Forwarded a post]",
+  "character_edit_message_character_settings": "[Character personality and settings]\n{value1}",
+  "@character_edit_message_character_settings": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message": "[Speech tone and style]\n{value1}",
+  "@character_edit_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_variant_b": "[Social and environmental interactions]\n{value1}",
+  "@character_edit_message_variant_b": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_back": "🚪 Returning to the original ProfilePage: {result}",
+  "@character_edit_message_back": {
+    "placeholders": {
+      "result": {}
+    }
+  },
+  "character_edit_save_character_message": "📦 Preparing to migrate {value1} memory fragments:",
+  "@character_edit_save_character_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_complete": "✅ Migrated {value1} memory fragments",
+  "@character_edit_message_complete": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_background_start": "⏳ Starting background preload of the first Voice: {voiceId}",
+  "@character_edit_preload_first_voice_sample_message_background_start": {
+    "placeholders": {
+      "voiceId": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_update": "⚠️ Voice list updated; skipping outdated preload results",
+  "character_edit_preload_first_voice_sample_message_background_complete": "✅ Background preload of the first Voice completed",
+  "character_edit_preload_first_voice_sample_message_failed": "⚠️ Failed to preload the first Voice:",
+  "character_edit_preload_first_voice_sample_message": "✅ matchVoiceFromBank returned: {value1}",
+  "@character_edit_preload_first_voice_sample_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_error_voice": "Invalid voice service response format",
+  "character_edit_error_voice_variant_b": "Voice service did not return previews",
+  "character_edit_message_success_voice_match": "✅ Successfully matched {value1} Voice Bank voices",
+  "@character_edit_message_success_voice_match": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_failed_match": "========== Voice Bank matching failed ==========",
+  "character_edit_message_error_match": "========== Unknown Voice Bank matching error ==========",
+  "character_edit_preview_voice_sample_error_preview": "Invalid preview service response format",
+  "character_edit_preview_voice_sample_error_preview_variant_b": "Preview audio data is empty",
+  "character_edit_preview_voice_sample_error_failed_preview": "Failed to parse preview audio",
+  "character_edit_test_voice_settings_message_failed": "========== testVoiceSettings failed ==========",
+  "character_edit_confirm_voice_selection_message_selected": "✅ Selected actual Voice ID: {realVoiceId}",
+  "@character_edit_confirm_voice_selection_message_selected": {
+    "placeholders": {
+      "realVoiceId": {}
+    }
+  },
+  "character_edit_confirm_voice_selection_message_save_failed_select": "========== Failed to save Voice Bank selection ==========",
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Failed to select Voice Bank voice =========="
 }

@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../../services/auth_service.dart'; // ✅ 確保導入您的 AuthService
+import '../services/auth_service.dart';
 import '../services/toast_utils.dart';
 import 'onboarding_page.dart'; // ✅ 確保導入導航頁面
 import 'main_page.dart'; // ✅ 確保導入主頁面
 import 'email_login_page.dart'; // ✅ 確保導入 Email 登入頁面
 import 'dart:async';
-import '../services/butterfly_loading_view.dart';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
 import 'package:flutter/foundation.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 
 //登入介面
 
@@ -23,12 +22,13 @@ enum LoginMethod {
 }
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.onLoginComplete});
+
+  final ValueChanged<bool>? onLoginComplete;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
-bool _isLoginLoading = false;
 class _LoginPageState extends State<LoginPage> {
   static const String _currentTermsVersion = '1.0';
   static const String _currentPrivacyVersion = '1.0';
@@ -41,44 +41,8 @@ class _LoginPageState extends State<LoginPage> {
       'https://adaptable-roof-829.notion.site/3ab919a541518035ad5ec56427a427ec';
 
   final AuthService _authService = AuthService();
-  BuildContext? _dialogContext; // 🎯 專門用來記住轉圈圈的 ID
   bool _isLoginLoading = false;
-
-  void _showLoadingDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext ctx) {
-        _dialogContext = ctx;
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(30),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFFC8EBFF),
-                  Color(0xFFDCC5F4),
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
-            child: const ButterflyLoadingView(),
-          ),
-        );
-      },
-    );
-  }
+  bool _loginApproved = false;
 
   // 👇 總裁，把這整段「同步大頭貼」的功能本體貼進來 👇
   Future<void> syncUserAvatar() async {
@@ -89,11 +53,7 @@ class _LoginPageState extends State<LoginPage> {
         await FirebaseFirestore.instance
             .collection('users')
             .doc(user.uid)
-            .set({
-          // ⚠️ 記得確認這裡的 key 是妳資料庫裡存頭貼的欄位名稱！
-          // 例如：'characterAvatarPath' 或是 'photoUrl'
-          'photoUrl': user.photoURL,
-        }, SetOptions(merge: true));
+            .update({'photoUrl': user.photoURL});
 
         debugPrint('✅ 登入成功：大頭貼網址已自動同步更新！');
       } catch (e) {
@@ -106,46 +66,25 @@ class _LoginPageState extends State<LoginPage> {
 
 
   // ✨ 處理登入成功後的轉場
-  Future<void> _handleLoginSuccess(Map<String, dynamic> resultMap,) async {
-    final User? user =
-    resultMap['user'] as User?;
+  Future<void> _handleLoginSuccess(Map<String, dynamic> resultMap) async {
+    final user = resultMap['user'] as User?;
+    final isNewUser = resultMap['isNewUser'] as bool? ?? false;
+    if (user == null || !mounted) return;
 
-    final bool isNewUser =
-        resultMap['isNewUser'] as bool? ?? false;
+    final agreementAccepted = await _ensureCurrentAgreement(user);
+    if (!agreementAccepted || !mounted ||
+        FirebaseAuth.instance.currentUser?.uid != user.uid) return;
 
-    if (user == null) return;
-
-    // 先確認服務條款與隱私權政策
-    final bool agreementAccepted =
-    await _ensureCurrentAgreement(user);
-
-    if (!agreementAccepted) {
-      // 未完成同意，不允許進入 App
-      await _authService.signOut(context);
-      return;
-    }
-
-    if (!mounted) return;
-
-    // 同步登入帳號的大頭貼
-    await syncUserAvatar();
-
-    if (!mounted) return;
-
-    if (isNewUser) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) =>
-          const OnboardingPage(),
-        ),
-      );
+    _loginApproved = true;
+    unawaited(syncUserAvatar());
+    final onComplete = widget.onLoginComplete;
+    if (onComplete != null) {
+      onComplete(isNewUser);
     } else {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) =>
-          const MainPage(),
-        ),
-      );
+      // Preserve compatibility with existing standalone login routes.
+      Navigator.of(context).pushReplacement(MaterialPageRoute(
+        builder: (_) => isNewUser ? const OnboardingPage() : const MainPage(),
+      ));
     }
   }
 
@@ -491,102 +430,72 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  // 🌟 終極合併版：負責控制蝴蝶、精準紀錄、以及轉場導向
   Future<void> _performLogin(
-      Future<Map<String, dynamic>?> Function() loginMethod, {
-        bool useBlockingDialog = true,
-      }) async {
-    setState(() => _isLoginLoading = true);
-    // Web Apple OAuth 使用瀏覽器彈出視窗，避免先開不可關閉的 Dialog。
-    if (useBlockingDialog) {
-      _showLoadingDialog(context);
-    }
+    Future<Map<String, dynamic>?> Function() loginMethod,
+  ) async {
+    if (_isLoginLoading || AuthService.interactiveLogin.value) return;
     final l10n = AppLocalizations.of(context)!;
-
+    _loginApproved = false;
+    AuthService.interactiveLogin.value = true;
+    setState(() => _isLoginLoading = true);
+    final timer = Stopwatch()..start();
     try {
-      print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-      print("🟢 [1. 啟動] 蝴蝶巡邏開始，等待 AuthService 回傳...");
       final result = await loginMethod();
-      print("🟢 [2. 接收] AuthService 執行完畢！");
-      if (_dialogContext != null) {
-        Navigator.of(_dialogContext!).pop();
-        _dialogContext = null;
-      }
-      await Future.delayed(const Duration(milliseconds: 300));
-      if (result != null && mounted) {
-        // 使用後端時間判斷，已逾期帳號不得恢復或進入遊戲。
-        final String deletionStatus;
-        try {
-          deletionStatus = await _authService.getAccountDeletionStatus();
-        } catch (e) {
-          debugPrint('❌ 無法確認帳號刪除狀態: $e');
-          await _authService.signOut(context);
-          return; // 查詢失敗時不直接放行
-        }
-        if (!mounted) return;
-        if (deletionStatus == 'expired' || deletionStatus == 'processing') {
-          await showDialog<void>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: Text(l10n.login_account_deletion_started1),
-              content: Text(l10n.login_account_deletion_expired_description1),
-              actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.login_account_deletion_confirm1))],
-            ),
-          );
-          if (mounted) await _authService.signOut(context);
-          return;
-        }
-        if (deletionStatus == 'pending') {
-          final bool restored = await _showRestoreAccountDialog(context);
-          if (!restored) {
-            if (mounted) await _authService.signOut(context);
-            return;
-          }
-        } else if (deletionStatus != 'active') {
-          if (mounted) await _authService.signOut(context);
-          return;
-        }
-        print("✅ [3. 成功] 拿到資料了，準備穿越時光隧道 (跳轉中)！");
-        await _handleLoginSuccess(result);
-      } else if (result != null && !mounted) {
-        print("🚀 [超車提示] 登入其實成功了！資料也拿到了！");
-      } else {
-        print("🟡 [提示] 登入被取消或回傳為空值。");
-      }
-    } catch (e) {
-      print("🔴 [錯誤] 登入過程發生崩潰: $e");
+      debugPrint('[Auth] provider/profile completed: ${timer.elapsedMilliseconds}ms');
+      if (result == null || !mounted) return;
 
-      if (_dialogContext != null) {
-        Navigator.of(_dialogContext!).pop();
-        _dialogContext = null;
-      }
-
-      if (mounted) {
-        ToastUtils.showCenterToast(
-          context,
-          l10n.auth_error_network_failed,
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isLoginLoading = false);
-        print("🏁 [4. 結束] Loading 狀態解除。");
-        print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    if (_dialogContext != null) {
+      // Fail closed. Retry only explicitly transient backend errors once,
+      // without asking the player to repeat Google authorization.
+      String deletionStatus;
       try {
-        Navigator.of(_dialogContext!).pop();
-      } catch (e) {
-        print("強制關閉蝴蝶視窗時略過錯誤: $e");
+        deletionStatus = await _authService.getAccountDeletionStatus();
+      } on FirebaseFunctionsException catch (e) {
+        if (!const {'unavailable', 'deadline-exceeded', 'internal'}.contains(e.code)) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        deletionStatus = await _authService.getAccountDeletionStatus();
       }
-      _dialogContext = null;
+      if (!mounted) return;
+      if (deletionStatus == 'expired' || deletionStatus == 'processing') {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l10n.login_account_deletion_started1),
+            content: Text(l10n.login_account_deletion_expired_description1),
+            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.login_account_deletion_confirm1))],
+          ),
+        );
+        return;
+      }
+      if (deletionStatus == 'pending') {
+        if (!await _showRestoreAccountDialog(context)) return;
+        if (!mounted) return;
+        // Verify restoration on the server before allowing entry.
+        if (await _authService.getAccountDeletionStatus() != 'active') {
+          throw StateError('Account restoration not confirmed');
+        }
+      } else if (deletionStatus != 'active') {
+        throw StateError('Account status not confirmed');
+      }
+      if (!mounted) return;
+      await _handleLoginSuccess(result);
+      debugPrint('[Auth] admission completed: ${timer.elapsedMilliseconds}ms, approved=$_loginApproved');
+    } catch (e) {
+      debugPrint('[Auth] login failed: $e');
+      if (mounted) ToastUtils.showCenterToast(context, l10n.auth_error_network_failed);
+    } finally {
+      // A Firebase credential is not enough to enter the game. Roll back
+      // incomplete sign-in before releasing the root admission gate.
+      if (!_loginApproved && FirebaseAuth.instance.currentUser != null) {
+        try {
+          await _authService.abortInteractiveLogin();
+        } catch (e) {
+          debugPrint('[Auth] rollback failed: $e');
+          if (mounted) ToastUtils.showCenterToast(context, l10n.auth_error_network_failed);
+        }
+      }
+      AuthService.interactiveLogin.value = false;
+      if (mounted) setState(() => _isLoginLoading = false);
     }
-    super.dispose();
   }
 
   @override
@@ -641,7 +550,18 @@ class _LoginPageState extends State<LoginPage> {
                       color: Color(0xFFAB47BC),
                     ),
                   ),
-                  const SizedBox(height: 60),
+                  const SizedBox(height: 32),
+                  if (_isLoginLoading)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      ),
+                    )
+                  else
+                    const SizedBox(height: 40),
 
                   // 🚀 Google 登入
                   if (showGoogleLogin) ...[
@@ -673,10 +593,7 @@ class _LoginPageState extends State<LoginPage> {
                       backgroundColor: Colors.black,
                       textColor: Colors.white,
                       onPressed: () {
-                        _performLogin(
-                          _authService.signInWithApple,
-                          useBlockingDialog: !kIsWeb,
-                        );
+                        _performLogin(_authService.signInWithApple);
                       },
                     ),
                     const SizedBox(height: 16),

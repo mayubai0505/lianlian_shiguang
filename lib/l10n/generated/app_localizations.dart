@@ -6127,7 +6127,7 @@ abstract class AppLocalizations {
   /// No description provided for @shop_first_purchase_bonus.
   ///
   /// In zh_Hant, this message translates to:
-  /// **'首購20%！'**
+  /// **'首購雙倍！'**
   String get shop_first_purchase_bonus;
 
   /// No description provided for @story_summary_title.
@@ -6259,7 +6259,7 @@ abstract class AppLocalizations {
   /// No description provided for @shop_log_top_up_double.
   ///
   /// In zh_Hant, this message translates to:
-  /// **'儲值：{points} 點 (含首購20%)'**
+  /// **'儲值：{points} 點（含首購加贈100%）'**
   String shop_log_top_up_double(int points);
 
   /// No description provided for @shop_log_top_up_normal.
@@ -6283,7 +6283,7 @@ abstract class AppLocalizations {
   /// No description provided for @shop_purchase_success_double_bonus.
   ///
   /// In zh_Hant, this message translates to:
-  /// **'恭喜觸發首購20%獎勵！'**
+  /// **'恭喜觸發首購雙倍獎勵！'**
   String get shop_purchase_success_double_bonus;
 
   /// No description provided for @shop_purchase_awesome.
@@ -6703,7 +6703,7 @@ abstract class AppLocalizations {
   /// No description provided for @passGuideTitle.
   ///
   /// In zh_Hant, this message translates to:
-  /// **'戀戀月卡專屬指南'**
+  /// **'為什麼需要月卡？'**
   String get passGuideTitle;
 
   /// No description provided for @passGuideRegenerateTitle.
@@ -6733,7 +6733,7 @@ abstract class AppLocalizations {
   /// No description provided for @passGuideUnlockButton.
   ///
   /// In zh_Hant, this message translates to:
-  /// **'我明白了，立即解鎖！'**
+  /// **'關閉'**
   String get passGuideUnlockButton;
 
   /// No description provided for @pleaseWait.
@@ -23357,6 +23357,1464 @@ abstract class AppLocalizations {
   /// In zh_Hant, this message translates to:
   /// **'例如：世界背景、勢力與組織、特殊規則、重要事件……'**
   String get characterEditWorldLoreHint;
+
+  /// No description provided for @shop_monthly_v2_name.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'拾光月契'**
+  String get shop_monthly_v2_name;
+
+  /// No description provided for @shop_monthly_v2_renewal.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'有效期30天，手動續購，不會自動扣款'**
+  String get shop_monthly_v2_renewal;
+
+  /// No description provided for @monthly_v2_daily_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'每日專屬贈禮'**
+  String get monthly_v2_daily_title;
+
+  /// No description provided for @monthly_v2_daily_desc.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'月卡有效期間，每日可在心動日記領取30朵花花，持續30天。'**
+  String get monthly_v2_daily_desc;
+
+  /// No description provided for @monthly_v2_topup_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'會員儲值禮遇'**
+  String get monthly_v2_topup_title;
+
+  /// No description provided for @monthly_v2_topup_desc.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'有效期間每個花花禮包額外加贈5%，不限次數，可與各禮包首購優惠疊加。'**
+  String get monthly_v2_topup_desc;
+
+  /// No description provided for @monthly_v2_collection_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'月契限定收藏'**
+  String get monthly_v2_collection_title;
+
+  /// No description provided for @monthly_v2_collection_desc.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'頭像框、8張貼圖及聊天室背景，至信箱領取後永久收藏，同一套收藏僅可領取一次。'**
+  String get monthly_v2_collection_desc;
+
+  /// No description provided for @monthly_v2_badge_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'月契會員徽章'**
+  String get monthly_v2_badge_title;
+
+  /// No description provided for @monthly_v2_badge_desc.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'會員有效期間顯示，到期自動隱藏。'**
+  String get monthly_v2_badge_desc;
+
+  /// No description provided for @monthly_v2_max_total.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'全勤最高可獲1,150朵花花'**
+  String get monthly_v2_max_total;
+
+  /// No description provided for @shop_v2_preview.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'12/1 測試預覽・請使用平台測試付款'**
+  String get shop_v2_preview;
+
+  /// No description provided for @shop_first_bonus_percent.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'首購 +{percent}%'**
+  String shop_first_bonus_percent(int percent);
+
+  /// No description provided for @shop_member_bonus_percent.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'月契 +{percent}%'**
+  String shop_member_bonus_percent(int percent);
+
+  /// No description provided for @monthly_v2_task_locked.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'開通拾光月契即可解鎖此任務'**
+  String get monthly_v2_task_locked;
+
+  /// No description provided for @heartbeat_tasks_load_failed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'任務資料讀取失敗，請返回後重試。'**
+  String get heartbeat_tasks_load_failed;
+
+  /// No description provided for @passGuideV2Title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'適合怎樣的拾光旅人？'**
+  String get passGuideV2Title;
+
+  /// No description provided for @passGuideV2Content.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'如果你每天都想和角色聊聊天，或平常就有儲值、收藏的習慣，月卡能讓你更從容地安排聊天預算。如果免費福利已經足夠，也不必急著購買。'**
+  String get passGuideV2Content;
+
+  /// No description provided for @monthly_v2_collection_claim.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'月契限定收藏請至信箱領取'**
+  String get monthly_v2_collection_claim;
+
+  /// No description provided for @reward_claim_named.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已領取：{name}'**
+  String reward_claim_named(String name);
+
+  /// No description provided for @comment_photo_reload.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'重新載入'**
+  String get comment_photo_reload;
+
+  /// No description provided for @limited_memory_permission.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'目前無法生成此回憶，請確認活動及角色資格。'**
+  String get limited_memory_permission;
+
+  /// No description provided for @limited_memory_conditions.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'活動、費用或花花餘額可能已變更，請確認後重試。'**
+  String get limited_memory_conditions;
+
+  /// No description provided for @limited_memory_data_changed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'資料已變更，請重新確認角色圖片及活動設定。'**
+  String get limited_memory_data_changed;
+
+  /// No description provided for @limited_memory_status_unknown.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'暫時無法確認生成結果，請重新查詢狀態。'**
+  String get limited_memory_status_unknown;
+
+  /// No description provided for @limited_memory_refunded.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'上次生成未成功，已完成退款處理。'**
+  String get limited_memory_refunded;
+
+  /// No description provided for @limited_memory_generate_again.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'再次生成限定回憶'**
+  String get limited_memory_generate_again;
+
+  /// No description provided for @limited_memory_generate.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'生成限定回憶'**
+  String get limited_memory_generate;
+
+  /// No description provided for @limited_memory_confirm_cost.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'本次消耗 {cost} 花花。每次生成的卡面可能不同，已收藏的卡片不會被覆蓋；失敗自動退款。確定生成？'**
+  String limited_memory_confirm_cost(int cost);
+
+  /// No description provided for @limited_memory_confirm_generate.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'確認生成'**
+  String get limited_memory_confirm_generate;
+
+  /// No description provided for @limited_memory_pending_short.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已有一張回憶正在處理中，請稍後查詢。'**
+  String get limited_memory_pending_short;
+
+  /// No description provided for @limited_memory_weaving.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'正在編織專屬回憶…'**
+  String get limited_memory_weaving;
+
+  /// No description provided for @limited_memory_count.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已收藏 {count} 張專屬限定回憶'**
+  String limited_memory_count(int count);
+
+  /// No description provided for @limited_memory_latest.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'查看最近一張回憶'**
+  String get limited_memory_latest;
+
+  /// No description provided for @limited_memory_all_collection.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'查看所有拾光收藏'**
+  String get limited_memory_all_collection;
+
+  /// No description provided for @limited_memory_pending.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'帳號已有一張回憶正在處理中，請稍後重新查詢。請勿重複付款。'**
+  String get limited_memory_pending;
+
+  /// No description provided for @limited_memory_refresh.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'重新查詢狀態'**
+  String get limited_memory_refresh;
+
+  /// No description provided for @limited_memory_reference.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'選擇角色參考圖片'**
+  String get limited_memory_reference;
+
+  /// No description provided for @limited_memory_no_image.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'這位角色目前沒有可使用的圖片。'**
+  String get limited_memory_no_image;
+
+  /// No description provided for @limited_memory_cost.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'每次生成：{cost} 花花'**
+  String limited_memory_cost(int cost);
+
+  /// No description provided for @limited_memory_generate_again_cost.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'再次生成・{cost} 花花'**
+  String limited_memory_generate_again_cost(int cost);
+
+  /// No description provided for @limited_memory_generate_cost.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'生成限定回憶・{cost} 花花'**
+  String limited_memory_generate_cost(int cost);
+
+  /// No description provided for @limited_memory_regenerate_note.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'活動期間可再次生成，也可於拾光收藏刪除不想保留的卡片。'**
+  String get limited_memory_regenerate_note;
+
+  /// No description provided for @limited_memory_unavailable.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'活動或篇章目前未開放生成，既有收藏仍可查看。'**
+  String get limited_memory_unavailable;
+
+  /// No description provided for @limited_memory_image_retry.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'圖片暫時無法載入，請至收藏重試'**
+  String get limited_memory_image_retry;
+
+  /// No description provided for @limited_memory_saved.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已永久收藏至拾光檔案'**
+  String get limited_memory_saved;
+
+  /// No description provided for @limited_memory_view_collection.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'查看收藏'**
+  String get limited_memory_view_collection;
+
+  /// No description provided for @limited_memory_delete_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'刪除限定回憶？'**
+  String get limited_memory_delete_title;
+
+  /// No description provided for @limited_memory_delete_notice.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'刪除後將無法復原，已消耗的花花不會退還。活動期間仍可重新付費生成，其他收藏不受影響。'**
+  String get limited_memory_delete_notice;
+
+  /// No description provided for @limited_memory_delete.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'刪除限定回憶'**
+  String get limited_memory_delete;
+
+  /// No description provided for @role_agreement_call_loading.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'角色來電・載入中…'**
+  String get role_agreement_call_loading;
+
+  /// No description provided for @role_agreement_call_decline.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'拒接'**
+  String get role_agreement_call_decline;
+
+  /// No description provided for @role_agreement_call_answer.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'接聽'**
+  String get role_agreement_call_answer;
+
+  /// No description provided for @role_agreement_call_connecting.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'正在連線中…'**
+  String get role_agreement_call_connecting;
+
+  /// No description provided for @role_agreement_call_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'拾光約定・角色主動來電'**
+  String get role_agreement_call_title;
+
+  /// No description provided for @role_agreement_call_ringing.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'正在撥打電話給你…'**
+  String get role_agreement_call_ringing;
+
+  /// No description provided for @role_agreement_call_cost.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'接通後將扣除20朵花花'**
+  String get role_agreement_call_cost;
+
+  /// No description provided for @role_agreement_call_decline_error.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'拒接失敗：{error}'**
+  String role_agreement_call_decline_error(String error);
+
+  /// No description provided for @role_agreement_call_answer_error.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'接聽失敗：{error}'**
+  String role_agreement_call_answer_error(String error);
+
+  /// No description provided for @role_agreement_call_open_error.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'無法開啟約定來電：{error}'**
+  String role_agreement_call_open_error(String error);
+
+  /// No description provided for @role_agreement_call_missing.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'找不到這通約定來電，請重新建立約定。'**
+  String get role_agreement_call_missing;
+
+  /// No description provided for @role_agreement_call_unavailable.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'目前無法接聽，請稍後再試。'**
+  String get role_agreement_call_unavailable;
+
+  /// No description provided for @role_agreement_call_already_answered.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'這通電話已被接聽。'**
+  String get role_agreement_call_already_answered;
+
+  /// No description provided for @role_agreement_call_closed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'來電頁面已關閉'**
+  String get role_agreement_call_closed;
+
+  /// No description provided for @role_agreement_missing.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'找不到這筆角色約定'**
+  String get role_agreement_missing;
+
+  /// No description provided for @role_agreement_call_ended_or_early.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'這通約定來電已結束或尚未到時間'**
+  String get role_agreement_call_ended_or_early;
+
+  /// No description provided for @role_agreement_call_character_missing.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'無法找到來電角色'**
+  String get role_agreement_call_character_missing;
+
+  /// No description provided for @role_agreement_modify_confirm.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'修改拾光約定？'**
+  String get role_agreement_modify_confirm;
+
+  /// No description provided for @role_agreement_original_time.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'原訂：{time}'**
+  String role_agreement_original_time(String time);
+
+  /// No description provided for @role_agreement_new_time.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'改為：{time}'**
+  String role_agreement_new_time(String time);
+
+  /// No description provided for @role_agreement_keep_call.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'保留原本的角色來電方式'**
+  String get role_agreement_keep_call;
+
+  /// No description provided for @role_agreement_keep_notification.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'保留原本的免費訊息提醒'**
+  String get role_agreement_keep_notification;
+
+  /// No description provided for @role_agreement_modify_note.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'按下確認前，不會變更原本的約定，也不會新增第二通來電。'**
+  String get role_agreement_modify_note;
+
+  /// No description provided for @role_agreement_keep_original.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'保留原約定'**
+  String get role_agreement_keep_original;
+
+  /// No description provided for @role_agreement_future_time.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'請選擇未來的約定時間'**
+  String get role_agreement_future_time;
+
+  /// No description provided for @role_agreement_modify_error.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'修改失敗，原約定維持不變：{error}'**
+  String role_agreement_modify_error(String error);
+
+  /// No description provided for @role_agreement_updating.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'更新中…'**
+  String get role_agreement_updating;
+
+  /// No description provided for @role_agreement_create.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'建立拾光約定？'**
+  String get role_agreement_create;
+
+  /// No description provided for @role_agreement_confirm_datetime.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'請確認日期和時間'**
+  String get role_agreement_confirm_datetime;
+
+  /// No description provided for @role_agreement_free_notification.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'角色訊息提醒（免費）'**
+  String get role_agreement_free_notification;
+
+  /// No description provided for @role_agreement_paid_call.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'角色主動來電（接聽 20 花花）'**
+  String get role_agreement_paid_call;
+
+  /// No description provided for @role_agreement_schedule_note.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'確認後將安排通知；主動來電只有玩家確認接聽後才扣除 20 花花。'**
+  String get role_agreement_schedule_note;
+
+  /// No description provided for @role_agreement_save_error.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'約定儲存失敗：{error}'**
+  String role_agreement_save_error(String error);
+
+  /// No description provided for @role_agreement_confirm.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'確認約定'**
+  String get role_agreement_confirm;
+
+  /// No description provided for @role_agreement_modified.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'約定時間已修改，原時段不會再通知。'**
+  String get role_agreement_modified;
+
+  /// No description provided for @role_agreement_created.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'約定已建立！可至角色備忘錄的「角色約定」查看。'**
+  String get role_agreement_created;
+
+  /// No description provided for @role_agreement_dnd_on.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'約定勿擾已開啟（23:00–08:00）'**
+  String get role_agreement_dnd_on;
+
+  /// No description provided for @role_agreement_dnd_settings.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'約定勿擾設定'**
+  String get role_agreement_dnd_settings;
+
+  /// No description provided for @role_agreement_dnd_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'角色約定勿擾'**
+  String get role_agreement_dnd_title;
+
+  /// No description provided for @role_agreement_dnd_disable_note.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'目前已啟用 23:00–08:00 勿擾。此時段到期的約定不會發送提醒或來電；不會延後補打。要關閉嗎？'**
+  String get role_agreement_dnd_disable_note;
+
+  /// No description provided for @role_agreement_dnd_enable_note.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'是否啟用 23:00–08:00 勿擾？此時段到期的約定會標示「勿擾時段未發送」，不會補打電話。'**
+  String get role_agreement_dnd_enable_note;
+
+  /// No description provided for @role_agreement_dnd_disable.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'關閉勿擾'**
+  String get role_agreement_dnd_disable;
+
+  /// No description provided for @role_agreement_dnd_enable.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'啟用勿擾'**
+  String get role_agreement_dnd_enable;
+
+  /// No description provided for @role_agreement_dnd_error.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'設定勿擾失敗：{error}'**
+  String role_agreement_dnd_error(String error);
+
+  /// No description provided for @role_agreement_cancel_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'取消角色約定？'**
+  String get role_agreement_cancel_title;
+
+  /// No description provided for @role_agreement_cancel_note.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'取消後，這項約定將不再執行。'**
+  String get role_agreement_cancel_note;
+
+  /// No description provided for @role_agreement_confirm_cancel.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'確認取消'**
+  String get role_agreement_confirm_cancel;
+
+  /// No description provided for @role_agreement_cancelled.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已取消角色約定'**
+  String get role_agreement_cancelled;
+
+  /// No description provided for @role_agreement_cannot_edit.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'此約定已開始執行或不允許修改'**
+  String get role_agreement_cannot_edit;
+
+  /// No description provided for @role_agreement_chat_missing.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'找不到約定聊天室資訊'**
+  String get role_agreement_chat_missing;
+
+  /// No description provided for @role_agreement_edit.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'修改角色約定'**
+  String get role_agreement_edit;
+
+  /// No description provided for @role_agreement_edit_datetime.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'點選修改日期與時間'**
+  String get role_agreement_edit_datetime;
+
+  /// No description provided for @role_agreement_keep_time.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'保留原時間'**
+  String get role_agreement_keep_time;
+
+  /// No description provided for @role_agreement_time_updated.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'約定時間已更新'**
+  String get role_agreement_time_updated;
+
+  /// No description provided for @role_agreement_delete_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'刪除角色約定？'**
+  String get role_agreement_delete_title;
+
+  /// No description provided for @role_agreement_delete_note.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'尚未送出的提醒會同步取消，刪除後將無法復原。'**
+  String get role_agreement_delete_note;
+
+  /// No description provided for @role_agreement_deleted.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'角色約定已刪除'**
+  String get role_agreement_deleted;
+
+  /// No description provided for @role_agreement_sign_in.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'請先登入後查看角色約定'**
+  String get role_agreement_sign_in;
+
+  /// No description provided for @role_agreement_load_error.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'角色約定載入失敗：{error}'**
+  String role_agreement_load_error(String error);
+
+  /// No description provided for @role_agreement_empty.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'還沒有角色約定'**
+  String get role_agreement_empty;
+
+  /// No description provided for @role_agreement_empty_note.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'在角色的閒聊模式中，約好提醒時間並完成確認後，約定就會顯示在這裡。'**
+  String get role_agreement_empty_note;
+
+  /// No description provided for @role_agreement_incoming.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'角色主動來電'**
+  String get role_agreement_incoming;
+
+  /// No description provided for @role_agreement_reminder.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'訊息提醒'**
+  String get role_agreement_reminder;
+
+  /// No description provided for @role_agreement_no_content.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'未填寫約定內容'**
+  String get role_agreement_no_content;
+
+  /// No description provided for @role_agreement_charge_note.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'接聽前確認扣除 20 花花；未接聽不扣費'**
+  String get role_agreement_charge_note;
+
+  /// No description provided for @role_agreement_time_pending.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'時間待確認'**
+  String get role_agreement_time_pending;
+
+  /// No description provided for @role_agreement_status_scheduled.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已約定'**
+  String get role_agreement_status_scheduled;
+
+  /// No description provided for @role_agreement_status_pending.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'待啟用提醒'**
+  String get role_agreement_status_pending;
+
+  /// No description provided for @role_agreement_status_missed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'未接聽'**
+  String get role_agreement_status_missed;
+
+  /// No description provided for @role_agreement_status_ringing.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'等待接聽'**
+  String get role_agreement_status_ringing;
+
+  /// No description provided for @role_agreement_status_accepted.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'通話中'**
+  String get role_agreement_status_accepted;
+
+  /// No description provided for @role_agreement_status_refunded.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'連線失敗（已退花）'**
+  String get role_agreement_status_refunded;
+
+  /// No description provided for @role_agreement_status_delivery_failed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'通知發送失敗'**
+  String get role_agreement_status_delivery_failed;
+
+  /// No description provided for @role_agreement_status_dnd.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'勿擾時段未發送'**
+  String get role_agreement_status_dnd;
+
+  /// No description provided for @role_agreement_status_unknown.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'狀態：{status}'**
+  String role_agreement_status_unknown(String status);
+
+  /// No description provided for @role_agreement_status_completed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已完成'**
+  String get role_agreement_status_completed;
+
+  /// No description provided for @role_agreement_status_cancelled.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已取消'**
+  String get role_agreement_status_cancelled;
+
+  /// No description provided for @ui_sign_in_again.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'請重新登入後再試。'**
+  String get ui_sign_in_again;
+
+  /// No description provided for @world_regenerate_insufficient.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'花花不足，重新生成需要 {price} 朵'**
+  String world_regenerate_insufficient(int price);
+
+  /// No description provided for @world_regenerate_paid_confirm.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'今日 3 次免費額度已用完，依原回覆模式收取 {price} 朵花花。是否繼續？'**
+  String world_regenerate_paid_confirm(int price);
+
+  /// No description provided for @world_mode_cost_success.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'{price} 朵花花／成功回覆'**
+  String world_mode_cost_success(int price);
+
+  /// No description provided for @world_photo_unavailable.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'目前世界觀 AI 尚未串接照片上傳與辨識。照片不會傳送，也不會扣花花；待世界觀媒體 API 完成後才能正式送出。'**
+  String get world_photo_unavailable;
+
+  /// No description provided for @world_character_state.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'{name} · 角色狀態'**
+  String world_character_state(String name);
+
+  /// No description provided for @world_delete_segment_confirm.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'確定只刪除「{speaker}」的這一段嗎？其他角色與旁白會保留。刪除後無法復原。'**
+  String world_delete_segment_confirm(String speaker);
+
+  /// No description provided for @world_delete_selected_confirm.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'確定刪除選取的 {count} 段對話？其他未選取的角色與旁白會保留。刪除後無法還原。'**
+  String world_delete_selected_confirm(int count);
+
+  /// No description provided for @world_screenshot_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'與{name}的專屬時光'**
+  String world_screenshot_title(String name);
+
+  /// No description provided for @world_selected_count.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已選 {count} 段（可繼續點選）'**
+  String world_selected_count(int count);
+
+  /// No description provided for @world_regenerate_tooltip.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'重新生成（每日前 3 次免費，之後依模式扣花花）'**
+  String get world_regenerate_tooltip;
+
+  /// No description provided for @world_continue_tooltip.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'繼續回覆（依目前模式扣花花）'**
+  String get world_continue_tooltip;
+
+  /// No description provided for @world_retry_after_back.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'{error}\n可返回後重試'**
+  String world_retry_after_back(String error);
+
+  /// No description provided for @world_brand_footer.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'戀戀拾光 · 開放世界'**
+  String get world_brand_footer;
+
+  /// No description provided for @activity_daily_checkin.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'每日活動簽到'**
+  String get activity_daily_checkin;
+
+  /// No description provided for @activity_daily_note.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'每天簽到領取活動專屬獎勵（台灣時間 00:00 重置）'**
+  String get activity_daily_note;
+
+  /// No description provided for @activity_checkin_success.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'簽到成功，獲得 {amount} {reward}！'**
+  String activity_checkin_success(int amount, String reward);
+
+  /// No description provided for @activity_checkin_failed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'簽到失敗，請稍後再試'**
+  String get activity_checkin_failed;
+
+  /// No description provided for @activity_checkin_closed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'活動簽到目前未開放'**
+  String get activity_checkin_closed;
+
+  /// No description provided for @activity_checkin_login.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'請先登入才能領取活動簽到獎勵'**
+  String get activity_checkin_login;
+
+  /// No description provided for @activity_checkin_load_failed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'簽到紀錄讀取失敗'**
+  String get activity_checkin_load_failed;
+
+  /// No description provided for @activity_today_reward.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'今日獎勵：{reward}'**
+  String activity_today_reward(String reward);
+
+  /// No description provided for @activity_checkin_days.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'本活動累計簽到 {days} 天'**
+  String activity_checkin_days(int days);
+
+  /// No description provided for @activity_checkin_claim.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'領取今日簽到獎勵'**
+  String get activity_checkin_claim;
+
+  /// No description provided for @creator_monthly_combined_note.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'公開角色與公開世界合計完成 3 個，即可領取 300 朵花花。'**
+  String get creator_monthly_combined_note;
+
+  /// No description provided for @creator_monthly_breakdown.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'公開角色 {characters} 個・公開世界 {worlds} 個'**
+  String creator_monthly_breakdown(int characters, int worlds);
+
+  /// No description provided for @creator_monthly_progress.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'本月公開作品進度：{count} / 3'**
+  String creator_monthly_progress(int count);
+
+  /// No description provided for @creator_monthly_claim.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'領取 300 朵花花'**
+  String get creator_monthly_claim;
+
+  /// No description provided for @creator_monthly_count_rule.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'計算方式：公開角色與公開世界合併計算；同一作品只計一次，私人或未公開作品不計入。'**
+  String get creator_monthly_count_rule;
+
+  /// No description provided for @creator_monthly_verify_note.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'達成 3 個公開作品後可領取 300 朵花花；獎勵領取狀態仍由伺服器驗證。'**
+  String get creator_monthly_verify_note;
+
+  /// No description provided for @role_agreement_tab_memo.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'我的備忘'**
+  String get role_agreement_tab_memo;
+
+  /// No description provided for @role_agreement_tab_appointments.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'角色約定'**
+  String get role_agreement_tab_appointments;
+
+  /// No description provided for @role_agreement_notice_call.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'拾光約定・角色來電'**
+  String get role_agreement_notice_call;
+
+  /// No description provided for @role_agreement_notice_reminder.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'拾光約定提醒'**
+  String get role_agreement_notice_reminder;
+
+  /// No description provided for @role_agreement_notice_due.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'約定時間到了'**
+  String get role_agreement_notice_due;
+
+  /// No description provided for @role_agreement_notice_view_call.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'查看來電'**
+  String get role_agreement_notice_view_call;
+
+  /// No description provided for @role_agreement_notice_view_reminder.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'查看提醒'**
+  String get role_agreement_notice_view_reminder;
+
+  /// No description provided for @creator_monthly_remaining.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'尚差 {count} 個公開作品'**
+  String creator_monthly_remaining(int count);
+
+  /// No description provided for @limited_memory_character_partial_failure.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'部分角色讀取失敗，可下拉重新整理。'**
+  String get limited_memory_character_partial_failure;
+
+  /// No description provided for @limited_memory_character_prompt.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'選擇曾經聊過的角色，留下本次活動的專屬回憶。'**
+  String get limited_memory_character_prompt;
+
+  /// No description provided for @limited_memory_character_searching.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'正在尋找聊過的角色… {checked} / {total}'**
+  String limited_memory_character_searching(int checked, int total);
+
+  /// No description provided for @limited_memory_character_public_chatted.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'聊過的公開角色'**
+  String get limited_memory_character_public_chatted;
+
+  /// No description provided for @limited_memory_character_chat_first.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'先與喜歡的角色聊聊天，再來生成限定回憶吧。'**
+  String get limited_memory_character_chat_first;
+
+  /// No description provided for @limited_memory_character_chatted.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'聊過的角色'**
+  String get limited_memory_character_chatted;
+
+  /// No description provided for @social_promotion_invite_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'恭喜您成功公開作品！'**
+  String get social_promotion_invite_title;
+
+  /// No description provided for @social_promotion_invite_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'想讓更多玩家認識您的創作嗎？戀戀拾光官方很樂意免費協助您宣傳！'**
+  String get social_promotion_invite_body;
+
+  /// No description provided for @social_promotion_invite_later.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'下次再說'**
+  String get social_promotion_invite_later;
+
+  /// No description provided for @social_promotion_invite_accept.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'我想讓官方幫忙宣傳！'**
+  String get social_promotion_invite_accept;
+
+  /// No description provided for @social_promotion_unsupported_format.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'不支援此格式，請選擇 JPG、PNG、WEBP、MP4 或 MOV。'**
+  String get social_promotion_unsupported_format;
+
+  /// No description provided for @social_promotion_media_limit.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'圖片最多 10 MB，影片最多 50 MB。'**
+  String get social_promotion_media_limit;
+
+  /// No description provided for @social_promotion_media_size_invalid.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'素材大小不符合限制。'**
+  String get social_promotion_media_size_invalid;
+
+  /// No description provided for @social_promotion_incomplete.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'請完成文案、素材、創作者名稱與 ID，並勾選授權同意。'**
+  String get social_promotion_incomplete;
+
+  /// No description provided for @social_promotion_submitted.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已送出宣傳申請，謝謝您的創作！'**
+  String get social_promotion_submitted;
+
+  /// No description provided for @social_promotion_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'官方宣傳計畫'**
+  String get social_promotion_title;
+
+  /// No description provided for @social_promotion_hero_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'讓更多人遇見您的作品'**
+  String get social_promotion_hero_title;
+
+  /// No description provided for @social_promotion_hero_subtitle.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'每一份創作，都值得被更多人看見。'**
+  String get social_promotion_hero_subtitle;
+
+  /// No description provided for @social_promotion_intro.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'感謝您在戀戀拾光創造了獨一無二的故事！如果您願意讓官方免費協助宣傳作品，歡迎填寫以下宣傳內文並上傳素材。文末將自動附上您的創作者名稱及 ID。'**
+  String get social_promotion_intro;
+
+  /// No description provided for @social_promotion_no_works.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'目前沒有可投稿的公開作品。請先公開角色或世界。'**
+  String get social_promotion_no_works;
+
+  /// No description provided for @social_promotion_work.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'宣傳作品'**
+  String get social_promotion_work;
+
+  /// No description provided for @social_promotion_world.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'世界'**
+  String get social_promotion_world;
+
+  /// No description provided for @social_promotion_published.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已完成宣傳'**
+  String get social_promotion_published;
+
+  /// No description provided for @social_promotion_pending.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已送出，等待官方處理'**
+  String get social_promotion_pending;
+
+  /// No description provided for @social_promotion_return_reason.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'退回原因：'**
+  String get social_promotion_return_reason;
+
+  /// No description provided for @social_promotion_incomplete_previous.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'上次投稿尚未完成，請重新選擇素材並送出。'**
+  String get social_promotion_incomplete_previous;
+
+  /// No description provided for @social_promotion_caption.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'宣傳內文'**
+  String get social_promotion_caption;
+
+  /// No description provided for @social_promotion_caption_hint.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'在這裡介紹您的角色或世界，讓更多玩家認識您的創作吧！'**
+  String get social_promotion_caption_hint;
+
+  /// No description provided for @social_promotion_not_set.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'未設定'**
+  String get social_promotion_not_set;
+
+  /// No description provided for @social_promotion_creator_id.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'創作者 ID'**
+  String get social_promotion_creator_id;
+
+  /// No description provided for @social_promotion_appended.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'將自動附於宣傳文末，無須重複輸入。'**
+  String get social_promotion_appended;
+
+  /// No description provided for @social_promotion_identity_required.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'請先至個人主頁設定暱稱與 ID。'**
+  String get social_promotion_identity_required;
+
+  /// No description provided for @social_promotion_media.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'宣傳素材'**
+  String get social_promotion_media;
+
+  /// No description provided for @social_promotion_video.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'影片'**
+  String get social_promotion_video;
+
+  /// No description provided for @social_promotion_image.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'圖片'**
+  String get social_promotion_image;
+
+  /// No description provided for @social_promotion_preview.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'素材預覽'**
+  String get social_promotion_preview;
+
+  /// No description provided for @social_promotion_preview_unavailable.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'此裝置無法預覽這個檔案，但仍可上傳原始素材。'**
+  String get social_promotion_preview_unavailable;
+
+  /// No description provided for @social_promotion_preview_original.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'預覽原始素材'**
+  String get social_promotion_preview_original;
+
+  /// No description provided for @social_promotion_upload.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'上傳一張圖片或一部影片'**
+  String get social_promotion_upload;
+
+  /// No description provided for @social_promotion_replace.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'更換素材'**
+  String get social_promotion_replace;
+
+  /// No description provided for @social_promotion_format_limits.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'JPG / PNG / WEBP：10 MB｜MP4 / MOV：50 MB'**
+  String get social_promotion_format_limits;
+
+  /// No description provided for @social_promotion_media_use.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'宣傳素材處理說明'**
+  String get social_promotion_media_use;
+
+  /// No description provided for @social_promotion_images_use.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'圖片：官方將加上「戀戀拾光」、「新角色公開／新世界公開」及您的創作者名稱。'**
+  String get social_promotion_images_use;
+
+  /// No description provided for @social_promotion_videos_use.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'影片：保留您的原始創作，不進行額外修改。素材將用於官方 IG 與 Threads 宣傳。'**
+  String get social_promotion_videos_use;
+
+  /// No description provided for @social_promotion_consent.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'我確認擁有素材的使用權利，並同意戀戀拾光官方依上述方式使用本次提交的文案及素材進行社群宣傳。'**
+  String get social_promotion_consent;
+
+  /// No description provided for @social_promotion_sending.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'投稿處理中，請勿離開'**
+  String get social_promotion_sending;
+
+  /// No description provided for @social_promotion_submit.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'送出宣傳申請'**
+  String get social_promotion_submit;
+
+  /// No description provided for @social_promotion_footer.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'免費宣傳・自願參加・由官方審核後安排發布'**
+  String get social_promotion_footer;
+
+  /// No description provided for @social_promotion_studio_entry.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'申請官方免費宣傳'**
+  String get social_promotion_studio_entry;
+
+  /// No description provided for @social_promotion_load_failed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'讀取作品失敗：{error}'**
+  String social_promotion_load_failed(String error);
+
+  /// No description provided for @social_promotion_status_failed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'讀取投稿狀態失敗：{error}'**
+  String social_promotion_status_failed(String error);
+
+  /// No description provided for @social_promotion_select_failed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'無法選取素材：{error}'**
+  String social_promotion_select_failed(String error);
+
+  /// No description provided for @social_promotion_submit_failed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'投稿未完成：{error}'**
+  String social_promotion_submit_failed(String error);
+
+  /// No description provided for @social_promotion_file_type.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'圖片 / 影片'**
+  String get social_promotion_file_type;
+
+  /// No description provided for @world_secret_required_field.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'此欄位不可留白'**
+  String get world_secret_required_field;
+
+  /// No description provided for @world_secret_editor_explanation.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'請撰寫秘密篇章正文。AI 優先比對玩家已發生的劇情；也可以選填「備援解鎖條件」，供正文判斷未通過時再審核。兩者都需要真實的劇情證據。'**
+  String get world_secret_editor_explanation;
+
+  /// No description provided for @world_secret_backup_condition.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'備援解鎖條件（選填）'**
+  String get world_secret_backup_condition;
+
+  /// No description provided for @world_secret_condition_hint.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'只有實際劇情達成才會解鎖；不能只填數字或關鍵字。'**
+  String get world_secret_condition_hint;
+
+  /// No description provided for @world_secret_locked_toast.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'劇情還未解鎖喔~'**
+  String get world_secret_locked_toast;
+
+  /// No description provided for @world_secret_untitled.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'未命名篇章'**
+  String get world_secret_untitled;
+
+  /// No description provided for @world_secret_chapter_label.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'第{number}篇章　{title}'**
+  String world_secret_chapter_label(String number, String title);
+
+  /// No description provided for @world_secret_unlock_count.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已解鎖 {unlocked} / {total}'**
+  String world_secret_unlock_count(int unlocked, int total);
+
+  /// No description provided for @call_realtime_status.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'即時通話中'**
+  String get call_realtime_status;
+
+  /// No description provided for @call_realtime_speaking.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'{name} 正在說話'**
+  String call_realtime_speaking(String name);
+
+  /// No description provided for @call_realtime_unavailable.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'{name} 暫時無法接聽。'**
+  String call_realtime_unavailable(String name);
+
+  /// No description provided for @role_agreement_no_reschedule_target.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'沒有找到可修改的未來約定，請先建立約定。'**
+  String get role_agreement_no_reschedule_target;
+
+  /// No description provided for @role_agreement_multiple_reschedule_targets.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'找到多筆約定，請到拾光約定列表選擇要修改的那一筆。'**
+  String get role_agreement_multiple_reschedule_targets;
+
+  /// No description provided for @role_agreement_reschedule_time_unknown.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'新時間無法自動判定，請在接下來的視窗手動選擇日期與時間。'**
+  String get role_agreement_reschedule_time_unknown;
+
+  /// No description provided for @role_agreement_lookup_failed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'查詢約定失敗，請稍後再試。'**
+  String get role_agreement_lookup_failed;
+
+  /// No description provided for @mail_reward_limited_frame.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'限定頭像框'**
+  String get mail_reward_limited_frame;
+
+  /// No description provided for @mail_reward_limited_sticker.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'限定貼圖'**
+  String get mail_reward_limited_sticker;
+
+  /// No description provided for @character_public_intro_description.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'將顯示於前台角色介紹卡，請填寫提供給玩家閱讀的角色介紹。'**
+  String get character_public_intro_description;
+
+  /// No description provided for @character_public_intro_hint.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'介紹角色背景、人物故事，以及想讓玩家了解的資訊……'**
+  String get character_public_intro_hint;
+
+  /// No description provided for @desktop_chat_select_room.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'選擇一個聊天室吧！'**
+  String get desktop_chat_select_room;
+
+  /// No description provided for @world_new_story_failed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'無法建立新故事，請重試'**
+  String get world_new_story_failed;
+
+  /// No description provided for @creator_support_case_load_error.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'創作者案件載入失敗：{error}'**
+  String creator_support_case_load_error(String error);
+
+  /// No description provided for @legal_web_document_hint.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'網頁版將在新分頁開啟正式文件，方便完整閱讀。'**
+  String get legal_web_document_hint;
+
+  /// No description provided for @legal_web_open_document.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'開啟正式文件'**
+  String get legal_web_open_document;
 }
 
 class _AppLocalizationsDelegate

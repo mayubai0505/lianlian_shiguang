@@ -42,7 +42,7 @@ class _WorldSecretChaptersPageState extends State<WorldSecretChaptersPage> {
   Future<void> _read(Map<String, dynamic> entry) async {
     if (_openingChapter || !mounted) return;
     if (entry['unlocked'] != true) {
-      ToastUtils.showCenterToast(context, '劇情還未解鎖喔~');
+      ToastUtils.showCenterToast(context, AppLocalizations.of(context)!.world_secret_locked_toast);
       return;
     }
     setState(() => _openingChapter = true);
@@ -114,12 +114,13 @@ class _WorldSecretChaptersPageState extends State<WorldSecretChaptersPage> {
             const chapterNumbers = ['一','二','三','四','五','六','七','八','九','十','十一','十二'];
             final orderNumber = int.tryParse((chapter['order'] ?? '').toString());
             final order = orderNumber != null && orderNumber >= 1 && orderNumber <= chapterNumbers.length
-                ? chapterNumbers[orderNumber - 1] : '?';
-            final title = (chapter['title'] ?? '未命名篇章').toString();
+                ? (Localizations.localeOf(context).languageCode == 'zh'
+                    ? chapterNumbers[orderNumber - 1] : orderNumber.toString()) : '?';
+            final title = (chapter['title'] ?? l10n.world_secret_untitled).toString();
             return ListTile(
               leading: Icon(opened ? Icons.lock_open : Icons.lock_outline),
-              title: Text('第$order篇章　$title'),
-              subtitle: Text(opened ? '已解鎖・點擊閱讀' : '????'),
+              title: Text(l10n.world_secret_chapter_label(order, title)),
+              subtitle: Text(opened ? l10n.world_secret_chapters_unlocked1 : '????'),
               trailing: opened ? const Icon(Icons.chevron_right) : null,
               onTap: _openingChapter ? null : () => _read(chapter),
             );
@@ -130,7 +131,7 @@ class _WorldSecretChaptersPageState extends State<WorldSecretChaptersPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                child: Text('已解鎖 $unlockedCount / ${items.length}',
+                child: Text(l10n.world_secret_unlock_count(unlockedCount, items.length),
                     style: Theme.of(context).textTheme.bodyMedium),
               ),
               for (final chapter in items) chapterTile(chapter),

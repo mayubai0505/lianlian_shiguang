@@ -37,6 +37,7 @@ class MainPage extends StatefulWidget {
 
 class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   late int _selectedIndex;
+  bool _mainTabInteracted = false;
   late List<bool> _isPageActivated;
   bool _hasClaimedToday = false;
   bool _hasCheckedInToday = false;
@@ -139,7 +140,8 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
       final prefs = await SharedPreferences.getInstance();
       final savedIndex = prefs.getInt(key);
 
-      if (!mounted || savedIndex == null) return;
+      if (!mounted || savedIndex == null || _mainTabInteracted ||
+          FirebaseAuth.instance.currentUser?.uid != uid) return;
       if (savedIndex < 0 || savedIndex >= _pages.length) return;
 
       if (savedIndex != _selectedIndex) {
@@ -168,7 +170,8 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
           return;
         }
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+          if (!mounted || _mainTabInteracted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+          if (ModalRoute.of(context)?.isCurrent != true) return;
           Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => WorldChatPage(
               worldId: worldId,
@@ -187,7 +190,8 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
       if (characterId.isEmpty || sessionId.isEmpty) return;
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || _mainTabInteracted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+        if (ModalRoute.of(context)?.isCurrent != true) return;
 
         Navigator.of(context).pushNamed(
           '/chat',
@@ -660,6 +664,7 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
 
   // ✨ 3. 更新點擊邏輯
   void _onItemTapped(int index) {
+    _mainTabInteracted = true;
     // 從「瞬間」切往其他頁面時，
     // 主動關閉 Showcase 的提示氣泡。
     if (_selectedIndex == 3 && index != 3) {
@@ -683,12 +688,16 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
       return;
     }
 
+    if (_selectedIndex == 1) {
+      _encounterKey.currentState?.retainVisibleImagesForTabSwitch();
+    }
     setState(() {
       _selectedIndex = index;
       _isPageActivated[index] = true;
     });
 
     unawaited(_saveLastMainTab(index));
+    if (index == 1) _encounterKey.currentState?.onTabVisible();
   }
 
   // Desktop-only navigation: existing five tabs and their behavior remain unchanged.
@@ -773,9 +782,11 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
                       index: _selectedIndex,
                       children: List.generate(_pages.length, (index) {
                         // Keep every previously activated tab alive, as before.
-                        return _isPageActivated[index]
-                            ? _pages[index]
-                            : const SizedBox.shrink();
+                        if (!_isPageActivated[index]) return const SizedBox.shrink();
+                        return index == 1
+                            ? TickerMode(enabled: index == _selectedIndex,
+                                child: SelectChatPage(key: _encounterKey, isActive: index == _selectedIndex))
+                            : _pages[index];
                       }),
                     ),
                   ),

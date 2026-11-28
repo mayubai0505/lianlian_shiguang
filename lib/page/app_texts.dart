@@ -130,8 +130,7 @@ class _LegalDocumentPageState
 
   Widget _buildWebLegalPage(BuildContext context) {
     final theme = Theme.of(context);
-    final locale = Localizations.localeOf(context).languageCode;
-    final isChinese = locale == 'zh';
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -160,9 +159,7 @@ class _LegalDocumentPageState
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  isChinese
-                      ? '網頁版將在新分頁開啟正式文件，方便完整閱讀。'
-                      : 'Open the official document in a new browser tab.',
+                  l10n.legal_web_document_hint,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.notoSerifTc(
                     fontSize: 14,
@@ -174,7 +171,7 @@ class _LegalDocumentPageState
                 FilledButton.icon(
                   onPressed: _openWebDocument,
                   icon: const Icon(Icons.open_in_new),
-                  label: Text(isChinese ? '開啟正式文件' : 'Open document'),
+                  label: Text(l10n.legal_web_open_document),
                 ),
               ],
             ),

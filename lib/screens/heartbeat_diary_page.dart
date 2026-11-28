@@ -80,6 +80,7 @@ class _HeartbeatDiaryPageState extends State<HeartbeatDiaryPage> {
   late bool _storyClaimed;
   late bool _socialClaimed;
   late bool _monthlyClaimed;
+  final Set<String> _claiming = <String>{};
 
   @override
   void initState() {
@@ -394,7 +395,8 @@ class _HeartbeatDiaryPageState extends State<HeartbeatDiaryPage> {
 
     final displayedProgress = progress > goal ? goal : progress;
     final isCompleted = progress >= goal;
-    final canClaim = isCompleted && !isClaimed;
+    final busy = _claiming.contains(assetPath);
+    final canClaim = isCompleted && !isClaimed && !busy;
 
     final String statusText;
 
@@ -500,7 +502,15 @@ class _HeartbeatDiaryPageState extends State<HeartbeatDiaryPage> {
               // 狀態按鈕
               // ==============================
               GestureDetector(
-                onTap: canClaim ? onClaim : null,
+                onTap: canClaim ? () async {
+                  if (_claiming.contains(assetPath)) return;
+                  setState(() => _claiming.add(assetPath));
+                  try {
+                    await onClaim();
+                  } finally {
+                    if (mounted) setState(() => _claiming.remove(assetPath));
+                  }
+                } : null,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   constraints: const BoxConstraints(
@@ -521,7 +531,12 @@ class _HeartbeatDiaryPageState extends State<HeartbeatDiaryPage> {
                       ),
                     ),
                   ),
-                  child: Text(
+                  child: busy
+                      ? Center(child: SizedBox.square(
+                          dimension: 15,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: primary),
+                        ))
+                      : Text(
                     statusText,
                     textAlign: TextAlign.center,
                     style: GoogleFonts.notoSerifTc(

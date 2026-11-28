@@ -260,15 +260,15 @@ class DesktopWidgetNativeService {
   static const String _registryPrefsKey = 'desktop_widget_registry_v1';
 
   static Map<String, String> get _statusLabels => <String, String>{
-    'mood': '心情',
-    'currentState': appL10n.widget_key_message,
-    'location': appL10n.widget_key_message_variant_b,
-    'relationship': '關係',
-    'outfit': '衣著',
-    'weather': '天氣',
-    'thought': '想法',
-    'action': '動作',
-    'affinity': '好感度',
+    'mood': appL10n.desktop_widget_mood1,
+    'currentState': appL10n.desktop_widget_current_state1,
+    'location': appL10n.desktop_widget_location1,
+    'relationship': appL10n.desktop_widget_relationship1,
+    'outfit': appL10n.desktop_widget_outfit1,
+    'weather': appL10n.desktop_widget_weather1,
+    'thought': appL10n.desktop_widget_thought1,
+    'action': appL10n.desktop_widget_action1,
+    'affinity': appL10n.desktop_widget_affinity1,
   };
 
   static String _statusDisplayValue(
@@ -1435,9 +1435,9 @@ class DesktopWidgetNativeService {
       }
 
       if (firstMetAt == null) {
-        return const <String>[
-          '和他相遇',
-          '尚未有相遇紀錄',
+        return <String>[
+          appL10n.desktop_widget_first_met1,
+          appL10n.widget_build_birthday_countdown_lines_message_variant_b,
         ];
       }
 
@@ -1446,14 +1446,14 @@ class DesktopWidgetNativeService {
       final days = today.difference(firstDay).inDays + 1;
 
       return <String>[
-        '和他相遇',
+        appL10n.desktop_widget_first_met1,
         appL10n.widget_build_birthday_countdown_lines_message_days_variant_b(days < 1 ? 1 : days),
       ];
     } catch (error) {
       debugPrint('⚠️ Widget 讀取相遇天數失敗：$error');
-      return const <String>[
-        '和他相遇',
-        '尚未有相遇紀錄',
+      return <String>[
+        appL10n.desktop_widget_first_met1,
+        appL10n.widget_build_birthday_countdown_lines_message_variant_b,
       ];
     }
   }
@@ -1483,13 +1483,13 @@ class DesktopWidgetNativeService {
     final days = eventDay.difference(today).inDays;
 
     final countdown = days > 0
-        ? '還有 $days 天'
+        ? appL10n.desktop_widget_days_remaining1(days)
         : days == 0
-        ? '就是今天'
+        ? appL10n.desktop_widget_days_today1
         : appL10n.widget_build_birthday_countdown_lines_message_elapsed_days(days.abs());
 
     return <String>[
-      content.isEmpty ? '重要的日子' : content,
+      content.isEmpty ? appL10n.desktop_widget_important_day1 : content,
       countdown,
       if (reminder.isNotEmpty) reminder,
     ].take(4).toList();

@@ -14,6 +14,11 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
+    <!-- 語音通話不使用背景相機；排除套件附帶的視訊前景服務權限 -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_CAMERA"
+        tools:node="remove" />
+
     <!-- 防止套件在合併 Manifest 時重新加入完整相簿權限 -->
     <uses-permission
         android:name="android.permission.READ_MEDIA_IMAGES"
@@ -99,6 +104,12 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+
+        <!-- CallKit 僅使用語音通話，不啟用視訊前景服務類型 -->
+        <service
+            android:name="com.hiennv.flutter_callkit_incoming.CallkitNotificationService"
+            android:foregroundServiceType="phoneCall|microphone"
+            tools:replace="android:foregroundServiceType" />
 
         <!-- 戀戀拾光桌面小工具 -->
         <receiver

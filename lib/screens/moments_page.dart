@@ -1449,14 +1449,19 @@ class _PersistentFeedState extends State<PersistentFeed>
         }
 
         _preloadedMomentImages.add(url);
-
+        if (_preloadedMomentImages.length > 96) {
+          _preloadedMomentImages.remove(_preloadedMomentImages.first);
+        }
         precacheImage(
-          CachedNetworkImageProvider(url),
+          url == moment.imageUrl?.trim()
+              ? ResizeImage.resizeIfNeeded(1080, null, CachedNetworkImageProvider(url))
+              : CachedNetworkImageProvider(url),
           context,
-        ).catchError((error) {
-          _preloadedMomentImages.remove(url);
-          debugPrint('預載動態圖片失敗：$url，$error');
-        });
+          onError: (error, _) {
+            _preloadedMomentImages.remove(url);
+            debugPrint('預載動態圖片失敗：$error');
+          },
+        );
       }
     }
   }
@@ -1773,6 +1778,7 @@ class _PersistentFeedState extends State<PersistentFeed>
                 final moment = filteredMoments[index];
 
                 return MomentCard(
+                  key: ValueKey(moment.id),
                   moment: moment,
                   currentUserId: widget.userId,
                   showFeatureTips: index == 0 &&

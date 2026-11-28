@@ -1904,7 +1904,7 @@
   "shop_tab_history": "Lịch sử giao dịch",
   "shop_empty_history": "Hiện chưa có lịch sử nạp Hoa nào!",
   "shop_unknown_item": "Mục không xác định",
-  "shop_first_purchase_bonus": "Thưởng 20% cho lần mua đầu!",
+  "shop_first_purchase_bonus": "Mua đầu +100%",
   "story_summary_title": "Câu chuyện của chúng ta",
   "story_summary_empty_content": "Nội dung tóm tắt đang trống.",
   "story_summary_deleted_toast": "Đã xóa ký ức này",
@@ -1954,7 +1954,8 @@
     }
   },
   "shop_log_monthly_card": "Kích hoạt: Khế ước Tinh quang (Tặng điểm tức thì từ thẻ tháng)",
-  "shop_log_top_up_double": "Nạp điểm: {points} điểm (bao gồm thưởng thêm 20% cho lần mua đầu tiên)",  "@shop_log_top_up_double": {
+  "shop_log_top_up_double": "Nạp điểm: {points} điểm (bao gồm thưởng thêm 100% cho lần mua đầu tiên)",
+  "@shop_log_top_up_double": {
     "placeholders": {
       "points": {
         "type": "int"
@@ -1978,7 +1979,7 @@
       }
     }
   },
-  "shop_purchase_success_double_bonus": "Chúc mừng! Bạn đã nhận được ưu đãi thưởng thêm 20% cho lần mua đầu tiên!",
+  "shop_purchase_success_double_bonus": "Chúc mừng! Bạn đã nhận được ưu đãi thưởng thêm 100% cho lần mua đầu tiên!",
   "shop_purchase_awesome": "Tuyệt quá",
   "shop_purchase_failed_title": "Mua hàng bị hủy hoặc thất bại",
   "shop_purchase_failed_body": "Chưa thực hiện khấu trừ tiền.\n\n(Mã lỗi: {errorCode})",
@@ -2154,12 +2155,12 @@
       }
     }
   },
-  "passGuideTitle": "Cẩm nang độc quyền Thẻ Tháng Luyến Luyến",
+  "passGuideTitle": "Tại sao bạn cần có Thẻ Tháng?",
   "passGuideRegenerateTitle": "Tại sao bạn lại cần chức năng \"Tạo lại\"?",
   "passGuideRegenerateContent": "AI đôi khi sẽ giống như một khúc gỗ ngốc nghếch, không hiểu phong tình. Khi gặp phải câu trả lời không ưng ý, chỉ cần nhấn tạo lại là giống như thời gian quay ngược vậy! Bạn có thể khiến anh ấy suy nghĩ lại, cho đến khi nói ra câu thoại hoàn hảo khiến tim bạn đập loạn nhịp.",
   "passGuideAffectionTitle": "Tăng tốc độ hảo cảm thì có tác dụng gì?",
   "passGuideAffectionContent": "Trong game, độ hảo cảm là chiếc chìa khóa duy nhất để mở khóa \"bí mật sâu kín\" và \"ảnh riêng tư thân mật\" của nhân vật. Việc được cộng thêm 20% sẽ giúp bạn bước vào sâu trong tim anh ấy nhanh hơn những người khác.",
-  "passGuideUnlockButton": "Mình đã hiểu, mở khóa ngay!",
+  "passGuideUnlockButton": "Đóng",
   "pleaseWait": "Vui lòng chờ",
   "createNewProfileTitle": "Tạo Hồ Sơ Thập Quang Mới",
   "editProfileTitle": "Chỉnh Sửa Hồ Sơ Thập Quang",
@@ -6541,7 +6542,6 @@
   "characterEditWorldLore": "Bối cảnh thế giới (Cài đặt hệ thống)",
   "characterEditWorldLoreDescription": "Bối cảnh, quy tắc, địa điểm và sự kiện trong thế giới để AI nhập vai. Nội dung này không hiển thị trên thẻ giới thiệu nhân vật.",
   "characterEditWorldLoreHint": "Ví dụ: bối cảnh thế giới, phe phái và tổ chức, quy tắc đặc biệt, sự kiện quan trọng…",
-  "@@locale": "vi",
   "worldAboutUsTitle": "Về chúng ta",
   "worldAboutUsAddMemory": "Thêm kỷ niệm",
   "worldAboutUsEditMemory": "Sửa kỷ niệm",
@@ -6971,5 +6971,637 @@
   "store_pack_1290_name1": "Gói Chân Ái",
   "store_pack_1314_name1": "Gói Trọn Đời",
   "store_pack_1930_name1": "Gói Thề Ước",
-  "store_pack_2990_name1": "Gói Tình Nhân Vĩnh Cửu"
+  "store_pack_2990_name1": "Gói Tình Nhân Vĩnh Cửu",
+  "shop_monthly_v2_name": "Khế Ước Ánh Trăng",
+  "shop_monthly_v2_renewal": "Hiệu lực 30 ngày. Gia hạn thủ công, không tự động trừ tiền.",
+  "monthly_v2_daily_title": "Quà tặng hằng ngày",
+  "monthly_v2_daily_desc": "Nhận 30 Hoa mỗi ngày trong Nhật ký rung động suốt 30 ngày thẻ có hiệu lực.",
+  "monthly_v2_topup_title": "Ưu đãi nạp của thành viên",
+  "monthly_v2_topup_desc": "Nhận thêm 5% cho mỗi gói Hoa trong thời gian hiệu lực, không giới hạn số lần mua. Có thể cộng dồn với ưu đãi mua lần đầu của từng gói.",
+  "monthly_v2_collection_title": "Bộ sưu tập độc quyền",
+  "monthly_v2_collection_desc": "Khung ảnh đại diện, 8 nhãn dán và nền trò chuyện. Nhận từ hộp thư để sở hữu vĩnh viễn. Mỗi bộ chỉ nhận được một lần.",
+  "monthly_v2_badge_title": "Huy hiệu Khế Ước Ánh Trăng",
+  "monthly_v2_badge_desc": "Hiển thị khi thẻ còn hiệu lực và tự ẩn khi hết hạn.",
+  "monthly_v2_max_total": "Tối đa 1.150 Hoa nếu nhận đủ mỗi ngày",
+  "shop_v2_preview": "Bản thử nghiệm ngày 1/12 · Vui lòng dùng thanh toán thử nghiệm của nền tảng",
+  "shop_first_bonus_percent": "Mua đầu +{percent}%",
+  "@shop_first_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "shop_member_bonus_percent": "Hội viên +{percent}%",
+  "@shop_member_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "monthly_v2_task_locked": "Kích hoạt Khế Ước Ánh Trăng để mở nhiệm vụ này.",
+  "heartbeat_tasks_load_failed": "Không tải được nhiệm vụ. Hãy quay lại và thử lại.",
+  "passGuideV2Title": "Thẻ phù hợp với ai?",
+  "passGuideV2Content": "Nếu bạn trò chuyện mỗi ngày, thường xuyên nạp hoặc thích sưu tập, thẻ giúp bạn lên kế hoạch chi tiêu cho trò chuyện. Nếu quà miễn phí đã đủ, bạn không cần vội mua.",
+  "monthly_v2_collection_claim": "Nhận bộ sưu tập độc quyền trong hộp thư.",
+  "reward_claim_named": "Đã nhận: {name}",
+  "@reward_claim_named": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "comment_photo_reload": "Tải lại",
+  "limited_memory_permission": "Hiện chưa thể tạo kỷ niệm này. Hãy kiểm tra điều kiện sự kiện và nhân vật.",
+  "limited_memory_conditions": "Sự kiện, chi phí hoặc số hoa có thể đã thay đổi. Hãy kiểm tra rồi thử lại.",
+  "limited_memory_data_changed": "Dữ liệu đã thay đổi. Hãy kiểm tra lại ảnh nhân vật và cài đặt sự kiện.",
+  "limited_memory_status_unknown": "Chưa thể xác nhận kết quả. Hãy kiểm tra lại trạng thái.",
+  "limited_memory_refunded": "Lần tạo trước thất bại. Đã hoàn tất hoàn hoa.",
+  "limited_memory_generate_again": "Tạo thêm kỷ niệm độc quyền",
+  "limited_memory_generate": "Tạo kỷ niệm độc quyền",
+  "limited_memory_confirm_cost": "Tốn {cost} hoa. Mỗi thẻ có thể khác nhau, thẻ đã lưu không bị ghi đè; lỗi sẽ tự động hoàn hoa. Tạo ngay?",
+  "@limited_memory_confirm_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_confirm_generate": "Xác nhận tạo",
+  "limited_memory_pending_short": "Một kỷ niệm đang được xử lý. Hãy kiểm tra sau.",
+  "limited_memory_weaving": "Đang dệt nên kỷ niệm riêng của bạn…",
+  "limited_memory_count": "Đã lưu {count} kỷ niệm độc quyền",
+  "@limited_memory_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_latest": "Xem kỷ niệm mới nhất",
+  "limited_memory_all_collection": "Xem toàn bộ bộ sưu tập",
+  "limited_memory_pending": "Tài khoản đang xử lý một kỷ niệm. Hãy kiểm tra lại sau. Không thanh toán hai lần.",
+  "limited_memory_refresh": "Kiểm tra lại trạng thái",
+  "limited_memory_reference": "Chọn ảnh tham chiếu nhân vật",
+  "limited_memory_no_image": "Nhân vật này hiện không có ảnh khả dụng.",
+  "limited_memory_cost": "Mỗi lần tạo: {cost} hoa",
+  "@limited_memory_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_again_cost": "Tạo lại · {cost} hoa",
+  "@limited_memory_generate_again_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_cost": "Tạo kỷ niệm độc quyền · {cost} hoa",
+  "@limited_memory_generate_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_regenerate_note": "Có thể tạo lại trong sự kiện hoặc xóa thẻ không muốn giữ trong bộ sưu tập.",
+  "limited_memory_unavailable": "Sự kiện hoặc chương chưa mở tính năng tạo. Vẫn có thể xem bộ sưu tập hiện có.",
+  "limited_memory_image_retry": "Chưa tải được ảnh. Hãy thử lại từ bộ sưu tập.",
+  "limited_memory_saved": "Đã lưu vĩnh viễn vào hồ sơ Shiguang",
+  "limited_memory_view_collection": "Xem bộ sưu tập",
+  "limited_memory_delete_title": "Xóa kỷ niệm độc quyền?",
+  "limited_memory_delete_notice": "Không thể khôi phục sau khi xóa, hoa đã dùng không được hoàn. Có thể trả phí tạo lại trong sự kiện. Các bộ sưu tập khác không bị ảnh hưởng.",
+  "limited_memory_delete": "Xóa kỷ niệm độc quyền",
+  "role_agreement_call_loading": "Cuộc gọi nhân vật · Đang tải…",
+  "role_agreement_call_decline": "Từ chối",
+  "role_agreement_call_answer": "Nghe máy",
+  "role_agreement_call_connecting": "Đang kết nối…",
+  "role_agreement_call_title": "Hẹn Shiguang · Cuộc gọi nhân vật",
+  "role_agreement_call_ringing": "Đang gọi cho bạn…",
+  "role_agreement_call_cost": "Trừ 20 hoa khi kết nối",
+  "role_agreement_call_decline_error": "Không thể từ chối: {error}",
+  "@role_agreement_call_decline_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_answer_error": "Không thể nghe máy: {error}",
+  "@role_agreement_call_answer_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_open_error": "Không thể mở cuộc gọi đã hẹn: {error}",
+  "@role_agreement_call_open_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_missing": "Không tìm thấy cuộc gọi đã hẹn. Hãy tạo lại lịch hẹn.",
+  "role_agreement_call_unavailable": "Hiện không thể nghe máy. Hãy thử lại sau.",
+  "role_agreement_call_already_answered": "Cuộc gọi này đã được trả lời.",
+  "role_agreement_call_closed": "Màn hình cuộc gọi đã đóng",
+  "role_agreement_missing": "Không tìm thấy lịch hẹn nhân vật",
+  "role_agreement_call_ended_or_early": "Cuộc gọi đã hẹn đã kết thúc hoặc chưa đến giờ",
+  "role_agreement_call_character_missing": "Không tìm thấy nhân vật gọi đến",
+  "role_agreement_modify_confirm": "Đổi lịch hẹn Shiguang?",
+  "role_agreement_original_time": "Ban đầu: {time}",
+  "@role_agreement_original_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_new_time": "Đổi thành: {time}",
+  "@role_agreement_new_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_keep_call": "Giữ phương thức gọi ban đầu",
+  "role_agreement_keep_notification": "Giữ nhắc nhở tin nhắn miễn phí ban đầu",
+  "role_agreement_modify_note": "Trước khi xác nhận, lịch hẹn cũ không đổi và không tạo cuộc gọi thứ hai.",
+  "role_agreement_keep_original": "Giữ lịch hẹn cũ",
+  "role_agreement_future_time": "Chọn thời gian hẹn trong tương lai",
+  "role_agreement_modify_error": "Đổi thất bại. Lịch hẹn cũ giữ nguyên: {error}",
+  "@role_agreement_modify_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_updating": "Đang cập nhật…",
+  "role_agreement_create": "Tạo lịch hẹn Shiguang?",
+  "role_agreement_confirm_datetime": "Xác nhận ngày và giờ",
+  "role_agreement_free_notification": "Nhắc nhở tin nhắn nhân vật (miễn phí)",
+  "role_agreement_paid_call": "Cuộc gọi nhân vật (20 hoa khi nghe máy)",
+  "role_agreement_schedule_note": "Thông báo sẽ được lên lịch sau khi xác nhận. Chỉ trừ 20 hoa khi bạn xác nhận nghe máy.",
+  "role_agreement_save_error": "Không thể lưu lịch hẹn: {error}",
+  "@role_agreement_save_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_confirm": "Xác nhận lịch hẹn",
+  "role_agreement_modified": "Đã đổi lịch hẹn. Không nhắc vào giờ cũ nữa.",
+  "role_agreement_created": "Đã tạo lịch hẹn! Xem Lịch hẹn nhân vật trong ghi chú nhân vật.",
+  "role_agreement_dnd_on": "Đã bật không làm phiền (23:00–08:00)",
+  "role_agreement_dnd_settings": "Cài đặt không làm phiền",
+  "role_agreement_dnd_title": "Không làm phiền lịch hẹn",
+  "role_agreement_dnd_disable_note": "Đã bật không làm phiền 23:00–08:00. Lịch hẹn trong giờ này không gửi nhắc nhở hay gọi lại sau. Tắt không?",
+  "role_agreement_dnd_enable_note": "Bật không làm phiền 23:00–08:00? Lịch hẹn sẽ được đánh dấu chưa gửi trong giờ không làm phiền và không gọi bù.",
+  "role_agreement_dnd_disable": "Tắt không làm phiền",
+  "role_agreement_dnd_enable": "Bật không làm phiền",
+  "role_agreement_dnd_error": "Không thể cài đặt không làm phiền: {error}",
+  "@role_agreement_dnd_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_cancel_title": "Hủy lịch hẹn nhân vật?",
+  "role_agreement_cancel_note": "Sau khi hủy, lịch hẹn sẽ không được thực hiện.",
+  "role_agreement_confirm_cancel": "Xác nhận hủy",
+  "role_agreement_cancelled": "Đã hủy lịch hẹn nhân vật",
+  "role_agreement_cannot_edit": "Lịch hẹn đã bắt đầu hoặc không thể chỉnh sửa",
+  "role_agreement_chat_missing": "Không tìm thấy thông tin phòng chat của lịch hẹn",
+  "role_agreement_edit": "Chỉnh sửa lịch hẹn nhân vật",
+  "role_agreement_edit_datetime": "Chạm để đổi ngày và giờ",
+  "role_agreement_keep_time": "Giữ giờ cũ",
+  "role_agreement_time_updated": "Đã cập nhật giờ hẹn",
+  "role_agreement_delete_title": "Xóa lịch hẹn nhân vật?",
+  "role_agreement_delete_note": "Nhắc nhở chưa gửi cũng bị hủy. Không thể hoàn tác sau khi xóa.",
+  "role_agreement_deleted": "Đã xóa lịch hẹn nhân vật",
+  "role_agreement_sign_in": "Đăng nhập để xem lịch hẹn nhân vật",
+  "role_agreement_load_error": "Không thể tải lịch hẹn: {error}",
+  "@role_agreement_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_empty": "Chưa có lịch hẹn nhân vật",
+  "role_agreement_empty_note": "Hẹn giờ nhắc nhở trong chế độ trò chuyện thường và xác nhận. Lịch hẹn sẽ hiện ở đây.",
+  "role_agreement_incoming": "Cuộc gọi nhân vật",
+  "role_agreement_reminder": "Nhắc nhở tin nhắn",
+  "role_agreement_no_content": "Chưa có nội dung lịch hẹn",
+  "role_agreement_charge_note": "Xác nhận trừ 20 hoa trước khi nghe; không nghe thì không mất hoa.",
+  "role_agreement_time_pending": "Giờ chờ xác nhận",
+  "role_agreement_status_scheduled": "Đã hẹn",
+  "role_agreement_status_pending": "Nhắc nhở chờ kích hoạt",
+  "role_agreement_status_missed": "Không nghe máy",
+  "role_agreement_status_ringing": "Chờ nghe máy",
+  "role_agreement_status_accepted": "Đang gọi",
+  "role_agreement_status_refunded": "Kết nối thất bại (đã hoàn hoa)",
+  "role_agreement_status_delivery_failed": "Gửi thông báo thất bại",
+  "role_agreement_status_dnd": "Không gửi trong giờ không làm phiền",
+  "role_agreement_status_unknown": "Trạng thái: {status}",
+  "@role_agreement_status_unknown": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_status_completed": "Đã hoàn thành",
+  "role_agreement_status_cancelled": "Đã hủy",
+  "ui_sign_in_again": "Đăng nhập lại rồi thử lại.",
+  "world_regenerate_insufficient": "Không đủ hoa. Tạo lại cần {price} hoa.",
+  "@world_regenerate_insufficient": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_paid_confirm": "Đã hết 3 lượt tạo lại miễn phí hôm nay. Chế độ trả lời ban đầu tốn {price} hoa. Tiếp tục?",
+  "@world_regenerate_paid_confirm": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_mode_cost_success": "{price} hoa mỗi phản hồi thành công",
+  "@world_mode_cost_success": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_photo_unavailable": "AI thế giới chưa hỗ trợ tải lên và nhận diện ảnh. Ảnh không được gửi và không trừ hoa cho đến khi API media sẵn sàng.",
+  "world_character_state": "{name} · Trạng thái nhân vật",
+  "@world_character_state": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_segment_confirm": "Chỉ xóa đoạn này của “{speaker}”? Nhân vật khác và lời dẫn vẫn giữ nguyên. Không thể hoàn tác.",
+  "@world_delete_segment_confirm": {
+    "placeholders": {
+      "speaker": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_selected_confirm": "Xóa {count} đoạn hội thoại đã chọn? Nhân vật và lời dẫn chưa chọn vẫn giữ nguyên. Không thể hoàn tác.",
+  "@world_delete_selected_confirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_screenshot_title": "Khoảnh khắc riêng cùng {name}",
+  "@world_screenshot_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_selected_count": "Đã chọn {count} đoạn (chạm để chọn thêm)",
+  "@world_selected_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_tooltip": "Tạo lại (3 lần miễn phí mỗi ngày, sau đó tính theo chế độ)",
+  "world_continue_tooltip": "Tiếp tục phản hồi (tính phí theo chế độ hiện tại)",
+  "world_retry_after_back": "{error}\nQuay lại rồi thử lại.",
+  "@world_retry_after_back": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "world_brand_footer": "Luyến Luyến Thập Quang · Thế giới mở",
+  "activity_daily_checkin": "Điểm danh sự kiện hằng ngày",
+  "activity_daily_note": "Điểm danh hằng ngày để nhận thưởng (đặt lại 00:00 giờ Đài Loan).",
+  "activity_checkin_success": "Điểm danh thành công! Nhận {amount} {reward}!",
+  "@activity_checkin_success": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_failed": "Điểm danh thất bại. Hãy thử lại sau.",
+  "activity_checkin_closed": "Điểm danh sự kiện hiện chưa mở",
+  "activity_checkin_login": "Đăng nhập để nhận thưởng điểm danh sự kiện",
+  "activity_checkin_load_failed": "Không thể tải lịch sử điểm danh",
+  "activity_today_reward": "Thưởng hôm nay: {reward}",
+  "@activity_today_reward": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_days": "Tổng ngày điểm danh sự kiện: {days}",
+  "@activity_checkin_days": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "activity_checkin_claim": "Nhận thưởng điểm danh hôm nay",
+  "creator_monthly_combined_note": "Công khai tổng cộng 3 nhân vật hoặc thế giới để nhận 300 hoa.",
+  "creator_monthly_breakdown": "Nhân vật công khai: {characters} · Thế giới công khai: {worlds}",
+  "@creator_monthly_breakdown": {
+    "placeholders": {
+      "characters": {
+        "type": "int"
+      },
+      "worlds": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_progress": "Tác phẩm công khai tháng này: {count} / 3",
+  "@creator_monthly_progress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_claim": "Nhận 300 hoa",
+  "creator_monthly_count_rule": "Nhân vật và thế giới công khai được tính chung. Mỗi tác phẩm tính một lần; tác phẩm riêng tư hoặc chưa công khai không được tính.",
+  "creator_monthly_verify_note": "Sau 3 tác phẩm công khai, nhận 300 hoa; máy chủ xác minh trạng thái nhận thưởng.",
+  "role_agreement_tab_memo": "Ghi chú của tôi",
+  "role_agreement_tab_appointments": "Lịch hẹn nhân vật",
+  "role_agreement_notice_call": "Hẹn Shiguang · Cuộc gọi nhân vật",
+  "role_agreement_notice_reminder": "Nhắc lịch hẹn Shiguang",
+  "role_agreement_notice_due": "Đã đến giờ hẹn",
+  "role_agreement_notice_view_call": "Xem cuộc gọi",
+  "role_agreement_notice_view_reminder": "Xem nhắc nhở",
+  "creator_monthly_remaining": "Còn thiếu {count} tác phẩm công khai",
+  "@creator_monthly_remaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_partial_failure": "Một số nhân vật không tải được. Kéo xuống để làm mới.",
+  "limited_memory_character_prompt": "Chọn nhân vật từng trò chuyện để tạo kỷ niệm riêng của sự kiện.",
+  "limited_memory_character_searching": "Đang tìm nhân vật từng trò chuyện… {checked} / {total}",
+  "@limited_memory_character_searching": {
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_public_chatted": "Nhân vật công khai từng trò chuyện",
+  "limited_memory_character_chat_first": "Trò chuyện với nhân vật yêu thích trước rồi tạo kỷ niệm độc quyền.",
+  "limited_memory_character_chatted": "Nhân vật từng trò chuyện",
+  "social_promotion_invite_title": "Chúc mừng bạn đã công khai tác phẩm!",
+  "social_promotion_invite_body": "Bạn muốn nhiều người chơi biết đến tác phẩm hơn? Chúng tôi sẵn lòng quảng bá miễn phí!",
+  "social_promotion_invite_later": "Để lần sau",
+  "social_promotion_invite_accept": "Đăng ký quảng bá",
+  "social_promotion_unsupported_format": "Định dạng không hỗ trợ. Chọn JPG, PNG, WEBP, MP4 hoặc MOV.",
+  "social_promotion_media_limit": "Ảnh tối đa 10 MB, video tối đa 50 MB.",
+  "social_promotion_media_size_invalid": "Kích thước tệp không đúng giới hạn.",
+  "social_promotion_incomplete": "Điền nội dung, tải tệp, điền tên và ID nhà sáng tạo rồi xác nhận đồng ý.",
+  "social_promotion_submitted": "Đã gửi yêu cầu quảng bá. Cảm ơn bạn đã sáng tạo!",
+  "social_promotion_title": "Chương trình quảng bá chính thức",
+  "social_promotion_hero_title": "Để nhiều người biết đến tác phẩm của bạn",
+  "social_promotion_hero_subtitle": "Mỗi tác phẩm đều xứng đáng được nhiều người biết đến.",
+  "social_promotion_intro": "Cảm ơn bạn đã tạo câu chuyện độc đáo trong Lianlian Shiguang! Để được quảng bá chính thức miễn phí, hãy gửi nội dung và một tệp đa phương tiện. Tên và ID nhà sáng tạo sẽ tự động được thêm ở cuối.",
+  "social_promotion_no_works": "Chưa có tác phẩm công khai đủ điều kiện. Hãy công khai nhân vật hoặc thế giới trước.",
+  "social_promotion_work": "Tác phẩm quảng bá",
+  "social_promotion_world": "Thế giới",
+  "social_promotion_published": "Đã quảng bá",
+  "social_promotion_pending": "Đã gửi · Chờ duyệt",
+  "social_promotion_return_reason": "Lý do trả lại: ",
+  "social_promotion_incomplete_previous": "Lần gửi trước chưa hoàn tất. Hãy chọn lại tệp rồi gửi.",
+  "social_promotion_caption": "Nội dung quảng bá",
+  "social_promotion_caption_hint": "Giới thiệu nhân vật hoặc thế giới của bạn với người chơi.",
+  "social_promotion_not_set": "Chưa thiết lập",
+  "social_promotion_creator_id": "ID nhà sáng tạo",
+  "social_promotion_appended": "Tự động thêm vào cuối nội dung, không cần nhập lại.",
+  "social_promotion_identity_required": "Hãy đặt biệt danh và ID người chơi trong hồ sơ trước.",
+  "social_promotion_media": "Tệp quảng bá",
+  "social_promotion_video": "Video",
+  "social_promotion_image": "Ảnh",
+  "social_promotion_preview": "Xem trước tệp",
+  "social_promotion_preview_unavailable": "Thiết bị không thể xem trước tệp này nhưng vẫn có thể tải tệp gốc lên.",
+  "social_promotion_preview_original": "Xem tệp gốc",
+  "social_promotion_upload": "Tải lên một ảnh hoặc video",
+  "social_promotion_replace": "Thay tệp",
+  "social_promotion_format_limits": "JPG / PNG / WEBP: 10 MB · MP4 / MOV: 50 MB",
+  "social_promotion_media_use": "Cách chúng tôi sử dụng tệp",
+  "social_promotion_images_use": "Ảnh: chúng tôi sẽ thêm tên trò chơi Lianlian Shiguang, thông báo nhân vật hoặc thế giới mới và tên nhà sáng tạo.",
+  "social_promotion_videos_use": "Video: giữ nguyên tác phẩm gốc, không chỉnh sửa thêm. Tệp sẽ dùng để quảng bá trên Instagram và Threads chính thức.",
+  "social_promotion_consent": "Tôi xác nhận có quyền sử dụng tệp và đồng ý để đội ngũ chính thức dùng nội dung cùng tệp đã gửi nhằm quảng bá trên mạng xã hội theo cách nêu trên.",
+  "social_promotion_sending": "Đang gửi… Vui lòng không rời trang",
+  "social_promotion_submit": "Gửi yêu cầu quảng bá",
+  "social_promotion_footer": "Miễn phí · Tự nguyện · Đăng sau khi được duyệt",
+  "social_promotion_studio_entry": "Đăng ký quảng bá chính thức miễn phí",
+  "social_promotion_load_failed": "Không thể tải tác phẩm: {error}",
+  "@social_promotion_load_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_status_failed": "Không thể tải trạng thái yêu cầu: {error}",
+  "@social_promotion_status_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_select_failed": "Không thể chọn tệp: {error}",
+  "@social_promotion_select_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_submit_failed": "Không thể hoàn tất yêu cầu: {error}",
+  "@social_promotion_submit_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_file_type": "Ảnh / video",
+  "world_secret_required_field": "Trường này là bắt buộc",
+  "world_secret_editor_explanation": "Viết nội dung chương bí mật. AI ưu tiên đối chiếu với sự kiện thực sự đã xảy ra trong truyện. Bạn có thể thêm điều kiện mở khóa dự phòng để xét lại khi nội dung không đạt. Cả hai đều cần bằng chứng thực tế trong truyện.",
+  "world_secret_backup_condition": "Điều kiện mở khóa dự phòng (không bắt buộc)",
+  "world_secret_condition_hint": "Chỉ mở khóa khi điều kiện thực sự đạt được trong truyện; không thể chỉ nhập số hoặc từ khóa.",
+  "world_secret_locked_toast": "Chưa mở khóa tình tiết này",
+  "world_secret_untitled": "Chương chưa đặt tên",
+  "world_secret_chapter_label": "Chương {number} · {title}",
+  "@world_secret_chapter_label": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "world_secret_unlock_count": "Đã mở khóa {unlocked} / {total}",
+  "@world_secret_unlock_count": {
+    "placeholders": {
+      "unlocked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "call_realtime_status": "Đang gọi trực tiếp",
+  "call_realtime_speaking": "{name} đang nói",
+  "@call_realtime_speaking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "call_realtime_unavailable": "{name} hiện không thể nghe máy.",
+  "@call_realtime_unavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_no_reschedule_target": "Không có lịch hẹn sắp tới để sửa. Hãy tạo lịch hẹn trước.",
+  "role_agreement_multiple_reschedule_targets": "Có nhiều lịch hẹn. Hãy chọn lịch cần sửa trong danh sách.",
+  "role_agreement_reschedule_time_unknown": "Không thể tự xác định thời gian mới. Hãy chọn ngày và giờ trong hộp thoại tiếp theo.",
+  "role_agreement_lookup_failed": "Không thể tải lịch hẹn. Vui lòng thử lại sau.",
+  "mail_reward_limited_frame": "Khung ảnh đại diện giới hạn",
+  "mail_reward_limited_sticker": "Nhãn dán giới hạn",
+  "character_public_intro_description": "Hiển thị trên thẻ hồ sơ công khai của nhân vật. Hãy viết phần giới thiệu cho người chơi.",
+  "character_public_intro_hint": "Giới thiệu bối cảnh, câu chuyện nhân vật và những điều người chơi cần biết…",
+  "desktop_chat_select_room": "Hãy chọn một phòng trò chuyện!",
+  "world_new_story_failed": "Không thể bắt đầu câu chuyện mới. Vui lòng thử lại.",
+  "creator_support_case_load_error": "Không thể tải yêu cầu hỗ trợ của nhà sáng tạo: {error}",
+  "@creator_support_case_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "legal_web_document_hint": "Mở tài liệu chính thức trong tab mới để đọc đầy đủ.",
+  "legal_web_open_document": "Mở tài liệu chính thức",
+  "character_edit_message_character_settings": "[Tính cách và thiết lập nhân vật]\n{value1}",
+  "@character_edit_message_character_settings": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message": "[Giọng điệu và phong cách nói]\n{value1}",
+  "@character_edit_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_variant_b": "[Tương tác xã hội và môi trường]\n{value1}",
+  "@character_edit_message_variant_b": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_back": "🚪 Quay lại ProfilePage ban đầu: {result}",
+  "@character_edit_message_back": {
+    "placeholders": {
+      "result": {}
+    }
+  },
+  "character_edit_save_character_message": "📦 Chuẩn bị chuyển {value1} mảnh ký ức:",
+  "@character_edit_save_character_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_complete": "✅ Đã chuyển xong {value1} mảnh ký ức",
+  "@character_edit_message_complete": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_background_start": "⏳ Bắt đầu tải trước Voice đầu tiên trong nền: {voiceId}",
+  "@character_edit_preload_first_voice_sample_message_background_start": {
+    "placeholders": {
+      "voiceId": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_update": "⚠️ Danh sách Voice đã cập nhật; bỏ qua kết quả tải trước cũ",
+  "character_edit_preload_first_voice_sample_message_background_complete": "✅ Đã tải trước Voice đầu tiên trong nền",
+  "character_edit_preload_first_voice_sample_message_failed": "⚠️ Không thể tải trước Voice đầu tiên:",
+  "character_edit_preload_first_voice_sample_message": "✅ matchVoiceFromBank trả về: {value1}",
+  "@character_edit_preload_first_voice_sample_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_error_voice": "Định dạng phản hồi của dịch vụ giọng nói không hợp lệ",
+  "character_edit_error_voice_variant_b": "Dịch vụ giọng nói không trả về previews",
+  "character_edit_message_success_voice_match": "✅ Đã khớp thành công {value1} giọng nói Voice Bank",
+  "@character_edit_message_success_voice_match": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_failed_match": "========== Ghép giọng Voice Bank thất bại ==========",
+  "character_edit_message_error_match": "========== Lỗi ghép giọng Voice Bank không xác định ==========",
+  "character_edit_preview_voice_sample_error_preview": "Định dạng phản hồi của dịch vụ nghe thử không hợp lệ",
+  "character_edit_preview_voice_sample_error_preview_variant_b": "Dữ liệu âm thanh nghe thử trống",
+  "character_edit_preview_voice_sample_error_failed_preview": "Không thể phân tích âm thanh nghe thử",
+  "character_edit_test_voice_settings_message_failed": "========== testVoiceSettings thất bại ==========",
+  "character_edit_confirm_voice_selection_message_selected": "✅ Đã chọn Voice ID thực: {realVoiceId}",
+  "@character_edit_confirm_voice_selection_message_selected": {
+    "placeholders": {
+      "realVoiceId": {}
+    }
+  },
+  "character_edit_confirm_voice_selection_message_save_failed_select": "========== Không thể lưu lựa chọn Voice Bank ==========",
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Không thể chọn giọng nói Voice Bank =========="
 }

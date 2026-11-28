@@ -1904,7 +1904,8 @@
   "shop_tab_history": "거래 내역",
   "shop_empty_history": "아직 꽃 기록이 없어요!",
   "shop_unknown_item": "알 수 없는 항목",
-  "shop_first_purchase_bonus": "첫 구매 20% 보너스!",  "story_summary_title": "우리의 이야기",
+  "shop_first_purchase_bonus": "첫 구매 +100%",
+  "story_summary_title": "우리의 이야기",
   "story_summary_empty_content": "요약 내용이 비어 있습니다.",
   "story_summary_deleted_toast": "이 추억을 삭제했습니다",
   "story_summary_empty_list": "여러분의 이야기가 아직 시작되지 않았어요...\n더 많이 대화해서 {name}님이\n첫 번째 추억을 기록하게 해주세요!",
@@ -1953,7 +1954,8 @@
     }
   },
   "shop_log_monthly_card": "활성화: 별빛 계약 (월간 카드 즉시 지급 포인트)",
-  "shop_log_top_up_double": "충전: {points}포인트 (첫 구매 보너스 20% 포함)",  "@shop_log_top_up_double": {
+  "shop_log_top_up_double": "충전: {points}포인트 (첫 구매 보너스 100% 포함)",
+  "@shop_log_top_up_double": {
     "placeholders": {
       "points": {
         "type": "int"
@@ -1977,7 +1979,7 @@
       }
     }
   },
-  "shop_purchase_success_double_bonus": "축하합니다! 첫 구매 보너스 20%를 획득했습니다!",
+  "shop_purchase_success_double_bonus": "축하합니다! 첫 구매 보너스 100%를 획득했습니다!",
   "shop_purchase_awesome": "최고예요",
   "shop_purchase_failed_title": "구매 취소 또는 실패",
   "shop_purchase_failed_body": "결제가 이루어지지 않았습니다.\n\n(에러 코드: {errorCode})",
@@ -2153,12 +2155,12 @@
       }
     }
   },
-  "passGuideTitle": "리엔리엔 월간 카드 전용 가이드",
+  "passGuideTitle": "월간 카드가 왜 필요할까요?",
   "passGuideRegenerateTitle": "'재생성' 기능이 왜 필요할까요?",
   "passGuideRegenerateContent": "AI는 가끔 눈치 없는 통나무처럼 굴 때가 있습니다. 마음에 들지 않는 답변을 받았다면, 재생성을 눌러 시간을 되돌려 보세요! 당신의 심장을 두근거리게 할 완벽한 대사를 말할 때까지 그를 다시 생각하게 만들 수 있습니다.",
   "passGuideAffectionTitle": "호감도 부스트는 어디에 쓰이나요?",
   "passGuideAffectionContent": "게임 속 호감도는 캐릭터의 '깊은 비밀'과 '친밀한 사생활 사진'을 해제할 수 있는 유일한 열쇠입니다. 20% 보너스 효과로 다른 사람들보다 더 빠르게 그의 마음 깊은 곳으로 다가가 보세요.",
-  "passGuideUnlockButton": "이해했습니다, 즉시 해제!",
+  "passGuideUnlockButton": "닫기",
   "pleaseWait": "잠시만 기다려 주세요",
   "createNewProfileTitle": "새 시광 프로필 만들기",
   "editProfileTitle": "시광 프로필 수정",
@@ -7020,5 +7022,637 @@
   "store_pack_1290_name1": "진정한 사랑 패키지",
   "store_pack_1314_name1": "평생 함께 패키지",
   "store_pack_1930_name1": "서약 패키지",
-  "store_pack_2990_name1": "영원한 연인 패키지"
+  "store_pack_2990_name1": "영원한 연인 패키지",
+  "shop_monthly_v2_name": "달빛의 계약",
+  "shop_monthly_v2_renewal": "유효 기간 30일. 수동으로 갱신하며 자동 결제되지 않습니다.",
+  "monthly_v2_daily_title": "매일 받는 특별 선물",
+  "monthly_v2_daily_desc": "월간 카드 유효 기간 동안 30일간 매일 설렘 일기에서 꽃 30송이를 받을 수 있습니다.",
+  "monthly_v2_topup_title": "회원 충전 혜택",
+  "monthly_v2_topup_desc": "유효 기간 중 모든 꽃 패키지 구매 시 5% 추가 지급. 횟수 제한 없이 각 패키지의 첫 구매 혜택과 중복 적용됩니다.",
+  "monthly_v2_collection_title": "달빛의 계약 한정 컬렉션",
+  "monthly_v2_collection_desc": "프로필 프레임, 스티커 8개, 채팅 배경. 우편함에서 받으면 영구 소장할 수 있으며 세트당 한 번만 받을 수 있습니다.",
+  "monthly_v2_badge_title": "달빛의 계약 회원 배지",
+  "monthly_v2_badge_desc": "유효 기간에 표시되며 만료되면 자동으로 숨겨집니다.",
+  "monthly_v2_max_total": "매일 수령 시 최대 꽃 1,150송이",
+  "shop_v2_preview": "12월 1일 테스트 미리보기 · 플랫폼 테스트 결제를 이용해 주세요",
+  "shop_first_bonus_percent": "첫 구매 +{percent}%",
+  "@shop_first_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "shop_member_bonus_percent": "회원 +{percent}%",
+  "@shop_member_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "monthly_v2_task_locked": "달빛의 계약을 활성화하면 이 임무를 잠금 해제할 수 있습니다.",
+  "heartbeat_tasks_load_failed": "임무를 불러오지 못했습니다. 돌아가서 다시 시도해 주세요.",
+  "passGuideV2Title": "어떤 여행자에게 좋을까요?",
+  "passGuideV2Content": "매일 캐릭터와 대화하거나 자주 충전하고 수집을 즐긴다면 채팅 예산을 계획하기 좋습니다. 무료 혜택만으로 충분하다면 서둘러 구매할 필요는 없습니다.",
+  "monthly_v2_collection_claim": "한정 컬렉션은 우편함에서 받아 주세요.",
+  "reward_claim_named": "수령 완료: {name}",
+  "@reward_claim_named": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "comment_photo_reload": "다시 불러오기",
+  "limited_memory_permission": "현재 이 추억을 생성할 수 없습니다. 이벤트 및 캐릭터 자격을 확인하세요.",
+  "limited_memory_conditions": "이벤트, 비용 또는 꽃 잔액이 변경되었을 수 있습니다. 확인 후 다시 시도하세요.",
+  "limited_memory_data_changed": "데이터가 변경되었습니다. 캐릭터 이미지와 이벤트 설정을 다시 확인하세요.",
+  "limited_memory_status_unknown": "생성 결과를 확인할 수 없습니다. 상태를 다시 확인하세요.",
+  "limited_memory_refunded": "지난 생성에 실패했으며 환불이 완료되었습니다.",
+  "limited_memory_generate_again": "한정 추억 다시 생성",
+  "limited_memory_generate": "한정 추억 생성",
+  "limited_memory_confirm_cost": "꽃 {cost}개를 사용합니다. 카드마다 결과가 다를 수 있으며 저장한 카드는 덮어쓰지 않습니다. 실패 시 자동 환불됩니다. 생성할까요?",
+  "@limited_memory_confirm_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_confirm_generate": "생성 확인",
+  "limited_memory_pending_short": "이미 추억을 처리 중입니다. 나중에 확인하세요.",
+  "limited_memory_weaving": "특별한 추억을 엮는 중…",
+  "limited_memory_count": "한정 추억 {count}장 수집 완료",
+  "@limited_memory_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_latest": "최근 추억 보기",
+  "limited_memory_all_collection": "전체 컬렉션 보기",
+  "limited_memory_pending": "계정에서 추억을 처리 중입니다. 나중에 확인하고 중복 결제하지 마세요.",
+  "limited_memory_refresh": "상태 다시 확인",
+  "limited_memory_reference": "캐릭터 참고 이미지 선택",
+  "limited_memory_no_image": "이 캐릭터는 현재 사용할 수 있는 이미지가 없습니다.",
+  "limited_memory_cost": "1회 생성: 꽃 {cost}개",
+  "@limited_memory_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_again_cost": "다시 생성 · 꽃 {cost}개",
+  "@limited_memory_generate_again_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_cost": "한정 추억 생성 · 꽃 {cost}개",
+  "@limited_memory_generate_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_regenerate_note": "이벤트 기간에 다시 생성하거나 컬렉션에서 원하지 않는 카드를 삭제할 수 있습니다.",
+  "limited_memory_unavailable": "현재 이벤트 또는 챕터에서 생성할 수 없습니다. 기존 컬렉션은 계속 볼 수 있습니다.",
+  "limited_memory_image_retry": "이미지를 불러올 수 없습니다. 컬렉션에서 다시 시도하세요.",
+  "limited_memory_saved": "습광 보관함에 영구 저장됨",
+  "limited_memory_view_collection": "컬렉션 보기",
+  "limited_memory_delete_title": "한정 추억을 삭제할까요?",
+  "limited_memory_delete_notice": "삭제는 되돌릴 수 없으며 사용한 꽃은 환불되지 않습니다. 이벤트 기간에 다시 유료 생성할 수 있으며 다른 컬렉션에는 영향이 없습니다.",
+  "limited_memory_delete": "한정 추억 삭제",
+  "role_agreement_call_loading": "캐릭터 전화 · 로딩 중…",
+  "role_agreement_call_decline": "거절",
+  "role_agreement_call_answer": "받기",
+  "role_agreement_call_connecting": "연결 중…",
+  "role_agreement_call_title": "습광 약속 · 캐릭터 전화",
+  "role_agreement_call_ringing": "당신에게 전화하는 중…",
+  "role_agreement_call_cost": "연결 후 꽃 20개가 차감됩니다",
+  "role_agreement_call_decline_error": "거절 실패: {error}",
+  "@role_agreement_call_decline_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_answer_error": "응답 실패: {error}",
+  "@role_agreement_call_answer_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_open_error": "예약 전화를 열 수 없습니다: {error}",
+  "@role_agreement_call_open_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_missing": "예약 전화를 찾을 수 없습니다. 약속을 다시 만드세요.",
+  "role_agreement_call_unavailable": "현재 받을 수 없습니다. 나중에 다시 시도하세요.",
+  "role_agreement_call_already_answered": "이미 응답한 전화입니다.",
+  "role_agreement_call_closed": "전화 화면이 닫혔습니다",
+  "role_agreement_missing": "캐릭터 약속을 찾을 수 없습니다",
+  "role_agreement_call_ended_or_early": "예약 전화가 종료되었거나 아직 시간이 되지 않았습니다",
+  "role_agreement_call_character_missing": "전화한 캐릭터를 찾을 수 없습니다",
+  "role_agreement_modify_confirm": "습광 약속을 변경할까요?",
+  "role_agreement_original_time": "기존: {time}",
+  "@role_agreement_original_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_new_time": "변경: {time}",
+  "@role_agreement_new_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_keep_call": "기존 캐릭터 전화 방식 유지",
+  "role_agreement_keep_notification": "기존 무료 메시지 알림 유지",
+  "role_agreement_modify_note": "확인 전까지 기존 약속은 변경되지 않으며 추가 전화도 생성되지 않습니다.",
+  "role_agreement_keep_original": "기존 약속 유지",
+  "role_agreement_future_time": "미래의 약속 시간을 선택하세요",
+  "role_agreement_modify_error": "변경 실패. 기존 약속은 유지됩니다: {error}",
+  "@role_agreement_modify_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_updating": "업데이트 중…",
+  "role_agreement_create": "습광 약속을 만들까요?",
+  "role_agreement_confirm_datetime": "날짜와 시간을 확인하세요",
+  "role_agreement_free_notification": "캐릭터 메시지 알림 (무료)",
+  "role_agreement_paid_call": "캐릭터 전화 (받으면 꽃 20개)",
+  "role_agreement_schedule_note": "확인 후 알림이 예약됩니다. 전화는 수신 확인 후에만 꽃 20개가 차감됩니다.",
+  "role_agreement_save_error": "약속 저장 실패: {error}",
+  "@role_agreement_save_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_confirm": "약속 확인",
+  "role_agreement_modified": "약속 시간을 변경했습니다. 기존 시간에는 알림이 전송되지 않습니다.",
+  "role_agreement_created": "약속을 만들었습니다! 캐릭터 메모의 캐릭터 약속에서 확인하세요.",
+  "role_agreement_dnd_on": "약속 방해 금지 켜짐 (23:00–08:00)",
+  "role_agreement_dnd_settings": "약속 방해 금지 설정",
+  "role_agreement_dnd_title": "캐릭터 약속 방해 금지",
+  "role_agreement_dnd_disable_note": "23:00–08:00 방해 금지가 켜져 있습니다. 이 시간의 약속은 알림이나 전화가 오지 않으며 나중에 다시 전화하지 않습니다. 끌까요?",
+  "role_agreement_dnd_enable_note": "23:00–08:00 방해 금지를 켤까요? 해당 시간의 약속은 미발송으로 표시되며 다시 전화하지 않습니다.",
+  "role_agreement_dnd_disable": "방해 금지 끄기",
+  "role_agreement_dnd_enable": "방해 금지 켜기",
+  "role_agreement_dnd_error": "방해 금지 설정 실패: {error}",
+  "@role_agreement_dnd_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_cancel_title": "캐릭터 약속을 취소할까요?",
+  "role_agreement_cancel_note": "취소하면 이 약속은 실행되지 않습니다.",
+  "role_agreement_confirm_cancel": "취소 확인",
+  "role_agreement_cancelled": "캐릭터 약속이 취소되었습니다",
+  "role_agreement_cannot_edit": "이미 시작되었거나 변경할 수 없는 약속입니다",
+  "role_agreement_chat_missing": "약속 채팅 정보가 없습니다",
+  "role_agreement_edit": "캐릭터 약속 수정",
+  "role_agreement_edit_datetime": "탭하여 날짜와 시간 변경",
+  "role_agreement_keep_time": "기존 시간 유지",
+  "role_agreement_time_updated": "약속 시간이 변경되었습니다",
+  "role_agreement_delete_title": "캐릭터 약속을 삭제할까요?",
+  "role_agreement_delete_note": "미발송 알림도 취소되며 삭제는 되돌릴 수 없습니다.",
+  "role_agreement_deleted": "캐릭터 약속이 삭제되었습니다",
+  "role_agreement_sign_in": "로그인하여 캐릭터 약속을 확인하세요",
+  "role_agreement_load_error": "약속 로딩 실패: {error}",
+  "@role_agreement_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_empty": "아직 캐릭터 약속이 없습니다",
+  "role_agreement_empty_note": "캐릭터의 일상 대화 모드에서 알림 시간을 정하고 확인하면 약속이 여기에 표시됩니다.",
+  "role_agreement_incoming": "캐릭터 전화",
+  "role_agreement_reminder": "메시지 알림",
+  "role_agreement_no_content": "약속 내용 없음",
+  "role_agreement_charge_note": "받기 전 꽃 20개 차감을 확인하며 미응답 시 차감하지 않습니다.",
+  "role_agreement_time_pending": "시간 확인 대기",
+  "role_agreement_status_scheduled": "예약됨",
+  "role_agreement_status_pending": "알림 활성화 대기",
+  "role_agreement_status_missed": "부재중",
+  "role_agreement_status_ringing": "응답 대기",
+  "role_agreement_status_accepted": "통화 중",
+  "role_agreement_status_refunded": "연결 실패 (꽃 환불 완료)",
+  "role_agreement_status_delivery_failed": "알림 전송 실패",
+  "role_agreement_status_dnd": "방해 금지 시간에 미발송",
+  "role_agreement_status_unknown": "상태: {status}",
+  "@role_agreement_status_unknown": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_status_completed": "완료",
+  "role_agreement_status_cancelled": "취소됨",
+  "ui_sign_in_again": "다시 로그인한 후 시도하세요.",
+  "world_regenerate_insufficient": "꽃이 부족합니다. 재생성에 꽃 {price}개가 필요합니다.",
+  "@world_regenerate_insufficient": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_paid_confirm": "오늘 무료 재생성 3회를 모두 사용했습니다. 원래 응답 모드에 따라 꽃 {price}개가 차감됩니다. 계속할까요?",
+  "@world_regenerate_paid_confirm": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_mode_cost_success": "성공한 응답당 꽃 {price}개",
+  "@world_mode_cost_success": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_photo_unavailable": "세계관 AI는 아직 사진 업로드와 인식을 지원하지 않습니다. 미디어 API가 준비될 때까지 사진은 전송되지 않고 꽃도 차감되지 않습니다.",
+  "world_character_state": "{name} · 캐릭터 상태",
+  "@world_character_state": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_segment_confirm": "‘{speaker}’의 이 부분만 삭제할까요? 다른 캐릭터와 내레이션은 유지됩니다. 되돌릴 수 없습니다.",
+  "@world_delete_segment_confirm": {
+    "placeholders": {
+      "speaker": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_selected_confirm": "선택한 대화 {count}개를 삭제할까요? 선택하지 않은 캐릭터와 내레이션은 유지됩니다. 되돌릴 수 없습니다.",
+  "@world_delete_selected_confirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_screenshot_title": "{name}와 함께한 특별한 시간",
+  "@world_screenshot_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_selected_count": "{count}개 선택됨 (더 선택 가능)",
+  "@world_selected_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_tooltip": "재생성 (하루 3회 무료, 이후 모드별 차감)",
+  "world_continue_tooltip": "응답 계속 (현재 모드에 따라 차감)",
+  "world_retry_after_back": "{error}\n돌아가 다시 시도하세요.",
+  "@world_retry_after_back": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "world_brand_footer": "연련습광 · 오픈 월드",
+  "activity_daily_checkin": "이벤트 일일 출석",
+  "activity_daily_note": "매일 출석하여 이벤트 보상을 받으세요 (대만 시간 00:00 초기화).",
+  "activity_checkin_success": "출석 성공! {amount} {reward} 획득!",
+  "@activity_checkin_success": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_failed": "출석 실패. 나중에 다시 시도하세요.",
+  "activity_checkin_closed": "이벤트 출석이 현재 열려 있지 않습니다",
+  "activity_checkin_login": "로그인하여 이벤트 출석 보상을 받으세요",
+  "activity_checkin_load_failed": "출석 기록 로딩 실패",
+  "activity_today_reward": "오늘의 보상: {reward}",
+  "@activity_today_reward": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_days": "이벤트 누적 출석: {days}일",
+  "@activity_checkin_days": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "activity_checkin_claim": "오늘 출석 보상 받기",
+  "creator_monthly_combined_note": "공개 캐릭터와 공개 월드를 합쳐 3개 달성하면 꽃 300개를 받을 수 있습니다.",
+  "creator_monthly_breakdown": "공개 캐릭터 {characters}개 · 공개 월드 {worlds}개",
+  "@creator_monthly_breakdown": {
+    "placeholders": {
+      "characters": {
+        "type": "int"
+      },
+      "worlds": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_progress": "이번 달 공개 작품: {count} / 3",
+  "@creator_monthly_progress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_claim": "꽃 300개 받기",
+  "creator_monthly_count_rule": "공개 캐릭터와 월드를 합산합니다. 각 작품은 한 번만 계산하며 비공개 또는 미공개 작품은 제외됩니다.",
+  "creator_monthly_verify_note": "공개 작품 3개 달성 후 꽃 300개를 받을 수 있으며 보상 수령 상태는 서버에서 검증합니다.",
+  "role_agreement_tab_memo": "내 메모",
+  "role_agreement_tab_appointments": "캐릭터 약속",
+  "role_agreement_notice_call": "습광 약속 · 캐릭터 전화",
+  "role_agreement_notice_reminder": "습광 약속 알림",
+  "role_agreement_notice_due": "약속 시간이 되었어요",
+  "role_agreement_notice_view_call": "전화 확인",
+  "role_agreement_notice_view_reminder": "알림 확인",
+  "creator_monthly_remaining": "공개 작품 {count}개 남음",
+  "@creator_monthly_remaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_partial_failure": "일부 캐릭터를 불러오지 못했습니다. 아래로 당겨 새로고침하세요.",
+  "limited_memory_character_prompt": "대화한 적 있는 캐릭터를 선택해 이벤트의 특별한 추억을 남기세요.",
+  "limited_memory_character_searching": "대화한 캐릭터 찾는 중… {checked} / {total}",
+  "@limited_memory_character_searching": {
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_public_chatted": "대화한 공개 캐릭터",
+  "limited_memory_character_chat_first": "좋아하는 캐릭터와 먼저 대화한 후 한정 추억을 생성하세요.",
+  "limited_memory_character_chatted": "대화한 캐릭터",
+  "social_promotion_invite_title": "작품 공개를 축하합니다!",
+  "social_promotion_invite_body": "더 많은 플레이어에게 작품을 알리고 싶으신가요? 운영팀이 무료로 홍보를 도와드립니다!",
+  "social_promotion_invite_later": "다음에",
+  "social_promotion_invite_accept": "홍보 신청하기",
+  "social_promotion_unsupported_format": "지원하지 않는 형식입니다. JPG, PNG, WEBP, MP4 또는 MOV를 선택해 주세요.",
+  "social_promotion_media_limit": "이미지는 최대 10 MB, 동영상은 최대 50 MB입니다.",
+  "social_promotion_media_size_invalid": "파일 크기가 허용 범위를 벗어났습니다.",
+  "social_promotion_incomplete": "소개글, 미디어, 창작자 이름과 ID를 입력하고 이용에 동의해 주세요.",
+  "social_promotion_submitted": "홍보 신청이 완료되었습니다. 소중한 창작에 감사드립니다!",
+  "social_promotion_title": "공식 홍보 프로그램",
+  "social_promotion_hero_title": "더 많은 사람에게 작품을 알리세요",
+  "social_promotion_hero_subtitle": "모든 창작은 더 많은 사람에게 알려질 가치가 있습니다.",
+  "social_promotion_intro": "Lianlian Shiguang에서 특별한 이야기를 만들어 주셔서 감사합니다! 무료 공식 홍보를 원하시면 소개글과 미디어 1개를 제출해 주세요. 글 끝에 창작자 이름과 ID가 자동으로 추가됩니다.",
+  "social_promotion_no_works": "신청할 수 있는 공개 작품이 없습니다. 먼저 캐릭터나 세계를 공개해 주세요.",
+  "social_promotion_work": "홍보할 작품",
+  "social_promotion_world": "세계",
+  "social_promotion_published": "홍보 완료",
+  "social_promotion_pending": "신청 완료 · 검토 대기",
+  "social_promotion_return_reason": "반려 사유: ",
+  "social_promotion_incomplete_previous": "이전 신청이 완료되지 않았습니다. 미디어를 다시 선택하고 제출해 주세요.",
+  "social_promotion_caption": "홍보 소개글",
+  "social_promotion_caption_hint": "캐릭터나 세계를 소개해 더 많은 플레이어에게 작품을 알리세요!",
+  "social_promotion_not_set": "미설정",
+  "social_promotion_creator_id": "창작자 ID",
+  "social_promotion_appended": "홍보글 끝에 자동으로 추가되므로 다시 입력할 필요가 없습니다.",
+  "social_promotion_identity_required": "프로필에서 닉네임과 플레이어 ID를 먼저 설정해 주세요.",
+  "social_promotion_media": "홍보 미디어",
+  "social_promotion_video": "동영상",
+  "social_promotion_image": "이미지",
+  "social_promotion_preview": "미디어 미리보기",
+  "social_promotion_preview_unavailable": "이 기기에서는 미리 볼 수 없지만 원본은 업로드할 수 있습니다.",
+  "social_promotion_preview_original": "원본 미리보기",
+  "social_promotion_upload": "이미지 1장 또는 동영상 1개 업로드",
+  "social_promotion_replace": "미디어 변경",
+  "social_promotion_format_limits": "JPG / PNG / WEBP: 10 MB · MP4 / MOV: 50 MB",
+  "social_promotion_media_use": "홍보 미디어 이용 안내",
+  "social_promotion_images_use": "이미지: 게임 제목 Lianlian Shiguang, 신규 캐릭터 또는 세계 공개 안내, 창작자 이름을 추가합니다.",
+  "social_promotion_videos_use": "동영상: 원본을 추가 수정 없이 유지합니다. 미디어는 공식 Instagram 및 Threads 홍보에 사용됩니다.",
+  "social_promotion_consent": "미디어 사용 권리를 보유하고 있으며, 제출한 소개글과 미디어를 위 방식에 따라 공식 소셜 미디어 홍보에 사용하는 데 동의합니다.",
+  "social_promotion_sending": "제출 중… 이 페이지를 나가지 마세요",
+  "social_promotion_submit": "홍보 신청 제출",
+  "social_promotion_footer": "무료 · 자율 참여 · 운영팀 검토 후 게시",
+  "social_promotion_studio_entry": "무료 공식 홍보 신청",
+  "social_promotion_load_failed": "작품을 불러오지 못했습니다: {error}",
+  "@social_promotion_load_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_status_failed": "신청 상태를 불러오지 못했습니다: {error}",
+  "@social_promotion_status_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_select_failed": "미디어를 선택하지 못했습니다: {error}",
+  "@social_promotion_select_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_submit_failed": "신청을 완료하지 못했습니다: {error}",
+  "@social_promotion_submit_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_file_type": "이미지 / 동영상",
+  "world_secret_required_field": "필수 항목입니다",
+  "world_secret_editor_explanation": "비밀 챕터의 본문을 작성해 주세요. AI는 실제로 진행된 이야기를 먼저 본문과 대조합니다. 본문 판정을 통과하지 못할 때 재검토할 보조 해금 조건도 선택적으로 설정할 수 있습니다. 둘 다 실제 이야기의 근거가 필요합니다.",
+  "world_secret_backup_condition": "보조 해금 조건 (선택)",
+  "world_secret_condition_hint": "실제 이야기에서 조건을 달성해야 해금됩니다. 숫자나 키워드만 입력할 수는 없습니다.",
+  "world_secret_locked_toast": "아직 해금되지 않았어요",
+  "world_secret_untitled": "제목 없는 챕터",
+  "world_secret_chapter_label": "제{number}장 · {title}",
+  "@world_secret_chapter_label": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "world_secret_unlock_count": "해금 {unlocked} / {total}",
+  "@world_secret_unlock_count": {
+    "placeholders": {
+      "unlocked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "call_realtime_status": "실시간 통화 중",
+  "call_realtime_speaking": "{name}님이 말하는 중",
+  "@call_realtime_speaking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "call_realtime_unavailable": "{name}님은 지금 전화를 받을 수 없습니다.",
+  "@call_realtime_unavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_no_reschedule_target": "수정할 예정된 약속이 없습니다. 먼저 약속을 만들어 주세요.",
+  "role_agreement_multiple_reschedule_targets": "여러 약속이 있습니다. 약속 목록에서 수정할 항목을 선택해 주세요.",
+  "role_agreement_reschedule_time_unknown": "새 시간을 자동으로 확인할 수 없습니다. 다음 창에서 날짜와 시간을 선택해 주세요.",
+  "role_agreement_lookup_failed": "약속을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  "mail_reward_limited_frame": "한정 프로필 프레임",
+  "mail_reward_limited_sticker": "한정 스티커",
+  "character_public_intro_description": "공개 캐릭터 소개 카드에 표시됩니다. 플레이어가 읽을 소개를 작성해 주세요.",
+  "character_public_intro_hint": "캐릭터의 배경, 이야기, 플레이어에게 알려 주고 싶은 정보 등을 소개해 주세요…",
+  "desktop_chat_select_room": "채팅방을 선택해 주세요!",
+  "world_new_story_failed": "새 이야기를 시작할 수 없습니다. 다시 시도해 주세요.",
+  "creator_support_case_load_error": "크리에이터 문의를 불러오지 못했습니다: {error}",
+  "@creator_support_case_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "legal_web_document_hint": "웹 버전에서는 공식 문서를 새 탭에서 열어 전체 내용을 읽을 수 있습니다.",
+  "legal_web_open_document": "공식 문서 열기",
+  "character_edit_message_character_settings": "[캐릭터 성격 및 설정]\n{value1}",
+  "@character_edit_message_character_settings": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message": "[말투 및 말하기 스타일]\n{value1}",
+  "@character_edit_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_variant_b": "[사회 및 환경과의 상호작용]\n{value1}",
+  "@character_edit_message_variant_b": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_back": "🚪 기존 ProfilePage로 돌아가기: {result}",
+  "@character_edit_message_back": {
+    "placeholders": {
+      "result": {}
+    }
+  },
+  "character_edit_save_character_message": "📦 기억 조각 {value1}개를 이전할 준비 중:",
+  "@character_edit_save_character_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_complete": "✅ 기억 조각 {value1}개 이전 완료",
+  "@character_edit_message_complete": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_background_start": "⏳ 첫 번째 Voice의 백그라운드 사전 로드 시작: {voiceId}",
+  "@character_edit_preload_first_voice_sample_message_background_start": {
+    "placeholders": {
+      "voiceId": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_update": "⚠️ Voice 목록이 업데이트되어 이전 사전 로드 결과를 건너뜁니다",
+  "character_edit_preload_first_voice_sample_message_background_complete": "✅ 첫 번째 Voice의 백그라운드 사전 로드 완료",
+  "character_edit_preload_first_voice_sample_message_failed": "⚠️ 첫 번째 Voice 사전 로드 실패:",
+  "character_edit_preload_first_voice_sample_message": "✅ matchVoiceFromBank 반환값: {value1}",
+  "@character_edit_preload_first_voice_sample_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_error_voice": "음성 서비스 응답 형식 오류",
+  "character_edit_error_voice_variant_b": "음성 서비스에서 previews를 반환하지 않았습니다",
+  "character_edit_message_success_voice_match": "✅ Voice Bank 음성 {value1}개 매칭 성공",
+  "@character_edit_message_success_voice_match": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_failed_match": "========== Voice Bank 매칭 실패 ==========",
+  "character_edit_message_error_match": "========== Voice Bank 매칭 중 알 수 없는 오류 ==========",
+  "character_edit_preview_voice_sample_error_preview": "미리 듣기 서비스 응답 형식 오류",
+  "character_edit_preview_voice_sample_error_preview_variant_b": "미리 듣기 오디오 데이터가 비어 있습니다",
+  "character_edit_preview_voice_sample_error_failed_preview": "미리 듣기 오디오 분석 실패",
+  "character_edit_test_voice_settings_message_failed": "========== testVoiceSettings 실패 ==========",
+  "character_edit_confirm_voice_selection_message_selected": "✅ 실제 Voice ID 선택 완료: {realVoiceId}",
+  "@character_edit_confirm_voice_selection_message_selected": {
+    "placeholders": {
+      "realVoiceId": {}
+    }
+  },
+  "character_edit_confirm_voice_selection_message_save_failed_select": "========== Voice Bank 선택 사항 저장 실패 ==========",
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Voice Bank 음성 선택 실패 =========="
 }

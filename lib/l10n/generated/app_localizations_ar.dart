@@ -3429,7 +3429,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shop_unknown_item => 'عنصر غير معروف';
 
   @override
-  String get shop_first_purchase_bonus => 'مكافأة 20% لأول شراء!';
+  String get shop_first_purchase_bonus => 'أول شراء +100%';
 
   @override
   String get story_summary_title => 'قصتنا';
@@ -3508,7 +3508,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String shop_log_top_up_double(int points) {
-    return 'شحن الرصيد: $points نقطة (يشمل مكافأة الشراء الأول بنسبة 20%)';
+    return 'شحن الرصيد: $points نقطة (يشمل مكافأة الشراء الأول بنسبة 100%)';
   }
 
   @override
@@ -3526,7 +3526,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get shop_purchase_success_double_bonus =>
-      'تهانينا! لقد حصلت على مكافأة إضافية بنسبة 20% بمناسبة أول عملية شراء!';
+      'تهانينا! لقد حصلت على مكافأة إضافية بنسبة 100% بمناسبة أول عملية شراء!';
 
   @override
   String get shop_purchase_awesome => 'رائع';
@@ -3781,7 +3781,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get passGuideTitle => 'دليل حصري لبطاقة Lianlian الشهرية';
+  String get passGuideTitle => 'لماذا تحتاجين إلى البطاقة الشهرية؟';
 
   @override
   String get passGuideRegenerateTitle => 'لماذا تحتاجين إلى \"إعادة التوليد\"؟';
@@ -3798,7 +3798,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'في اللعبة، مستوى الإعجاب هو المفتاح الوحيد لفتح \"الأسرار العميقة\" للشخصية و\"الصور الخاصة الحميمية\". تتيح لكِ زيادة الـ 20% الدخول إلى أعماق قلبه أسرع من أي شخص آخر.';
 
   @override
-  String get passGuideUnlockButton => 'لقد فهمتُ، افتحي القفل الآن!';
+  String get passGuideUnlockButton => 'إغلاق';
 
   @override
   String get pleaseWait => 'يرجى الانتظار';
@@ -8542,17 +8542,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String character_edit_message_character_settings(Object value1) {
-    return '【角色性格與設定】\n$value1';
+    return '[شخصية الشخصية وإعداداتها]\n$value1';
   }
 
   @override
   String character_edit_message(Object value1) {
-    return '【說話語氣與風格】\n$value1';
+    return '[نبرة الكلام وأسلوبه]\n$value1';
   }
 
   @override
   String character_edit_message_variant_b(Object value1) {
-    return '【社交與環境互動】\n$value1';
+    return '[التفاعلات الاجتماعية ومع البيئة]\n$value1';
   }
 
   @override
@@ -8562,92 +8562,94 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String character_edit_message_back(Object result) {
-    return '🚪 返回原本的 ProfilePage：$result';
+    return '🚪 العودة إلى ProfilePage الأصلية: $result';
   }
 
   @override
   String character_edit_save_character_message(Object value1) {
-    return '📦 準備搬移 $value1 則記憶碎片：';
+    return '📦 جارٍ التحضير لنقل $value1 من شظايا الذاكرة:';
   }
 
   @override
   String character_edit_message_complete(Object value1) {
-    return '✅ 已完成搬移 $value1 則記憶碎片';
+    return '✅ اكتمل نقل $value1 من شظايا الذاكرة';
   }
 
   @override
   String character_edit_preload_first_voice_sample_message_background_start(
       Object voiceId) {
-    return '⏳ 開始背景預載第一個 Voice：$voiceId';
+    return '⏳ بدء التحميل المسبق لأول Voice في الخلفية: $voiceId';
   }
 
   @override
   String get character_edit_preload_first_voice_sample_message_update =>
-      '⚠️ Voice 清單已更新，略過舊的預載結果';
+      '⚠️ تم تحديث قائمة Voice؛ سيتم تخطي نتائج التحميل المسبق القديمة';
 
   @override
   String
       get character_edit_preload_first_voice_sample_message_background_complete =>
-          '✅ 第一個 Voice 已背景預載完成';
+          '✅ اكتمل التحميل المسبق لأول Voice في الخلفية';
 
   @override
   String get character_edit_preload_first_voice_sample_message_failed =>
-      '⚠️ 第一個 Voice 預載失敗：';
+      '⚠️ فشل التحميل المسبق لأول Voice:';
 
   @override
   String character_edit_preload_first_voice_sample_message(Object value1) {
-    return '✅ matchVoiceFromBank 回傳：$value1';
+    return '✅ أعادت matchVoiceFromBank القيمة: $value1';
   }
 
   @override
-  String get character_edit_error_voice => '語音服務回傳格式錯誤';
+  String get character_edit_error_voice => 'تنسيق استجابة خدمة الصوت غير صحيح';
 
   @override
-  String get character_edit_error_voice_variant_b => '語音服務沒有回傳 previews';
+  String get character_edit_error_voice_variant_b =>
+      'لم تُرجع خدمة الصوت previews';
 
   @override
   String character_edit_message_success_voice_match(Object value1) {
-    return '✅ 成功配對 $value1 個 Voice Bank 聲音';
+    return '✅ تمت مطابقة $value1 من أصوات Voice Bank بنجاح';
   }
 
   @override
   String get character_edit_message_failed_match =>
-      '========== Voice Bank 配對失敗 ==========';
+      '========== فشلت المطابقة في Voice Bank ==========';
 
   @override
   String get character_edit_message_error_match =>
-      '========== Voice Bank 配對未知錯誤 ==========';
+      '========== خطأ غير معروف في مطابقة Voice Bank ==========';
 
   @override
-  String get character_edit_preview_voice_sample_error_preview => '試聽服務回傳格式錯誤';
+  String get character_edit_preview_voice_sample_error_preview =>
+      'تنسيق استجابة خدمة المعاينة الصوتية غير صحيح';
 
   @override
   String get character_edit_preview_voice_sample_error_preview_variant_b =>
-      '試聽音訊資料為空';
+      'بيانات صوت المعاينة فارغة';
 
   @override
   String get character_edit_preview_voice_sample_error_failed_preview =>
-      '試聽音訊解析失敗';
+      'فشل تحليل صوت المعاينة';
 
   @override
   String get character_edit_test_voice_settings_message_failed =>
-      '========== testVoiceSettings 失敗 ==========';
+      '========== فشل testVoiceSettings ==========';
 
   @override
   String character_edit_confirm_voice_selection_message_selected(
       Object realVoiceId) {
-    return '✅ Voice選定正式 Voice ID：$realVoiceId';
+    return '✅ تم اختيار Voice ID الفعلي: $realVoiceId';
   }
 
   @override
   String
       get character_edit_confirm_voice_selection_message_save_failed_select =>
-          '========== 儲存 Voice Bank 選擇失敗 ==========';
+          '========== فشل حفظ اختيار Voice Bank ==========';
 
   @override
   String
       get character_edit_confirm_voice_selection_message_failed_voice_selected =>
-          '========== 選定 Voice Bank 聲音失敗 ==========';
+          '========== فشل اختيار صوت Voice Bank ==========';
 
   @override
   String get character_to_map_message_creator => 'منشئ غامض';
@@ -13496,4 +13498,894 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get characterEditWorldLoreHint =>
       'مثال: خلفية العالم، الفصائل والمنظمات، القواعد الخاصة، الأحداث المهمة…';
+
+  @override
+  String get shop_monthly_v2_name => 'عهد ضوء القمر';
+
+  @override
+  String get shop_monthly_v2_renewal =>
+      'صالح لمدة 30 يوماً. التجديد يدوي، دون خصم تلقائي.';
+
+  @override
+  String get monthly_v2_daily_title => 'هدية يومية خاصة';
+
+  @override
+  String get monthly_v2_daily_desc =>
+      'احصل على 30 زهرة يومياً من مذكرات نبض القلب طوال 30 يوماً من صلاحية البطاقة.';
+
+  @override
+  String get monthly_v2_topup_title => 'مكافأة شحن الأعضاء';
+
+  @override
+  String get monthly_v2_topup_desc =>
+      'احصل على 5% إضافية مع كل حزمة زهور أثناء صلاحية البطاقة، دون حد لعدد المشتريات. تُجمع مع مكافأة الشراء الأول لكل حزمة.';
+
+  @override
+  String get monthly_v2_collection_title => 'مجموعة حصرية';
+
+  @override
+  String get monthly_v2_collection_desc =>
+      'إطار للصورة الشخصية و8 ملصقات وخلفية للمحادثة. استلمها من صندوق البريد للاحتفاظ بها دائماً. يمكن استلام كل مجموعة مرة واحدة فقط.';
+
+  @override
+  String get monthly_v2_badge_title => 'شارة عهد ضوء القمر';
+
+  @override
+  String get monthly_v2_badge_desc =>
+      'تظهر أثناء صلاحية البطاقة وتختفي تلقائياً عند انتهائها.';
+
+  @override
+  String get monthly_v2_max_total => 'حتى 1,150 زهرة عند استلام الهدية كل يوم';
+
+  @override
+  String get shop_v2_preview =>
+      'معاينة اختبار 1 ديسمبر · استخدم وسيلة الدفع التجريبية للمنصة';
+
+  @override
+  String shop_first_bonus_percent(int percent) {
+    return 'أول شراء +$percent%';
+  }
+
+  @override
+  String shop_member_bonus_percent(int percent) {
+    return 'عضو +$percent%';
+  }
+
+  @override
+  String get monthly_v2_task_locked => 'فعّل عهد ضوء القمر لفتح هذه المهمة.';
+
+  @override
+  String get heartbeat_tasks_load_failed =>
+      'تعذر تحميل المهام. ارجع وحاول مجدداً.';
+
+  @override
+  String get passGuideV2Title => 'لمن تناسب هذه البطاقة؟';
+
+  @override
+  String get passGuideV2Content =>
+      'إذا كنت تتحدث يومياً أو تشحن رصيدك باستمرار أو تحب جمع المقتنيات، تساعدك البطاقة في تخطيط ميزانية المحادثات. إن كانت المكافآت المجانية كافية فلا داعي للاستعجال بشرائها.';
+
+  @override
+  String get monthly_v2_collection_claim =>
+      'استلم مجموعتك الحصرية من صندوق البريد.';
+
+  @override
+  String reward_claim_named(String name) {
+    return 'تم الاستلام: $name';
+  }
+
+  @override
+  String get comment_photo_reload => 'إعادة التحميل';
+
+  @override
+  String get limited_memory_permission =>
+      'لا يمكن إنشاء هذه الذكرى الآن. تحقق من شروط الحدث والشخصية.';
+
+  @override
+  String get limited_memory_conditions =>
+      'ربما تغير الحدث أو التكلفة أو رصيد الزهور. تحقق ثم أعد المحاولة.';
+
+  @override
+  String get limited_memory_data_changed =>
+      'تغيرت البيانات. تحقق مجددًا من صورة الشخصية وإعدادات الحدث.';
+
+  @override
+  String get limited_memory_status_unknown =>
+      'تعذر تأكيد النتيجة. تحقق من الحالة مجددًا.';
+
+  @override
+  String get limited_memory_refunded => 'فشل الإنشاء الأخير. اكتمل رد الرصيد.';
+
+  @override
+  String get limited_memory_generate_again => 'إنشاء ذكرى حصرية أخرى';
+
+  @override
+  String get limited_memory_generate => 'إنشاء ذكرى حصرية';
+
+  @override
+  String limited_memory_confirm_cost(int cost) {
+    return 'التكلفة $cost زهرة. قد تختلف كل بطاقة، ولن تُستبدل البطاقات المحفوظة؛ يُرد الرصيد تلقائيًا عند الفشل. هل تريد الإنشاء؟';
+  }
+
+  @override
+  String get limited_memory_confirm_generate => 'تأكيد الإنشاء';
+
+  @override
+  String get limited_memory_pending_short =>
+      'هناك ذكرى قيد المعالجة. تحقق لاحقًا.';
+
+  @override
+  String get limited_memory_weaving => 'ننسج ذكراك الخاصة…';
+
+  @override
+  String limited_memory_count(int count) {
+    return 'الذكريات الحصرية المحفوظة: $count';
+  }
+
+  @override
+  String get limited_memory_latest => 'عرض أحدث ذكرى';
+
+  @override
+  String get limited_memory_all_collection => 'عرض المجموعة كلها';
+
+  @override
+  String get limited_memory_pending =>
+      'هناك ذكرى قيد المعالجة في حسابك. تحقق لاحقًا ولا تدفع مرتين.';
+
+  @override
+  String get limited_memory_refresh => 'التحقق من الحالة مجددًا';
+
+  @override
+  String get limited_memory_reference => 'اختر صورة مرجعية للشخصية';
+
+  @override
+  String get limited_memory_no_image =>
+      'لا توجد حاليًا صور قابلة للاستخدام لهذه الشخصية.';
+
+  @override
+  String limited_memory_cost(int cost) {
+    return 'لكل إنشاء: $cost زهرة';
+  }
+
+  @override
+  String limited_memory_generate_again_cost(int cost) {
+    return 'إنشاء مجددًا · $cost زهرة';
+  }
+
+  @override
+  String limited_memory_generate_cost(int cost) {
+    return 'إنشاء ذكرى حصرية · $cost زهرة';
+  }
+
+  @override
+  String get limited_memory_regenerate_note =>
+      'يمكنك الإنشاء مجددًا خلال الحدث أو حذف البطاقات غير المرغوبة من مجموعتك.';
+
+  @override
+  String get limited_memory_unavailable =>
+      'الإنشاء غير متاح لهذا الحدث أو الفصل. لا يزال بإمكانك عرض مجموعتك الحالية.';
+
+  @override
+  String get limited_memory_image_retry =>
+      'الصورة غير متاحة. أعد المحاولة من مجموعتك.';
+
+  @override
+  String get limited_memory_saved => 'حُفظت نهائيًا في أرشيف Shiguang الخاص بك';
+
+  @override
+  String get limited_memory_view_collection => 'عرض المجموعة';
+
+  @override
+  String get limited_memory_delete_title => 'حذف الذكرى الحصرية؟';
+
+  @override
+  String get limited_memory_delete_notice =>
+      'الحذف نهائي ولن تُرد الزهور المستهلكة. يمكنك الدفع للإنشاء مجددًا خلال الحدث. لن تتأثر بقية المجموعة.';
+
+  @override
+  String get limited_memory_delete => 'حذف الذكرى الحصرية';
+
+  @override
+  String get role_agreement_call_loading => 'اتصال الشخصية · جارٍ التحميل…';
+
+  @override
+  String get role_agreement_call_decline => 'رفض';
+
+  @override
+  String get role_agreement_call_answer => 'رد';
+
+  @override
+  String get role_agreement_call_connecting => 'جارٍ الاتصال…';
+
+  @override
+  String get role_agreement_call_title => 'موعد Shiguang · اتصال الشخصية';
+
+  @override
+  String get role_agreement_call_ringing => 'يتصل بك…';
+
+  @override
+  String get role_agreement_call_cost => 'تُخصم 20 زهرة عند الاتصال';
+
+  @override
+  String role_agreement_call_decline_error(String error) {
+    return 'تعذر الرفض: $error';
+  }
+
+  @override
+  String role_agreement_call_answer_error(String error) {
+    return 'تعذر الرد: $error';
+  }
+
+  @override
+  String role_agreement_call_open_error(String error) {
+    return 'تعذر فتح الاتصال المجدول: $error';
+  }
+
+  @override
+  String get role_agreement_call_missing =>
+      'لم يُعثر على الاتصال المجدول. أنشئ الموعد مجددًا.';
+
+  @override
+  String get role_agreement_call_unavailable =>
+      'لا يمكن الرد الآن. حاول لاحقًا.';
+
+  @override
+  String get role_agreement_call_already_answered =>
+      'تم الرد على هذا الاتصال بالفعل.';
+
+  @override
+  String get role_agreement_call_closed => 'أُغلقت شاشة الاتصال';
+
+  @override
+  String get role_agreement_missing => 'لم يُعثر على موعد الشخصية';
+
+  @override
+  String get role_agreement_call_ended_or_early =>
+      'انتهى الاتصال المجدول أو لم يحن وقته بعد';
+
+  @override
+  String get role_agreement_call_character_missing =>
+      'لم يُعثر على الشخصية المتصلة';
+
+  @override
+  String get role_agreement_modify_confirm => 'تعديل موعد Shiguang؟';
+
+  @override
+  String role_agreement_original_time(String time) {
+    return 'الموعد الأصلي: $time';
+  }
+
+  @override
+  String role_agreement_new_time(String time) {
+    return 'التعديل إلى: $time';
+  }
+
+  @override
+  String get role_agreement_keep_call => 'الإبقاء على طريقة الاتصال الأصلية';
+
+  @override
+  String get role_agreement_keep_notification =>
+      'الإبقاء على تذكير الرسالة المجاني الأصلي';
+
+  @override
+  String get role_agreement_modify_note =>
+      'قبل التأكيد، لن يتغير الموعد الأصلي ولن يُنشأ اتصال ثانٍ.';
+
+  @override
+  String get role_agreement_keep_original => 'الإبقاء على الموعد الأصلي';
+
+  @override
+  String get role_agreement_future_time => 'اختر وقتًا مستقبليًا للموعد';
+
+  @override
+  String role_agreement_modify_error(String error) {
+    return 'فشل التعديل. الموعد الأصلي دون تغيير: $error';
+  }
+
+  @override
+  String get role_agreement_updating => 'جارٍ التحديث…';
+
+  @override
+  String get role_agreement_create => 'إنشاء موعد Shiguang؟';
+
+  @override
+  String get role_agreement_confirm_datetime => 'أكد التاريخ والوقت';
+
+  @override
+  String get role_agreement_free_notification =>
+      'تذكير برسالة من الشخصية (مجاني)';
+
+  @override
+  String get role_agreement_paid_call => 'اتصال الشخصية (20 زهرة عند الرد)';
+
+  @override
+  String get role_agreement_schedule_note =>
+      'سيُجدول الإشعار بعد التأكيد. لا تُخصم 20 زهرة إلا بعد تأكيد الرد على الاتصال.';
+
+  @override
+  String role_agreement_save_error(String error) {
+    return 'تعذر حفظ الموعد: $error';
+  }
+
+  @override
+  String get role_agreement_confirm => 'تأكيد الموعد';
+
+  @override
+  String get role_agreement_modified =>
+      'تم تحديث الموعد. لن يُرسل تذكير في الوقت الأصلي.';
+
+  @override
+  String get role_agreement_created =>
+      'تم إنشاء الموعد! اعرضه ضمن مواعيد الشخصية في مذكرتها.';
+
+  @override
+  String get role_agreement_dnd_on => 'عدم الإزعاج مفعّل (23:00–08:00)';
+
+  @override
+  String get role_agreement_dnd_settings => 'إعدادات عدم الإزعاج';
+
+  @override
+  String get role_agreement_dnd_title => 'عدم الإزعاج للمواعيد';
+
+  @override
+  String get role_agreement_dnd_disable_note =>
+      'عدم الإزعاج مفعّل من 23:00 إلى 08:00. لن تُرسل تذكيرات أو اتصالات للمواعيد في هذه الفترة ولن تُعاد لاحقًا. هل تريد إيقافه؟';
+
+  @override
+  String get role_agreement_dnd_enable_note =>
+      'هل تريد تفعيل عدم الإزعاج من 23:00 إلى 08:00؟ ستُعلّم المواعيد بأنها لم تُرسل في هذه الفترة ولن تُعاد الاتصالات.';
+
+  @override
+  String get role_agreement_dnd_disable => 'إيقاف عدم الإزعاج';
+
+  @override
+  String get role_agreement_dnd_enable => 'تفعيل عدم الإزعاج';
+
+  @override
+  String role_agreement_dnd_error(String error) {
+    return 'تعذر ضبط عدم الإزعاج: $error';
+  }
+
+  @override
+  String get role_agreement_cancel_title => 'إلغاء موعد الشخصية؟';
+
+  @override
+  String get role_agreement_cancel_note => 'بعد الإلغاء، لن يُنفّذ هذا الموعد.';
+
+  @override
+  String get role_agreement_confirm_cancel => 'تأكيد الإلغاء';
+
+  @override
+  String get role_agreement_cancelled => 'أُلغي موعد الشخصية';
+
+  @override
+  String get role_agreement_cannot_edit => 'بدأ هذا الموعد أو لا يمكن تعديله';
+
+  @override
+  String get role_agreement_chat_missing => 'لم يُعثر على معلومات دردشة الموعد';
+
+  @override
+  String get role_agreement_edit => 'تعديل موعد الشخصية';
+
+  @override
+  String get role_agreement_edit_datetime => 'اضغط لتغيير التاريخ والوقت';
+
+  @override
+  String get role_agreement_keep_time => 'الإبقاء على الوقت الأصلي';
+
+  @override
+  String get role_agreement_time_updated => 'تم تحديث وقت الموعد';
+
+  @override
+  String get role_agreement_delete_title => 'حذف موعد الشخصية؟';
+
+  @override
+  String get role_agreement_delete_note =>
+      'ستُلغى التذكيرات غير المرسلة أيضًا. لا يمكن التراجع عن الحذف.';
+
+  @override
+  String get role_agreement_deleted => 'حُذف موعد الشخصية';
+
+  @override
+  String get role_agreement_sign_in => 'سجّل الدخول لعرض مواعيد الشخصية';
+
+  @override
+  String role_agreement_load_error(String error) {
+    return 'تعذر تحميل المواعيد: $error';
+  }
+
+  @override
+  String get role_agreement_empty => 'لا توجد مواعيد للشخصية بعد';
+
+  @override
+  String get role_agreement_empty_note =>
+      'حدد وقت تذكير وأكّده في الدردشة العادية مع الشخصية. سيظهر الموعد هنا.';
+
+  @override
+  String get role_agreement_incoming => 'اتصال الشخصية';
+
+  @override
+  String get role_agreement_reminder => 'تذكير برسالة';
+
+  @override
+  String get role_agreement_no_content => 'لا توجد تفاصيل للموعد';
+
+  @override
+  String get role_agreement_charge_note =>
+      'أكّد خصم 20 زهرة قبل الرد؛ لا رسوم على المكالمات غير المجابة.';
+
+  @override
+  String get role_agreement_time_pending => 'الوقت بانتظار التأكيد';
+
+  @override
+  String get role_agreement_status_scheduled => 'مجدول';
+
+  @override
+  String get role_agreement_status_pending => 'التذكير بانتظار التفعيل';
+
+  @override
+  String get role_agreement_status_missed => 'فائت';
+
+  @override
+  String get role_agreement_status_ringing => 'بانتظار الرد';
+
+  @override
+  String get role_agreement_status_accepted => 'قيد الاتصال';
+
+  @override
+  String get role_agreement_status_refunded => 'فشل الاتصال (أُعيدت الزهور)';
+
+  @override
+  String get role_agreement_status_delivery_failed => 'فشل إرسال الإشعار';
+
+  @override
+  String get role_agreement_status_dnd => 'لم يُرسل أثناء عدم الإزعاج';
+
+  @override
+  String role_agreement_status_unknown(String status) {
+    return 'الحالة: $status';
+  }
+
+  @override
+  String get role_agreement_status_completed => 'مكتمل';
+
+  @override
+  String get role_agreement_status_cancelled => 'ملغى';
+
+  @override
+  String get ui_sign_in_again => 'سجّل الدخول مجددًا ثم أعد المحاولة.';
+
+  @override
+  String world_regenerate_insufficient(int price) {
+    return 'الزهور غير كافية. تتطلب إعادة الإنشاء $price زهرة.';
+  }
+
+  @override
+  String world_regenerate_paid_confirm(int price) {
+    return 'نفدت محاولات إعادة الإنشاء المجانية الثلاث اليوم. تكلفة وضع الرد الأصلي $price زهرة. هل تتابع؟';
+  }
+
+  @override
+  String world_mode_cost_success(int price) {
+    return '$price زهرة لكل رد ناجح';
+  }
+
+  @override
+  String get world_photo_unavailable =>
+      'لا يدعم ذكاء العالم رفع الصور أو التعرف عليها بعد. لن تُرسل الصورة ولن تُخصم الزهور حتى تجهز واجهة الوسائط.';
+
+  @override
+  String world_character_state(String name) {
+    return '$name · حالة الشخصية';
+  }
+
+  @override
+  String world_delete_segment_confirm(String speaker) {
+    return 'حذف هذا المقطع لـ «$speaker» فقط؟ ستبقى الشخصيات الأخرى والسرد. لا يمكن التراجع.';
+  }
+
+  @override
+  String world_delete_selected_confirm(int count) {
+    return 'حذف مقاطع الحوار المحددة وعددها $count؟ ستبقى الشخصيات والسرد غير المحددة. لا يمكن التراجع.';
+  }
+
+  @override
+  String world_screenshot_title(String name) {
+    return 'لحظات خاصة مع $name';
+  }
+
+  @override
+  String world_selected_count(int count) {
+    return 'تم تحديد $count مقطع (اضغط لتحديد المزيد)';
+  }
+
+  @override
+  String get world_regenerate_tooltip =>
+      'إعادة الإنشاء (أول 3 مرات يوميًا مجانية، ثم حسب الوضع)';
+
+  @override
+  String get world_continue_tooltip => 'متابعة الرد (التكلفة حسب الوضع الحالي)';
+
+  @override
+  String world_retry_after_back(String error) {
+    return '$error\nارجع وحاول مجددًا.';
+  }
+
+  @override
+  String get world_brand_footer => 'ليانليان شيغوانغ · عالم مفتوح';
+
+  @override
+  String get activity_daily_checkin => 'تسجيل حضور الحدث اليومي';
+
+  @override
+  String get activity_daily_note =>
+      'سجّل الحضور يوميًا لنيل المكافآت (إعادة الضبط 00:00 بتوقيت تايوان).';
+
+  @override
+  String activity_checkin_success(int amount, String reward) {
+    return 'تم تسجيل الحضور! حصلت على $amount $reward!';
+  }
+
+  @override
+  String get activity_checkin_failed => 'فشل تسجيل الحضور. حاول لاحقًا.';
+
+  @override
+  String get activity_checkin_closed => 'تسجيل حضور الحدث غير متاح الآن';
+
+  @override
+  String get activity_checkin_login => 'سجّل الدخول لاستلام مكافآت الحضور';
+
+  @override
+  String get activity_checkin_load_failed => 'تعذر تحميل سجل الحضور';
+
+  @override
+  String activity_today_reward(String reward) {
+    return 'مكافأة اليوم: $reward';
+  }
+
+  @override
+  String activity_checkin_days(int days) {
+    return 'إجمالي أيام الحضور: $days';
+  }
+
+  @override
+  String get activity_checkin_claim => 'استلام مكافأة حضور اليوم';
+
+  @override
+  String get creator_monthly_combined_note =>
+      'انشر 3 شخصيات أو عوالم إجمالًا لاستلام 300 زهرة.';
+
+  @override
+  String creator_monthly_breakdown(int characters, int worlds) {
+    return 'الشخصيات العامة: $characters · العوالم العامة: $worlds';
+  }
+
+  @override
+  String creator_monthly_progress(int count) {
+    return 'الأعمال العامة هذا الشهر: $count / 3';
+  }
+
+  @override
+  String get creator_monthly_claim => 'استلام 300 زهرة';
+
+  @override
+  String get creator_monthly_count_rule =>
+      'تُحسب الشخصيات والعوالم العامة معًا. يُحسب كل عمل مرة واحدة، ولا تُحسب الأعمال الخاصة أو غير المنشورة.';
+
+  @override
+  String get creator_monthly_verify_note =>
+      'بعد إكمال 3 أعمال عامة، استلم 300 زهرة؛ يتحقق الخادم من حالة استلام المكافأة.';
+
+  @override
+  String get role_agreement_tab_memo => 'ملاحظاتي';
+
+  @override
+  String get role_agreement_tab_appointments => 'مواعيد الشخصية';
+
+  @override
+  String get role_agreement_notice_call => 'موعد Shiguang · اتصال الشخصية';
+
+  @override
+  String get role_agreement_notice_reminder => 'تذكير بموعد Shiguang';
+
+  @override
+  String get role_agreement_notice_due => 'حان وقت الموعد';
+
+  @override
+  String get role_agreement_notice_view_call => 'عرض الاتصال';
+
+  @override
+  String get role_agreement_notice_view_reminder => 'عرض التذكير';
+
+  @override
+  String creator_monthly_remaining(int count) {
+    return 'تبقى $count أعمال عامة';
+  }
+
+  @override
+  String get limited_memory_character_partial_failure =>
+      'تعذر تحميل بعض الشخصيات. اسحب لأسفل للتحديث.';
+
+  @override
+  String get limited_memory_character_prompt =>
+      'اختر شخصية تحدثت معها لإنشاء ذكرى خاصة بالحدث.';
+
+  @override
+  String limited_memory_character_searching(int checked, int total) {
+    return 'جارٍ البحث عن الشخصيات التي تحدثت معها… $checked / $total';
+  }
+
+  @override
+  String get limited_memory_character_public_chatted =>
+      'الشخصيات العامة التي تحدثت معها';
+
+  @override
+  String get limited_memory_character_chat_first =>
+      'تحدث أولًا مع شخصية تحبها، ثم أنشئ ذكرى حصرية.';
+
+  @override
+  String get limited_memory_character_chatted => 'شخصيات تحدثت معها';
+
+  @override
+  String get social_promotion_invite_title =>
+      'تهانينا، أصبح عملك منشورًا للعامة!';
+
+  @override
+  String get social_promotion_invite_body =>
+      'هل تريد أن يتعرف المزيد من اللاعبين على عملك؟ يسعدنا الترويج له مجانًا!';
+
+  @override
+  String get social_promotion_invite_later => 'ربما لاحقًا';
+
+  @override
+  String get social_promotion_invite_accept => 'طلب الترويج';
+
+  @override
+  String get social_promotion_unsupported_format =>
+      'تنسيق غير مدعوم. اختر JPG أو PNG أو WEBP أو MP4 أو MOV.';
+
+  @override
+  String get social_promotion_media_limit =>
+      'الصور: 10 MB كحد أقصى، والفيديو: 50 MB.';
+
+  @override
+  String get social_promotion_media_size_invalid =>
+      'حجم الملف خارج الحدود المسموح بها.';
+
+  @override
+  String get social_promotion_incomplete =>
+      'أكمل النص والوسائط واسم المنشئ ومعرّفه، ووافق على الإذن.';
+
+  @override
+  String get social_promotion_submitted =>
+      'تم إرسال طلب الترويج. شكرًا لإبداعك!';
+
+  @override
+  String get social_promotion_title => 'برنامج الترويج الرسمي';
+
+  @override
+  String get social_promotion_hero_title => 'دع المزيد من الناس يكتشفون عملك';
+
+  @override
+  String get social_promotion_hero_subtitle =>
+      'كل إبداع يستحق أن يراه المزيد من الناس.';
+
+  @override
+  String get social_promotion_intro =>
+      'شكرًا لإنشاء قصة فريدة في Lianlian Shiguang! للحصول على ترويج رسمي مجاني، أرسل نصًا وملف وسائط واحدًا. سيُضاف اسم المنشئ ومعرّفه تلقائيًا في النهاية.';
+
+  @override
+  String get social_promotion_no_works =>
+      'لا توجد أعمال عامة مؤهلة. انشر شخصية أو عالمًا أولًا.';
+
+  @override
+  String get social_promotion_work => 'العمل المراد ترويجه';
+
+  @override
+  String get social_promotion_world => 'عالم';
+
+  @override
+  String get social_promotion_published => 'اكتمل الترويج';
+
+  @override
+  String get social_promotion_pending => 'تم الإرسال · بانتظار المراجعة';
+
+  @override
+  String get social_promotion_return_reason => 'سبب الإرجاع: ';
+
+  @override
+  String get social_promotion_incomplete_previous =>
+      'لم يكتمل طلبك السابق. اختر الوسائط مجددًا وأرسل الطلب.';
+
+  @override
+  String get social_promotion_caption => 'نص الترويج';
+
+  @override
+  String get social_promotion_caption_hint => 'عرّف اللاعبين بشخصيتك أو عالمك.';
+
+  @override
+  String get social_promotion_not_set => 'غير محدد';
+
+  @override
+  String get social_promotion_creator_id => 'معرّف المنشئ';
+
+  @override
+  String get social_promotion_appended =>
+      'يُضاف تلقائيًا في نهاية النص، فلا حاجة لإعادة إدخاله.';
+
+  @override
+  String get social_promotion_identity_required =>
+      'عيّن لقبك ومعرّف اللاعب في ملفك الشخصي أولًا.';
+
+  @override
+  String get social_promotion_media => 'وسائط الترويج';
+
+  @override
+  String get social_promotion_video => 'فيديو';
+
+  @override
+  String get social_promotion_image => 'صورة';
+
+  @override
+  String get social_promotion_preview => 'معاينة الوسائط';
+
+  @override
+  String get social_promotion_preview_unavailable =>
+      'لا يمكن معاينة الملف على هذا الجهاز، لكن يمكنك رفع الملف الأصلي.';
+
+  @override
+  String get social_promotion_preview_original => 'معاينة الأصل';
+
+  @override
+  String get social_promotion_upload => 'ارفع صورة واحدة أو فيديو واحدًا';
+
+  @override
+  String get social_promotion_replace => 'استبدال الوسائط';
+
+  @override
+  String get social_promotion_format_limits =>
+      'JPG / PNG / WEBP: 10 MB · MP4 / MOV: 50 MB';
+
+  @override
+  String get social_promotion_media_use => 'كيفية استخدام وسائطك';
+
+  @override
+  String get social_promotion_images_use =>
+      'الصور: سنضيف اسم اللعبة Lianlian Shiguang وإعلان الشخصية أو العالم الجديد واسم المنشئ.';
+
+  @override
+  String get social_promotion_videos_use =>
+      'الفيديو: نحافظ على عملك الأصلي دون تعديل إضافي. تُستخدم الوسائط للترويج عبر حسابات Instagram وThreads الرسمية.';
+
+  @override
+  String get social_promotion_consent =>
+      'أؤكد أن لدي حقوق استخدام الوسائط، وأوافق على استخدام الفريق الرسمي للنص والوسائط المقدمة للترويج عبر وسائل التواصل الاجتماعي بالطريقة الموضحة أعلاه.';
+
+  @override
+  String get social_promotion_sending =>
+      'جارٍ الإرسال… يرجى البقاء في هذه الصفحة';
+
+  @override
+  String get social_promotion_submit => 'إرسال طلب الترويج';
+
+  @override
+  String get social_promotion_footer =>
+      'مجاني · اختياري · يُنشر بعد المراجعة الرسمية';
+
+  @override
+  String get social_promotion_studio_entry => 'طلب ترويج رسمي مجاني';
+
+  @override
+  String social_promotion_load_failed(String error) {
+    return 'تعذر تحميل الأعمال: $error';
+  }
+
+  @override
+  String social_promotion_status_failed(String error) {
+    return 'تعذر تحميل حالة الطلب: $error';
+  }
+
+  @override
+  String social_promotion_select_failed(String error) {
+    return 'تعذر اختيار الوسائط: $error';
+  }
+
+  @override
+  String social_promotion_submit_failed(String error) {
+    return 'تعذر إكمال الطلب: $error';
+  }
+
+  @override
+  String get social_promotion_file_type => 'صورة / فيديو';
+
+  @override
+  String get world_secret_required_field => 'هذا الحقل مطلوب';
+
+  @override
+  String get world_secret_editor_explanation =>
+      'اكتب محتوى الفصل السري. يقارنه الذكاء الاصطناعي أولًا بالأحداث التي وقعت فعلًا في القصة. يمكنك إضافة شرط فتح احتياطي اختياري يُراجع إذا لم يستوفِ المحتوى المعيار. يتطلب كلاهما أدلة فعلية من القصة.';
+
+  @override
+  String get world_secret_backup_condition => 'شرط فتح احتياطي (اختياري)';
+
+  @override
+  String get world_secret_condition_hint =>
+      'لا يُفتح الفصل إلا بتحقق الشرط فعليًا في القصة؛ لا تكفي الأرقام أو الكلمات المفتاحية وحدها.';
+
+  @override
+  String get world_secret_locked_toast => 'لم يُفتح هذا الجزء من القصة بعد';
+
+  @override
+  String get world_secret_untitled => 'فصل بلا عنوان';
+
+  @override
+  String world_secret_chapter_label(String number, String title) {
+    return 'الفصل $number · $title';
+  }
+
+  @override
+  String world_secret_unlock_count(int unlocked, int total) {
+    return 'تم فتح $unlocked / $total';
+  }
+
+  @override
+  String get call_realtime_status => 'مكالمة مباشرة جارية';
+
+  @override
+  String call_realtime_speaking(String name) {
+    return '$name يتحدث الآن';
+  }
+
+  @override
+  String call_realtime_unavailable(String name) {
+    return 'لا يمكن لـ $name الرد الآن.';
+  }
+
+  @override
+  String get role_agreement_no_reschedule_target =>
+      'لا يوجد موعد قادم لتعديله. أنشئ موعدًا أولاً.';
+
+  @override
+  String get role_agreement_multiple_reschedule_targets =>
+      'تم العثور على عدة مواعيد. اختر الموعد الذي تريد تعديله من القائمة.';
+
+  @override
+  String get role_agreement_reschedule_time_unknown =>
+      'تعذر تحديد الوقت الجديد تلقائيًا. اختر التاريخ والوقت في النافذة التالية.';
+
+  @override
+  String get role_agreement_lookup_failed =>
+      'تعذر تحميل المواعيد. حاول مرة أخرى لاحقًا.';
+
+  @override
+  String get mail_reward_limited_frame => 'إطار صورة شخصية حصري';
+
+  @override
+  String get mail_reward_limited_sticker => 'ملصق حصري';
+
+  @override
+  String get character_public_intro_description =>
+      'يظهر في بطاقة الملف العام للشخصية. اكتب مقدمة ليقرأها اللاعبون.';
+
+  @override
+  String get character_public_intro_hint =>
+      'عرّف بخلفية الشخصية وقصتها وما تريد أن يعرفه اللاعبون…';
+
+  @override
+  String get desktop_chat_select_room => 'اختر غرفة دردشة!';
+
+  @override
+  String get world_new_story_failed => 'تعذر بدء قصة جديدة. حاول مرة أخرى.';
+
+  @override
+  String creator_support_case_load_error(String error) {
+    return 'تعذر تحميل طلبات دعم المبدعين: $error';
+  }
+
+  @override
+  String get legal_web_document_hint =>
+      'افتح المستند الرسمي في علامة تبويب جديدة لقراءته بالكامل.';
+
+  @override
+  String get legal_web_open_document => 'فتح المستند الرسمي';
 }

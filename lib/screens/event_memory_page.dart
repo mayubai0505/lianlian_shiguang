@@ -264,7 +264,7 @@ class EventMemoryPage extends StatelessWidget {
                                       return _MemoryChapterCard(
                                         index: index,
                                         total: memories.length,
-                                        title: (data['title'] ?? '限定回憶').toString(),
+                                        title: (data['title'] ?? appL10n.event_memory_title1).toString(),
                                         subtitle:
                                         (data['subtitle'] ?? '').toString(),
                                         coverImageUrl:
@@ -304,7 +304,7 @@ class EventMemoryPage extends StatelessWidget {
                                                     eventId: eventId,
                                                     memoryId: doc.id,
                                                     memoryTitle: (data['title'] ??
-                                                        '限定回憶')
+                                                        appL10n.event_memory_title1)
                                                         .toString(),
                                                   ),
                                             ),

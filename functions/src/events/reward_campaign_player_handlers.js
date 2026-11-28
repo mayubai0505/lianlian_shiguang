@@ -1,4 +1,5 @@
 'use strict';
+const {syncMonthlyGift,claimGift}=require('../notifications/collectible_gifts');
 // Reward campaign player handlers; Firebase region/options remain in core.js.
 function createRewardCampaignPlayerHandlers({db, APP_ID, FieldValue, HttpsError}) {
   return {
@@ -12,6 +13,7 @@ function createRewardCampaignPlayerHandlers({db, APP_ID, FieldValue, HttpsError}
       );
     }
 
+    await syncMonthlyGift({db,uid:userId,FieldValue,appId:APP_ID}).catch(e=>console.warn('monthly gift sync failed',e?.code||'unknown'));
     const now = new Date();
 
     const campaignsSnapshot = await db
@@ -168,6 +170,11 @@ function createRewardCampaignPlayerHandlers({db, APP_ID, FieldValue, HttpsError}
         "invalid-argument",
         "缺少活動編號"
       );
+    }
+
+    if (campaignId.startsWith('collectible_gift_')) {
+      if (request.data?.expectedUid !== userId) throw new HttpsError('permission-denied','請重新開啟本人信箱');
+      return claimGift({db,uid:userId,mailId:campaignId,FieldValue,HttpsError,appId:APP_ID});
     }
 
     const campaignRef = db
@@ -419,6 +426,7 @@ function createRewardCampaignPlayerHandlers({db, APP_ID, FieldValue, HttpsError}
       );
     }
 
+    await syncMonthlyGift({db,uid:userId,FieldValue,appId:APP_ID}).catch(e=>console.warn('monthly gift sync failed',e?.code||'unknown'));
     const now = new Date();
 
     const campaignsSnapshot = await db

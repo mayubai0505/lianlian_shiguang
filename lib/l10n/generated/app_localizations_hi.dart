@@ -3483,7 +3483,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get shop_unknown_item => 'अज्ञात आइटम';
 
   @override
-  String get shop_first_purchase_bonus => 'पहली खरीद पर 20% बोनस!';
+  String get shop_first_purchase_bonus => 'पहली खरीद +100%';
 
   @override
   String get story_summary_title => 'हमारी कहानी';
@@ -3562,7 +3562,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String shop_log_top_up_double(int points) {
-    return 'रिचार्ज: $points पॉइंट्स (पहली खरीदारी पर 20% बोनस सहित)';
+    return 'रिचार्ज: $points पॉइंट्स (पहली खरीदारी पर 100% बोनस सहित)';
   }
 
   @override
@@ -3580,7 +3580,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get shop_purchase_success_double_bonus =>
-      'बधाई हो! आपने पहली खरीदारी पर 20% का बोनस अनलॉक कर लिया है!';
+      'बधाई हो! आपने पहली खरीदारी पर 100% का बोनस अनलॉक कर लिया है!';
 
   @override
   String get shop_purchase_awesome => 'बहुत बढ़िया';
@@ -3834,7 +3834,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get passGuideTitle => 'लियनलियन मासिक कार्ड विशेष गाइड';
+  String get passGuideTitle => 'मासिक कार्ड की आवश्यकता क्यों है?';
 
   @override
   String get passGuideRegenerateTitle =>
@@ -3852,7 +3852,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'खेल में, स्नेह ही पात्र के \'गहरे रहस्यों\' और \'अंतरंग निजी तस्वीरों\' को अनलॉक करने की एकमात्र चाबी है। 20% की बढ़ोतरी आपको किसी भी अन्य व्यक्ति की तुलना में तेजी से उसके दिल की गहराइयों में जाने की अनुमति देती है।';
 
   @override
-  String get passGuideUnlockButton => 'मैं समझ गया, अभी अनलॉक करें!';
+  String get passGuideUnlockButton => 'बंद करें';
 
   @override
   String get pleaseWait => 'कृपया प्रतीक्षा करें';
@@ -8655,17 +8655,17 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String character_edit_message_character_settings(Object value1) {
-    return '【角色性格與設定】\n$value1';
+    return '[किरदार का व्यक्तित्व और सेटिंग्स]\n$value1';
   }
 
   @override
   String character_edit_message(Object value1) {
-    return '【說話語氣與風格】\n$value1';
+    return '[बोलने का लहजा और शैली]\n$value1';
   }
 
   @override
   String character_edit_message_variant_b(Object value1) {
-    return '【社交與環境互動】\n$value1';
+    return '[सामाजिक और परिवेश के साथ बातचीत]\n$value1';
   }
 
   @override
@@ -8675,92 +8675,95 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String character_edit_message_back(Object result) {
-    return '🚪 返回原本的 ProfilePage：$result';
+    return '🚪 मूल ProfilePage पर वापस जा रहे हैं: $result';
   }
 
   @override
   String character_edit_save_character_message(Object value1) {
-    return '📦 準備搬移 $value1 則記憶碎片：';
+    return '📦 यादों के $value1 अंश स्थानांतरित करने की तैयारी:';
   }
 
   @override
   String character_edit_message_complete(Object value1) {
-    return '✅ 已完成搬移 $value1 則記憶碎片';
+    return '✅ यादों के $value1 अंशों का स्थानांतरण पूरा हुआ';
   }
 
   @override
   String character_edit_preload_first_voice_sample_message_background_start(
       Object voiceId) {
-    return '⏳ 開始背景預載第一個 Voice：$voiceId';
+    return '⏳ पहले Voice को बैकग्राउंड में प्रीलोड करना शुरू: $voiceId';
   }
 
   @override
   String get character_edit_preload_first_voice_sample_message_update =>
-      '⚠️ Voice 清單已更新，略過舊的預載結果';
+      '⚠️ Voice सूची अपडेट हुई; पुराने प्रीलोड परिणाम छोड़े जा रहे हैं';
 
   @override
   String
       get character_edit_preload_first_voice_sample_message_background_complete =>
-          '✅ 第一個 Voice 已背景預載完成';
+          '✅ पहले Voice का बैकग्राउंड प्रीलोड पूरा हुआ';
 
   @override
   String get character_edit_preload_first_voice_sample_message_failed =>
-      '⚠️ 第一個 Voice 預載失敗：';
+      '⚠️ पहला Voice प्रीलोड नहीं हो सका:';
 
   @override
   String character_edit_preload_first_voice_sample_message(Object value1) {
-    return '✅ matchVoiceFromBank 回傳：$value1';
+    return '✅ matchVoiceFromBank ने लौटाया: $value1';
   }
 
   @override
-  String get character_edit_error_voice => '語音服務回傳格式錯誤';
+  String get character_edit_error_voice =>
+      'वॉइस सेवा के जवाब का प्रारूप गलत है';
 
   @override
-  String get character_edit_error_voice_variant_b => '語音服務沒有回傳 previews';
+  String get character_edit_error_voice_variant_b =>
+      'वॉइस सेवा ने previews नहीं लौटाए';
 
   @override
   String character_edit_message_success_voice_match(Object value1) {
-    return '✅ 成功配對 $value1 個 Voice Bank 聲音';
+    return '✅ Voice Bank की $value1 आवाज़ों का सफलतापूर्वक मिलान हुआ';
   }
 
   @override
   String get character_edit_message_failed_match =>
-      '========== Voice Bank 配對失敗 ==========';
+      '========== Voice Bank मिलान विफल ==========';
 
   @override
   String get character_edit_message_error_match =>
-      '========== Voice Bank 配對未知錯誤 ==========';
+      '========== Voice Bank मिलान में अज्ञात त्रुटि ==========';
 
   @override
-  String get character_edit_preview_voice_sample_error_preview => '試聽服務回傳格式錯誤';
+  String get character_edit_preview_voice_sample_error_preview =>
+      'पूर्वावलोकन सेवा के जवाब का प्रारूप गलत है';
 
   @override
   String get character_edit_preview_voice_sample_error_preview_variant_b =>
-      '試聽音訊資料為空';
+      'पूर्वावलोकन ऑडियो डेटा खाली है';
 
   @override
   String get character_edit_preview_voice_sample_error_failed_preview =>
-      '試聽音訊解析失敗';
+      'पूर्वावलोकन ऑडियो का विश्लेषण विफल';
 
   @override
   String get character_edit_test_voice_settings_message_failed =>
-      '========== testVoiceSettings 失敗 ==========';
+      '========== testVoiceSettings विफल ==========';
 
   @override
   String character_edit_confirm_voice_selection_message_selected(
       Object realVoiceId) {
-    return '✅ Voice選定正式 Voice ID：$realVoiceId';
+    return '✅ वास्तविक Voice ID चुनी गई: $realVoiceId';
   }
 
   @override
   String
       get character_edit_confirm_voice_selection_message_save_failed_select =>
-          '========== 儲存 Voice Bank 選擇失敗 ==========';
+          '========== Voice Bank चयन सहेजना विफल ==========';
 
   @override
   String
       get character_edit_confirm_voice_selection_message_failed_voice_selected =>
-          '========== 選定 Voice Bank 聲音失敗 ==========';
+          '========== Voice Bank की आवाज़ का चयन विफल ==========';
 
   @override
   String get character_to_map_message_creator => 'रहस्यमय क्रिएटर';
@@ -13637,4 +13640,904 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get characterEditWorldLoreHint =>
       'उदाहरण: दुनिया की पृष्ठभूमि, गुट और संगठन, विशेष नियम, महत्वपूर्ण घटनाएँ…';
+
+  @override
+  String get shop_monthly_v2_name => 'चाँदनी अनुबंध';
+
+  @override
+  String get shop_monthly_v2_renewal =>
+      '30 दिन तक मान्य। स्वयं नवीनीकरण करें, कोई स्वचालित शुल्क नहीं।';
+
+  @override
+  String get monthly_v2_daily_title => 'दैनिक विशेष उपहार';
+
+  @override
+  String get monthly_v2_daily_desc =>
+      'कार्ड के सक्रिय रहने पर 30 दिनों तक हार्टबीट डायरी में रोज़ 30 फूल प्राप्त करें।';
+
+  @override
+  String get monthly_v2_topup_title => 'सदस्य टॉप-अप बोनस';
+
+  @override
+  String get monthly_v2_topup_desc =>
+      'कार्ड सक्रिय रहने पर हर फूल पैक पर 5% अतिरिक्त पाएँ, खरीद की कोई सीमा नहीं। हर पैक की पहली खरीद के बोनस के साथ भी लागू।';
+
+  @override
+  String get monthly_v2_collection_title => 'विशेष संग्रह';
+
+  @override
+  String get monthly_v2_collection_desc =>
+      'एक अवतार फ़्रेम, 8 स्टिकर और चैट पृष्ठभूमि। मेलबॉक्स से लेकर हमेशा के लिए रखें। हर सेट केवल एक बार प्राप्त किया जा सकता है।';
+
+  @override
+  String get monthly_v2_badge_title => 'चाँदनी अनुबंध सदस्य बैज';
+
+  @override
+  String get monthly_v2_badge_desc =>
+      'कार्ड सक्रिय रहने पर दिखता है और समाप्त होने पर अपने आप छिप जाता है।';
+
+  @override
+  String get monthly_v2_max_total => 'हर दिन लेने पर अधिकतम 1,150 फूल';
+
+  @override
+  String get shop_v2_preview =>
+      '1 दिसंबर परीक्षण पूर्वावलोकन · प्लेटफ़ॉर्म का परीक्षण भुगतान इस्तेमाल करें';
+
+  @override
+  String shop_first_bonus_percent(int percent) {
+    return 'पहली खरीद +$percent%';
+  }
+
+  @override
+  String shop_member_bonus_percent(int percent) {
+    return 'सदस्य +$percent%';
+  }
+
+  @override
+  String get monthly_v2_task_locked =>
+      'यह कार्य खोलने के लिए चाँदनी अनुबंध सक्रिय करें।';
+
+  @override
+  String get heartbeat_tasks_load_failed =>
+      'कार्य लोड नहीं हुए। वापस जाकर फिर कोशिश करें।';
+
+  @override
+  String get passGuideV2Title => 'यह कार्ड किसके लिए है?';
+
+  @override
+  String get passGuideV2Content =>
+      'अगर आप रोज़ बातचीत करते हैं, अक्सर टॉप-अप करते हैं या संग्रह पसंद करते हैं, तो कार्ड चैट का बजट तय करने में मदद करता है। मुफ़्त पुरस्कार पर्याप्त हों तो खरीदने की जल्दी नहीं है।';
+
+  @override
+  String get monthly_v2_collection_claim =>
+      'अपना विशेष संग्रह मेलबॉक्स से लें।';
+
+  @override
+  String reward_claim_named(String name) {
+    return 'प्राप्त: $name';
+  }
+
+  @override
+  String get comment_photo_reload => 'फिर लोड करें';
+
+  @override
+  String get limited_memory_permission =>
+      'अभी यह याद नहीं बनाई जा सकती। इवेंट और पात्र की पात्रता जाँचें।';
+
+  @override
+  String get limited_memory_conditions =>
+      'इवेंट, लागत या फूलों की शेष राशि बदल गई हो सकती है। जाँचकर फिर प्रयास करें।';
+
+  @override
+  String get limited_memory_data_changed =>
+      'डेटा बदल गया है। पात्र की तस्वीर और इवेंट सेटिंग फिर जाँचें।';
+
+  @override
+  String get limited_memory_status_unknown =>
+      'परिणाम की पुष्टि नहीं हो सकी। स्थिति फिर जाँचें।';
+
+  @override
+  String get limited_memory_refunded =>
+      'पिछला निर्माण विफल हुआ। वापसी पूरी हो गई है।';
+
+  @override
+  String get limited_memory_generate_again => 'एक और विशेष याद बनाएँ';
+
+  @override
+  String get limited_memory_generate => 'विशेष याद बनाएँ';
+
+  @override
+  String limited_memory_confirm_cost(int cost) {
+    return 'इसमें $cost फूल लगेंगे। हर कार्ड अलग हो सकता है। सहेजे कार्ड बदले नहीं जाएँगे; विफल होने पर स्वतः वापसी होगी। बनाएँ?';
+  }
+
+  @override
+  String get limited_memory_confirm_generate => 'निर्माण की पुष्टि करें';
+
+  @override
+  String get limited_memory_pending_short =>
+      'एक याद पहले से बन रही है। बाद में जाँचें।';
+
+  @override
+  String get limited_memory_weaving => 'आपकी खास याद बन रही है…';
+
+  @override
+  String limited_memory_count(int count) {
+    return 'संग्रहित विशेष यादें: $count';
+  }
+
+  @override
+  String get limited_memory_latest => 'नवीनतम याद देखें';
+
+  @override
+  String get limited_memory_all_collection => 'पूरा संग्रह देखें';
+
+  @override
+  String get limited_memory_pending =>
+      'आपके खाते में एक याद बन रही है। बाद में जाँचें। दोबारा भुगतान न करें।';
+
+  @override
+  String get limited_memory_refresh => 'स्थिति फिर जाँचें';
+
+  @override
+  String get limited_memory_reference => 'पात्र की संदर्भ तस्वीर चुनें';
+
+  @override
+  String get limited_memory_no_image =>
+      'इस पात्र की कोई उपयोग योग्य तस्वीर नहीं है।';
+
+  @override
+  String limited_memory_cost(int cost) {
+    return 'प्रति निर्माण: $cost फूल';
+  }
+
+  @override
+  String limited_memory_generate_again_cost(int cost) {
+    return 'फिर बनाएँ · $cost फूल';
+  }
+
+  @override
+  String limited_memory_generate_cost(int cost) {
+    return 'विशेष याद बनाएँ · $cost फूल';
+  }
+
+  @override
+  String get limited_memory_regenerate_note =>
+      'इवेंट के दौरान फिर बनाएँ या संग्रह से अनचाहे कार्ड हटाएँ।';
+
+  @override
+  String get limited_memory_unavailable =>
+      'इस इवेंट या अध्याय में निर्माण उपलब्ध नहीं है। मौजूदा संग्रह देख सकते हैं।';
+
+  @override
+  String get limited_memory_image_retry =>
+      'तस्वीर उपलब्ध नहीं है। संग्रह से फिर प्रयास करें।';
+
+  @override
+  String get limited_memory_saved =>
+      'आपके Shiguang संग्रह में स्थायी रूप से सहेजा गया';
+
+  @override
+  String get limited_memory_view_collection => 'संग्रह देखें';
+
+  @override
+  String get limited_memory_delete_title => 'विशेष याद हटाएँ?';
+
+  @override
+  String get limited_memory_delete_notice =>
+      'हटाने के बाद वापस नहीं ला सकते और खर्च किए फूल वापस नहीं होंगे। इवेंट के दौरान भुगतान करके फिर बना सकते हैं। अन्य संग्रह प्रभावित नहीं होंगे।';
+
+  @override
+  String get limited_memory_delete => 'विशेष याद हटाएँ';
+
+  @override
+  String get role_agreement_call_loading => 'पात्र का कॉल · लोड हो रहा है…';
+
+  @override
+  String get role_agreement_call_decline => 'अस्वीकार करें';
+
+  @override
+  String get role_agreement_call_answer => 'कॉल उठाएँ';
+
+  @override
+  String get role_agreement_call_connecting => 'कनेक्ट हो रहा है…';
+
+  @override
+  String get role_agreement_call_title => 'Shiguang वादा · पात्र का कॉल';
+
+  @override
+  String get role_agreement_call_ringing => 'आपको कॉल कर रहा है…';
+
+  @override
+  String get role_agreement_call_cost => 'कनेक्ट होने पर 20 फूल कटेंगे';
+
+  @override
+  String role_agreement_call_decline_error(String error) {
+    return 'अस्वीकार नहीं कर सके: $error';
+  }
+
+  @override
+  String role_agreement_call_answer_error(String error) {
+    return 'कॉल नहीं उठा सके: $error';
+  }
+
+  @override
+  String role_agreement_call_open_error(String error) {
+    return 'निर्धारित कॉल नहीं खोल सके: $error';
+  }
+
+  @override
+  String get role_agreement_call_missing =>
+      'निर्धारित कॉल नहीं मिला। वादा फिर बनाएँ।';
+
+  @override
+  String get role_agreement_call_unavailable =>
+      'अभी कॉल नहीं उठा सकते। बाद में प्रयास करें।';
+
+  @override
+  String get role_agreement_call_already_answered =>
+      'यह कॉल पहले ही उठाया जा चुका है।';
+
+  @override
+  String get role_agreement_call_closed => 'कॉल स्क्रीन बंद है';
+
+  @override
+  String get role_agreement_missing => 'पात्र का वादा नहीं मिला';
+
+  @override
+  String get role_agreement_call_ended_or_early =>
+      'निर्धारित कॉल समाप्त हो गया है या अभी समय नहीं हुआ है';
+
+  @override
+  String get role_agreement_call_character_missing =>
+      'कॉल करने वाला पात्र नहीं मिला';
+
+  @override
+  String get role_agreement_modify_confirm => 'Shiguang वादा बदलें?';
+
+  @override
+  String role_agreement_original_time(String time) {
+    return 'मूल समय: $time';
+  }
+
+  @override
+  String role_agreement_new_time(String time) {
+    return 'नया समय: $time';
+  }
+
+  @override
+  String get role_agreement_keep_call => 'मूल कॉल तरीका रखें';
+
+  @override
+  String get role_agreement_keep_notification =>
+      'मूल निःशुल्क संदेश अनुस्मारक रखें';
+
+  @override
+  String get role_agreement_modify_note =>
+      'पुष्टि से पहले मूल वादा नहीं बदलेगा और दूसरा कॉल नहीं बनेगा।';
+
+  @override
+  String get role_agreement_keep_original => 'मूल वादा रखें';
+
+  @override
+  String get role_agreement_future_time => 'भविष्य का समय चुनें';
+
+  @override
+  String role_agreement_modify_error(String error) {
+    return 'बदलाव विफल। मूल वादा बरकरार: $error';
+  }
+
+  @override
+  String get role_agreement_updating => 'अपडेट हो रहा है…';
+
+  @override
+  String get role_agreement_create => 'Shiguang वादा बनाएँ?';
+
+  @override
+  String get role_agreement_confirm_datetime => 'तारीख और समय की पुष्टि करें';
+
+  @override
+  String get role_agreement_free_notification =>
+      'पात्र संदेश अनुस्मारक (मुफ़्त)';
+
+  @override
+  String get role_agreement_paid_call => 'पात्र का कॉल (उठाने पर 20 फूल)';
+
+  @override
+  String get role_agreement_schedule_note =>
+      'पुष्टि के बाद सूचना तय होगी। कॉल उठाने की पुष्टि के बाद ही 20 फूल कटेंगे।';
+
+  @override
+  String role_agreement_save_error(String error) {
+    return 'वादा सहेज नहीं सके: $error';
+  }
+
+  @override
+  String get role_agreement_confirm => 'वादे की पुष्टि करें';
+
+  @override
+  String get role_agreement_modified =>
+      'वादे का समय बदल गया। पुराने समय पर सूचना नहीं आएगी।';
+
+  @override
+  String get role_agreement_created =>
+      'वादा बन गया! पात्र मेमो में पात्र के वादे देखें।';
+
+  @override
+  String get role_agreement_dnd_on => 'वादा डू नॉट डिस्टर्ब चालू (23:00–08:00)';
+
+  @override
+  String get role_agreement_dnd_settings => 'डू नॉट डिस्टर्ब सेटिंग';
+
+  @override
+  String get role_agreement_dnd_title => 'वादों के लिए डू नॉट डिस्टर्ब';
+
+  @override
+  String get role_agreement_dnd_disable_note =>
+      '23:00–08:00 डू नॉट डिस्टर्ब चालू है। इस समय कोई अनुस्मारक या कॉल नहीं आएगा और बाद में फिर कॉल नहीं होगा। बंद करें?';
+
+  @override
+  String get role_agreement_dnd_enable_note =>
+      '23:00–08:00 डू नॉट डिस्टर्ब चालू करें? वादे भेजे नहीं गए के रूप में दिखेंगे और कॉल दोबारा नहीं होगा।';
+
+  @override
+  String get role_agreement_dnd_disable => 'डू नॉट डिस्टर्ब बंद करें';
+
+  @override
+  String get role_agreement_dnd_enable => 'डू नॉट डिस्टर्ब चालू करें';
+
+  @override
+  String role_agreement_dnd_error(String error) {
+    return 'डू नॉट डिस्टर्ब सेट नहीं हुआ: $error';
+  }
+
+  @override
+  String get role_agreement_cancel_title => 'पात्र का वादा रद्द करें?';
+
+  @override
+  String get role_agreement_cancel_note =>
+      'रद्द करने के बाद यह वादा पूरा नहीं किया जाएगा।';
+
+  @override
+  String get role_agreement_confirm_cancel => 'रद्द करने की पुष्टि करें';
+
+  @override
+  String get role_agreement_cancelled => 'पात्र का वादा रद्द हुआ';
+
+  @override
+  String get role_agreement_cannot_edit =>
+      'वादा शुरू हो गया है या बदला नहीं जा सकता।';
+
+  @override
+  String get role_agreement_chat_missing => 'वादे की चैट जानकारी नहीं मिली';
+
+  @override
+  String get role_agreement_edit => 'पात्र का वादा बदलें';
+
+  @override
+  String get role_agreement_edit_datetime =>
+      'दिनांक और समय बदलने के लिए टैप करें';
+
+  @override
+  String get role_agreement_keep_time => 'मूल समय रखें';
+
+  @override
+  String get role_agreement_time_updated => 'वादे का समय अपडेट हुआ';
+
+  @override
+  String get role_agreement_delete_title => 'पात्र का वादा हटाएँ?';
+
+  @override
+  String get role_agreement_delete_note =>
+      'न भेजे गए अनुस्मारक भी रद्द होंगे। हटाना वापस नहीं हो सकता।';
+
+  @override
+  String get role_agreement_deleted => 'पात्र का वादा हटाया गया';
+
+  @override
+  String get role_agreement_sign_in => 'पात्र के वादे देखने के लिए लॉग इन करें';
+
+  @override
+  String role_agreement_load_error(String error) {
+    return 'वादे लोड नहीं हुए: $error';
+  }
+
+  @override
+  String get role_agreement_empty => 'अभी पात्र का कोई वादा नहीं है';
+
+  @override
+  String get role_agreement_empty_note =>
+      'पात्र की सामान्य चैट में अनुस्मारक समय तय करके पुष्टि करें। वादा यहाँ दिखेगा।';
+
+  @override
+  String get role_agreement_incoming => 'पात्र का कॉल';
+
+  @override
+  String get role_agreement_reminder => 'संदेश अनुस्मारक';
+
+  @override
+  String get role_agreement_no_content => 'वादे का विवरण नहीं है';
+
+  @override
+  String get role_agreement_charge_note =>
+      'उठाने से पहले 20 फूल कटने की पुष्टि करें; न उठाने पर कोई शुल्क नहीं।';
+
+  @override
+  String get role_agreement_time_pending => 'समय की पुष्टि बाकी';
+
+  @override
+  String get role_agreement_status_scheduled => 'निर्धारित';
+
+  @override
+  String get role_agreement_status_pending => 'अनुस्मारक सक्रिय होना बाकी';
+
+  @override
+  String get role_agreement_status_missed => 'मिस्ड कॉल';
+
+  @override
+  String get role_agreement_status_ringing => 'उत्तर का इंतज़ार';
+
+  @override
+  String get role_agreement_status_accepted => 'कॉल चालू';
+
+  @override
+  String get role_agreement_status_refunded => 'कनेक्शन विफल (फूल वापस)';
+
+  @override
+  String get role_agreement_status_delivery_failed => 'सूचना भेजना विफल';
+
+  @override
+  String get role_agreement_status_dnd => 'डू नॉट डिस्टर्ब में नहीं भेजा गया';
+
+  @override
+  String role_agreement_status_unknown(String status) {
+    return 'स्थिति: $status';
+  }
+
+  @override
+  String get role_agreement_status_completed => 'पूरा हुआ';
+
+  @override
+  String get role_agreement_status_cancelled => 'रद्द';
+
+  @override
+  String get ui_sign_in_again => 'फिर लॉग इन करके प्रयास करें।';
+
+  @override
+  String world_regenerate_insufficient(int price) {
+    return 'फूल कम हैं। फिर बनाने के लिए $price फूल चाहिए।';
+  }
+
+  @override
+  String world_regenerate_paid_confirm(int price) {
+    return 'आज के 3 मुफ़्त पुनर्जनन पूरे हो गए। मूल जवाब मोड में $price फूल लगेंगे। जारी रखें?';
+  }
+
+  @override
+  String world_mode_cost_success(int price) {
+    return 'प्रति सफल जवाब $price फूल';
+  }
+
+  @override
+  String get world_photo_unavailable =>
+      'विश्व AI अभी फ़ोटो अपलोड या पहचान नहीं करता। मीडिया API तैयार होने तक फ़ोटो नहीं भेजी जाएगी और फूल नहीं कटेंगे।';
+
+  @override
+  String world_character_state(String name) {
+    return '$name · पात्र की स्थिति';
+  }
+
+  @override
+  String world_delete_segment_confirm(String speaker) {
+    return 'केवल “$speaker” का यह भाग हटाएँ? बाकी पात्र और वर्णन बने रहेंगे। यह वापस नहीं हो सकता।';
+  }
+
+  @override
+  String world_delete_selected_confirm(int count) {
+    return 'चुने हुए $count संवाद भाग हटाएँ? अन्य पात्र और वर्णन बने रहेंगे। वापस नहीं हो सकता।';
+  }
+
+  @override
+  String world_screenshot_title(String name) {
+    return '$name के साथ खास पल';
+  }
+
+  @override
+  String world_selected_count(int count) {
+    return '$count भाग चुने (और चुनने के लिए टैप करें)';
+  }
+
+  @override
+  String get world_regenerate_tooltip =>
+      'फिर बनाएँ (रोज़ पहले 3 मुफ़्त, फिर मोड के अनुसार शुल्क)';
+
+  @override
+  String get world_continue_tooltip =>
+      'जवाब जारी रखें (वर्तमान मोड के अनुसार शुल्क)';
+
+  @override
+  String world_retry_after_back(String error) {
+    return '$error\nवापस जाकर फिर प्रयास करें।';
+  }
+
+  @override
+  String get world_brand_footer => 'लियानलिआन शिगुआंग · खुली दुनिया';
+
+  @override
+  String get activity_daily_checkin => 'दैनिक इवेंट चेक-इन';
+
+  @override
+  String get activity_daily_note =>
+      'रोज़ चेक-इन करके इवेंट पुरस्कार पाएँ (ताइवान समय 00:00 पर रीसेट)।';
+
+  @override
+  String activity_checkin_success(int amount, String reward) {
+    return 'चेक-इन सफल! $amount $reward मिले!';
+  }
+
+  @override
+  String get activity_checkin_failed => 'चेक-इन विफल। बाद में फिर प्रयास करें।';
+
+  @override
+  String get activity_checkin_closed => 'इवेंट चेक-इन अभी उपलब्ध नहीं है';
+
+  @override
+  String get activity_checkin_login =>
+      'इवेंट चेक-इन पुरस्कार लेने के लिए लॉग इन करें';
+
+  @override
+  String get activity_checkin_load_failed => 'चेक-इन रिकॉर्ड लोड नहीं हुए';
+
+  @override
+  String activity_today_reward(String reward) {
+    return 'आज का पुरस्कार: $reward';
+  }
+
+  @override
+  String activity_checkin_days(int days) {
+    return 'इवेंट चेक-इन के कुल दिन: $days';
+  }
+
+  @override
+  String get activity_checkin_claim => 'आज का चेक-इन पुरस्कार लें';
+
+  @override
+  String get creator_monthly_combined_note =>
+      'कुल 3 पात्र या दुनिया सार्वजनिक करके 300 फूल पाएँ।';
+
+  @override
+  String creator_monthly_breakdown(int characters, int worlds) {
+    return 'सार्वजनिक पात्र: $characters · सार्वजनिक दुनिया: $worlds';
+  }
+
+  @override
+  String creator_monthly_progress(int count) {
+    return 'इस महीने सार्वजनिक रचनाएँ: $count / 3';
+  }
+
+  @override
+  String get creator_monthly_claim => '300 फूल लें';
+
+  @override
+  String get creator_monthly_count_rule =>
+      'सार्वजनिक पात्र और दुनिया साथ गिने जाते हैं। हर रचना एक बार गिनी जाती है; निजी या अप्रकाशित रचनाएँ नहीं।';
+
+  @override
+  String get creator_monthly_verify_note =>
+      '3 सार्वजनिक रचनाएँ पूरी होने पर 300 फूल लें; पुरस्कार की स्थिति सर्वर जाँचेगा।';
+
+  @override
+  String get role_agreement_tab_memo => 'मेरे नोट्स';
+
+  @override
+  String get role_agreement_tab_appointments => 'पात्र के वादे';
+
+  @override
+  String get role_agreement_notice_call => 'Shiguang वादा · पात्र का कॉल';
+
+  @override
+  String get role_agreement_notice_reminder => 'Shiguang वादा अनुस्मारक';
+
+  @override
+  String get role_agreement_notice_due => 'वादे का समय आ गया';
+
+  @override
+  String get role_agreement_notice_view_call => 'कॉल देखें';
+
+  @override
+  String get role_agreement_notice_view_reminder => 'अनुस्मारक देखें';
+
+  @override
+  String creator_monthly_remaining(int count) {
+    return '$count सार्वजनिक रचनाएँ बाकी';
+  }
+
+  @override
+  String get limited_memory_character_partial_failure =>
+      'कुछ पात्र लोड नहीं हुए। रीफ़्रेश करने के लिए नीचे खींचें।';
+
+  @override
+  String get limited_memory_character_prompt =>
+      'जिस पात्र से बात की है उसे चुनकर इवेंट की खास याद बनाएँ।';
+
+  @override
+  String limited_memory_character_searching(int checked, int total) {
+    return 'बात किए गए पात्र खोज रहे हैं… $checked / $total';
+  }
+
+  @override
+  String get limited_memory_character_public_chatted =>
+      'सार्वजनिक पात्र जिनसे बात की';
+
+  @override
+  String get limited_memory_character_chat_first =>
+      'पहले पसंदीदा पात्र से बात करें, फिर विशेष याद बनाएँ।';
+
+  @override
+  String get limited_memory_character_chatted => 'पात्र जिनसे बात की';
+
+  @override
+  String get social_promotion_invite_title =>
+      'बधाई हो, आपकी रचना अब सार्वजनिक है!';
+
+  @override
+  String get social_promotion_invite_body =>
+      'चाहते हैं कि अधिक खिलाड़ी आपकी रचना जानें? हमें उसका मुफ़्त प्रचार करने में खुशी होगी!';
+
+  @override
+  String get social_promotion_invite_later => 'बाद में';
+
+  @override
+  String get social_promotion_invite_accept => 'प्रचार का अनुरोध करें';
+
+  @override
+  String get social_promotion_unsupported_format =>
+      'यह फ़ॉर्मैट समर्थित नहीं है। JPG, PNG, WEBP, MP4 या MOV चुनें।';
+
+  @override
+  String get social_promotion_media_limit =>
+      'चित्र अधिकतम 10 MB, वीडियो अधिकतम 50 MB।';
+
+  @override
+  String get social_promotion_media_size_invalid =>
+      'फ़ाइल का आकार अनुमत सीमा से बाहर है।';
+
+  @override
+  String get social_promotion_incomplete =>
+      'विवरण, मीडिया, रचनाकार का नाम और ID भरें तथा अनुमति स्वीकार करें।';
+
+  @override
+  String get social_promotion_submitted =>
+      'प्रचार अनुरोध भेज दिया गया। आपकी रचना के लिए धन्यवाद!';
+
+  @override
+  String get social_promotion_title => 'आधिकारिक प्रचार कार्यक्रम';
+
+  @override
+  String get social_promotion_hero_title => 'अपनी रचना अधिक लोगों तक पहुँचाएँ';
+
+  @override
+  String get social_promotion_hero_subtitle =>
+      'हर रचना अधिक लोगों तक पहुँचने की हकदार है।';
+
+  @override
+  String get social_promotion_intro =>
+      'Lianlian Shiguang में अनोखी कहानी बनाने के लिए धन्यवाद! मुफ़्त आधिकारिक प्रचार के लिए विवरण और एक मीडिया फ़ाइल भेजें। अंत में आपका रचनाकार नाम और ID अपने आप जुड़ जाएगा।';
+
+  @override
+  String get social_promotion_no_works =>
+      'अभी कोई योग्य सार्वजनिक रचना नहीं है। पहले कोई पात्र या दुनिया प्रकाशित करें।';
+
+  @override
+  String get social_promotion_work => 'प्रचार हेतु रचना';
+
+  @override
+  String get social_promotion_world => 'दुनिया';
+
+  @override
+  String get social_promotion_published => 'प्रचार पूरा हुआ';
+
+  @override
+  String get social_promotion_pending => 'भेजा गया · समीक्षा की प्रतीक्षा';
+
+  @override
+  String get social_promotion_return_reason => 'वापसी का कारण: ';
+
+  @override
+  String get social_promotion_incomplete_previous =>
+      'पिछला अनुरोध अधूरा है। मीडिया फिर चुनकर भेजें।';
+
+  @override
+  String get social_promotion_caption => 'प्रचार विवरण';
+
+  @override
+  String get social_promotion_caption_hint =>
+      'खिलाड़ियों को अपने पात्र या दुनिया के बारे में बताएँ।';
+
+  @override
+  String get social_promotion_not_set => 'सेट नहीं है';
+
+  @override
+  String get social_promotion_creator_id => 'रचनाकार ID';
+
+  @override
+  String get social_promotion_appended =>
+      'विवरण के अंत में अपने आप जुड़ जाएगा; दोबारा लिखने की ज़रूरत नहीं।';
+
+  @override
+  String get social_promotion_identity_required =>
+      'पहले प्रोफ़ाइल में अपना उपनाम और खिलाड़ी ID सेट करें।';
+
+  @override
+  String get social_promotion_media => 'प्रचार मीडिया';
+
+  @override
+  String get social_promotion_video => 'वीडियो';
+
+  @override
+  String get social_promotion_image => 'चित्र';
+
+  @override
+  String get social_promotion_preview => 'मीडिया पूर्वावलोकन';
+
+  @override
+  String get social_promotion_preview_unavailable =>
+      'यह डिवाइस पूर्वावलोकन नहीं दिखा सकता, लेकिन मूल फ़ाइल अपलोड कर सकते हैं।';
+
+  @override
+  String get social_promotion_preview_original => 'मूल फ़ाइल देखें';
+
+  @override
+  String get social_promotion_upload => 'एक चित्र या वीडियो अपलोड करें';
+
+  @override
+  String get social_promotion_replace => 'मीडिया बदलें';
+
+  @override
+  String get social_promotion_format_limits =>
+      'JPG / PNG / WEBP: 10 MB · MP4 / MOV: 50 MB';
+
+  @override
+  String get social_promotion_media_use => 'आपके मीडिया का उपयोग कैसे होगा';
+
+  @override
+  String get social_promotion_images_use =>
+      'चित्र: हम गेम का नाम Lianlian Shiguang, नए पात्र या दुनिया की घोषणा और आपका रचनाकार नाम जोड़ेंगे।';
+
+  @override
+  String get social_promotion_videos_use =>
+      'वीडियो: मूल रचना बिना बदलाव के रखी जाएगी। मीडिया का इस्तेमाल आधिकारिक Instagram और Threads पर प्रचार के लिए होगा।';
+
+  @override
+  String get social_promotion_consent =>
+      'मैं पुष्टि करता/करती हूँ कि मुझे मीडिया के उपयोग का अधिकार है और ऊपर बताए अनुसार आधिकारिक टीम को भेजे गए विवरण और मीडिया के सोशल मीडिया प्रचार में उपयोग की अनुमति देता/देती हूँ।';
+
+  @override
+  String get social_promotion_sending => 'भेजा जा रहा है… कृपया इस पेज पर रहें';
+
+  @override
+  String get social_promotion_submit => 'प्रचार अनुरोध भेजें';
+
+  @override
+  String get social_promotion_footer =>
+      'मुफ़्त · वैकल्पिक · आधिकारिक समीक्षा के बाद प्रकाशित';
+
+  @override
+  String get social_promotion_studio_entry =>
+      'मुफ़्त आधिकारिक प्रचार का अनुरोध करें';
+
+  @override
+  String social_promotion_load_failed(String error) {
+    return 'रचनाएँ लोड नहीं हो सकीं: $error';
+  }
+
+  @override
+  String social_promotion_status_failed(String error) {
+    return 'अनुरोध की स्थिति लोड नहीं हो सकी: $error';
+  }
+
+  @override
+  String social_promotion_select_failed(String error) {
+    return 'मीडिया नहीं चुना जा सका: $error';
+  }
+
+  @override
+  String social_promotion_submit_failed(String error) {
+    return 'अनुरोध पूरा नहीं हो सका: $error';
+  }
+
+  @override
+  String get social_promotion_file_type => 'चित्र / वीडियो';
+
+  @override
+  String get world_secret_required_field => 'यह फ़ील्ड भरना ज़रूरी है';
+
+  @override
+  String get world_secret_editor_explanation =>
+      'गुप्त अध्याय का मुख्य पाठ लिखें। AI पहले उसे कहानी में वास्तव में हुई घटनाओं से मिलाता है। मुख्य पाठ की जाँच सफल न होने पर वैकल्पिक अनलॉक शर्त भी दे सकते हैं। दोनों के लिए कहानी में वास्तविक प्रमाण आवश्यक हैं।';
+
+  @override
+  String get world_secret_backup_condition => 'वैकल्पिक अनलॉक शर्त (वैकल्पिक)';
+
+  @override
+  String get world_secret_condition_hint =>
+      'कहानी में शर्त सचमुच पूरी होने पर ही अनलॉक होगा; केवल अंक या कीवर्ड पर्याप्त नहीं हैं।';
+
+  @override
+  String get world_secret_locked_toast => 'कहानी अभी अनलॉक नहीं हुई है';
+
+  @override
+  String get world_secret_untitled => 'बिना शीर्षक का अध्याय';
+
+  @override
+  String world_secret_chapter_label(String number, String title) {
+    return 'अध्याय $number · $title';
+  }
+
+  @override
+  String world_secret_unlock_count(int unlocked, int total) {
+    return 'अनलॉक किए गए $unlocked / $total';
+  }
+
+  @override
+  String get call_realtime_status => 'लाइव कॉल जारी है';
+
+  @override
+  String call_realtime_speaking(String name) {
+    return '$name बोल रहे हैं';
+  }
+
+  @override
+  String call_realtime_unavailable(String name) {
+    return '$name अभी कॉल नहीं उठा सकते।';
+  }
+
+  @override
+  String get role_agreement_no_reschedule_target =>
+      'बदलने के लिए कोई आगामी अपॉइंटमेंट नहीं है। पहले एक बनाएँ।';
+
+  @override
+  String get role_agreement_multiple_reschedule_targets =>
+      'कई अपॉइंटमेंट मिले। सूची से वह चुनें जिसे बदलना है।';
+
+  @override
+  String get role_agreement_reschedule_time_unknown =>
+      'नया समय अपने आप तय नहीं हो सका। अगले डायलॉग में तारीख और समय चुनें।';
+
+  @override
+  String get role_agreement_lookup_failed =>
+      'अपॉइंटमेंट लोड नहीं हो सके। बाद में फिर कोशिश करें।';
+
+  @override
+  String get mail_reward_limited_frame => 'विशेष अवतार फ़्रेम';
+
+  @override
+  String get mail_reward_limited_sticker => 'विशेष स्टिकर';
+
+  @override
+  String get character_public_intro_description =>
+      'सार्वजनिक चरित्र परिचय कार्ड पर दिखाई देगा। खिलाड़ियों के लिए परिचय लिखें।';
+
+  @override
+  String get character_public_intro_hint =>
+      'चरित्र की पृष्ठभूमि, कहानी और खिलाड़ियों के लिए ज़रूरी जानकारी लिखें…';
+
+  @override
+  String get desktop_chat_select_room => 'एक चैट रूम चुनें!';
+
+  @override
+  String get world_new_story_failed =>
+      'नई कहानी शुरू नहीं हो सकी। फिर कोशिश करें।';
+
+  @override
+  String creator_support_case_load_error(String error) {
+    return 'क्रिएटर सहायता अनुरोध लोड नहीं हो सके: $error';
+  }
+
+  @override
+  String get legal_web_document_hint =>
+      'पूरा पढ़ने के लिए आधिकारिक दस्तावेज़ नए ब्राउज़र टैब में खोलें।';
+
+  @override
+  String get legal_web_open_document => 'आधिकारिक दस्तावेज़ खोलें';
 }

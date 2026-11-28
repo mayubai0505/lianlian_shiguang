@@ -62,7 +62,7 @@ class _CreatorSupportCenterState extends State<CreatorSupportCenterPage> {
    Padding(
     padding: const EdgeInsets.all(18),
     child: SelectableText(
-     '創作者案件載入失敗：$error',
+     AppLocalizations.of(context)!.creator_support_case_load_error(error!),
      style: const TextStyle(color: Colors.red),
     ),
    ),

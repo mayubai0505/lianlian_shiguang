@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/services.dart';
 import 'dart:math';
 import 'heartbeat_diary_page.dart';
+import '../widgets/monthly_member_badge.dart';
+import '../services/monthly_preview_service.dart';
 import 'event_memory_collection_page.dart';
 import '../repositories/character_repository.dart';
 import '../services/moment_notification_service.dart';
@@ -120,10 +122,65 @@ class _ProfilePageState extends State<ProfilePage>
   bool _isClaimingCheckIn = false;
   bool _isBirthdayToday = false; // ✨ 新進一個狀態變數來記錄今天是否生日
   bool _isVerifiedCreator = false; // 官方合作創作者認證徽章
+  DateTime? _monthlyBadgeExpiry;
+  bool _monthlyPreview = false;
   bool _hasActiveMonthlyCard = false;   // 是否持有有效月卡
   bool _isMonthlyRewardClaimed = false; // 今日月卡任務是否已領取
   // 同一項任務同時只能發出一次請求；後端交易仍是最終防重複依據。
   final Set<String> _claimingTaskKeys = <String>{};
+  // The diary shortcut uses the existing users document listener only.
+  Map<String, dynamic>? _heartbeatBadgeData;
+  Timer? _heartbeatBadgeTimer;
+  bool _heartbeatHasReward = false;
+  String? _heartbeatConfirmedDay;
+  final Set<String> _heartbeatConfirmedClaims = <String>{};
+
+  void _clearHeartbeatBadge() {
+    _heartbeatBadgeData = null;
+    _heartbeatHasReward = false;
+    _heartbeatConfirmedDay = null;
+    _heartbeatConfirmedClaims.clear();
+  }
+
+  void _rememberHeartbeatClaim(String key, String day) {
+    if (_heartbeatConfirmedDay != day) {
+      _heartbeatConfirmedDay = day;
+      _heartbeatConfirmedClaims.clear();
+    }
+    _heartbeatConfirmedClaims.add(key);
+  }
+
+  bool _computeHeartbeatBadge() {
+    final data = _heartbeatBadgeData;
+    if (data == null || _userId == null) return false;
+    final today = _checkInDayKey;
+    final reset = data['lastTasksResetDate'];
+    final raw = data['dailyTasks'];
+    final Map tasks = reset is Timestamp && _checkInDayOf(reset) == today && raw is Map
+        ? raw : const <String, dynamic>{};
+    bool claimed(String key) => tasks[key] == true ||
+        (_heartbeatConfirmedDay == today && _heartbeatConfirmedClaims.contains(key));
+    bool ready(String progress, int target, String key) {
+      final count = tasks[progress];
+      return count is int && count >= target && !claimed(key);
+    }
+    if (ready('dailyChatProgress', 3, 'dailyChatClaimed') ||
+        ready('storyChatProgress', 1, 'storyChatClaimed') ||
+        ready('likeProgress', 3, 'likeClaimed')) return true;
+    final end = monthlyExpiry(data['monthlySubEndDate']);
+    return end != null && end.isAfter(DateTime.now()) &&
+        (!monthlyV2Active(preview: _monthlyPreview) ||
+            DateFormat('yyyy-MM-dd').format(end.toUtc().add(const Duration(hours: 8)))
+                .compareTo(today) > 0) && !claimed('monthlyCardClaimed');
+  }
+
+  void _refreshHeartbeatBadge() {
+    if (!mounted) return;
+    final next = _computeHeartbeatBadge();
+    if (next != _heartbeatHasReward) {
+      setState(() => _heartbeatHasReward = next);
+    }
+  }
   bool _isDefaultTheme(BuildContext context) {
     return Provider.of<ThemeNotifier>(
       context,
@@ -136,6 +193,11 @@ class _ProfilePageState extends State<ProfilePage>
   @override
   void initState() {
     super.initState();
+    // Recheck the Taipei date/expiry even if Firestore sends no new snapshot.
+    // Only rebuild when the visible dot changes; no network polling.
+    _heartbeatBadgeTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      _refreshHeartbeatBadge();
+    });
     _profileTabController = TabController(
       length: 4,
       vsync: this,
@@ -150,6 +212,9 @@ class _ProfilePageState extends State<ProfilePage>
         if (mounted && _userId != user.uid) {
           setState(() {
             _userId = user.uid;
+            _clearHeartbeatBadge();
+            _monthlyBadgeExpiry = null;
+            _monthlyPreview = false;
             _ownWorldsStream = _db.collection('artifacts').doc(_appId)
                 .collection('worlds').where('createdBy', isEqualTo: user.uid).snapshots();
             _cachedProfileMoments = <Moment>[];
@@ -189,6 +254,7 @@ class _ProfilePageState extends State<ProfilePage>
 
         setState(() {
           _userId = null;
+          _clearHeartbeatBadge();
           _momentsViewer = null;
           _ownWorldsStream = null;
           _isLoading = false;
@@ -196,6 +262,10 @@ class _ProfilePageState extends State<ProfilePage>
           _profileMomentsLoaded = false;
           _profileMomentsError = null;
           _isVerifiedCreator = false;
+          _monthlyBadgeExpiry = null;
+            _monthlyPreview = false;
+          _hasActiveMonthlyCard = false;
+          _isMonthlyRewardClaimed = false;
         });
       }
     });
@@ -330,6 +400,7 @@ class _ProfilePageState extends State<ProfilePage>
   void dispose() {
     _playerIDController.dispose(); // 釋放記憶體
     _inviteCodeController.dispose(); // ✨ 新增：釋放邀請碼控制器的記憶體，避免漏水！
+    _heartbeatBadgeTimer?.cancel();
     _profileAuthSubscription?.cancel();
     _userDocSubscription?.cancel();
     _profileMomentsSubscription?.cancel();
@@ -432,6 +503,13 @@ class _ProfilePageState extends State<ProfilePage>
         }
         _bio = data['bio']?.toString().trim() ?? '';
         _isVerifiedCreator = CreatorVerifiedBadge.isVerifiedCreator(data);
+        _monthlyBadgeExpiry = monthlyExpiry(data['monthlySubEndDate']);
+        _heartbeatBadgeData = <String, dynamic>{
+          'lastTasksResetDate': data['lastTasksResetDate'],
+          'dailyTasks': data['dailyTasks'],
+          'monthlySubEndDate': data['monthlySubEndDate'],
+        };
+        _heartbeatHasReward = _computeHeartbeatBadge();
 
         // 個人連結：直接使用玩家儲存在 users/{uid} 的 profileLinks。
         final rawProfileLinks = data['profileLinks'];
@@ -812,61 +890,74 @@ class _ProfilePageState extends State<ProfilePage>
     }
   }
 
-  Future<void> _loadDailyTaskProgress() async {
-    if (_userId == null) return;
-    final userDocRef = _db.collection('users').doc(_userId);
-    final doc = await userDocRef.get();
-    if (!doc.exists || !mounted) return;
-
-    final data = doc.data()!;
-    final todayString = DateFormat('yyyy-MM-dd').format(DateTime.now());
-
-    DateTime now = DateTime.now();
-    bool isCardValid = false;
-    if (data['monthlySubEndDate'] != null) {
-      isCardValid = DateTime.parse(data['monthlySubEndDate']).isAfter(now);
-    }
-
-    final lastResetTimestamp = data['lastTasksResetDate'] as Timestamp?;
-    String lastResetDateString = '';
-    if (lastResetTimestamp != null) {
-      lastResetDateString = DateFormat('yyyy-MM-dd').format(lastResetTimestamp.toDate());
-    }
-
-    // 如果上次重置日期不是今天，代表所有進度都是 0，所有獎勵都未領取
-    if (lastResetDateString != todayString) {
-      await userDocRef.set({
-        'lastTasksResetDate': FieldValue.serverTimestamp(),
-        'dailyTasks': {
-          'dailyChatProgress': 0,
-          'dailyChatClaimed': false,
-          'storyChatProgress': 0,
-          'storyChatClaimed': false,
-          'likeProgress': 0,
-          'likeClaimed': false,
-          'likedMomentIds': <String>[],
-          'monthlyCardClaimed': false,
-        },
-      }, SetOptions(merge: true));
-
-      if (!mounted) return;
-
-      setState(() {
-        _dailyChatProgress = 0;
-        _isDailyChatClaimed = false;
-        _storyChatProgress = 0;
-        _isStoryChatClaimed = false;
-        _likeProgress = 0;
-        _isLikeClaimed = false;
-        _hasActiveMonthlyCard = isCardValid;
-        _isMonthlyRewardClaimed = false;
+  Future<bool> _loadDailyTaskProgress() async {
+    final uid = _userId;
+    if (uid == null) return false;
+    final userDocRef = _db.collection('users').doc(uid);
+    final today = _checkInDayKey;
+    // Read and reset in one transaction, so a simultaneous claim or like
+    // on another device is not overwritten by a stale snapshot.
+    final previewFuture = MonthlyPreviewFlags.load(uid);
+    Map<String, dynamic>? data;
+    try {
+      data = await _db.runTransaction<Map<String, dynamic>?>((tx) async {
+        final doc = await tx.get(userDocRef);
+        if (_checkInDayKey != today || FirebaseAuth.instance.currentUser?.uid != uid) {
+          throw StateError('任務日期或帳號已變更');
+        }
+        if (!doc.exists) return null;
+        final data = doc.data()!;
+        final reset = data['lastTasksResetDate'];
+        if (reset is! Timestamp || _checkInDayOf(reset) != today) {
+          final tasks = <String, dynamic>{
+            'dailyChatProgress': 0,
+            'dailyChatClaimed': false,
+            'storyChatProgress': 0,
+            'storyChatClaimed': false,
+            'likeProgress': 0,
+            'likeClaimed': false,
+            'likedMomentIds': <String>[],
+            'monthlyCardClaimed': false,
+          };
+          tx.set(userDocRef, {
+            'lastTasksResetDate': FieldValue.serverTimestamp(),
+            'dailyTasks': tasks,
+          }, SetOptions(merge: true));
+          return {...data, 'dailyTasks': tasks};
+        }
+        return data;
       });
-
-      return;
+    } catch (e) {
+      debugPrint('⚠️ 心動日記讀取失敗: $e');
+      return false;
     }
-
-    // 如果是今天，就從資料庫讀取最新的進度
+    if (data == null || !mounted || _userId != uid ||
+        FirebaseAuth.instance.currentUser?.uid != uid) return false;
+    final rawEnd = data['monthlySubEndDate'];
+    final end = rawEnd is Timestamp ? rawEnd.toDate() :
+        DateTime.tryParse(rawEnd?.toString() ?? '');
+    final flags = await previewFuture;
+    if (!mounted || _userId != uid || FirebaseAuth.instance.currentUser?.uid != uid) return false;
+    // Daily gift dates exclude the final Taipei expiry date. This does not
+    // change the exact membership expiry or the other membership benefits.
+    final isCardValid = end != null && end.isAfter(DateTime.now()) &&
+        (!monthlyV2Active(preview: flags.monthly) || DateFormat('yyyy-MM-dd').format(
+          end.toUtc().add(const Duration(hours: 8)),
+        ).compareTo(today) > 0);
     final tasks = data['dailyTasks'] as Map<String, dynamic>? ?? {};
+    bool monthlyClaimed = tasks['monthlyCardClaimed'] == true;
+    if (isCardValid && !monthlyClaimed) {
+      try {
+        final log = await userDocRef.collection('flower_logs')
+            .doc('heartbeat_${today.replaceAll('-', '')}_monthlyCardClaimed')
+            .get(const GetOptions(source: Source.server));
+        monthlyClaimed = log.exists;
+      } catch (_) {
+        // The callable transaction remains authoritative even offline.
+      }
+    }
+    if (!mounted || _userId != uid ||
+        FirebaseAuth.instance.currentUser?.uid != uid || _checkInDayKey != today) return false;
     setState(() {
       _dailyChatProgress = tasks['dailyChatProgress'] ?? 0;
       _isDailyChatClaimed = tasks['dailyChatClaimed'] ?? false;
@@ -874,9 +965,13 @@ class _ProfilePageState extends State<ProfilePage>
       _isStoryChatClaimed = tasks['storyChatClaimed'] ?? false;
       _likeProgress = tasks['likeProgress'] ?? 0;
       _isLikeClaimed = tasks['likeClaimed'] ?? false;
-      _hasActiveMonthlyCard = isCardValid; // 🌟 載入月卡身分
-      _isMonthlyRewardClaimed = tasks['monthlyCardClaimed'] ?? false; // 🌟 載入今天領過沒
+      _monthlyPreview = flags.monthly;
+      _hasActiveMonthlyCard = isCardValid;
+      _isMonthlyRewardClaimed = monthlyClaimed;
+      if (monthlyClaimed) _rememberHeartbeatClaim('monthlyCardClaimed', today);
+      _heartbeatHasReward = _computeHeartbeatBadge();
     });
+    return true;
   }
 
   // Callable 回應可能遺失，但伺服器已完成交易。只用伺服器資料核對，
@@ -916,12 +1011,12 @@ class _ProfilePageState extends State<ProfilePage>
       String taskName,
       String progressField,
       String claimedField,
-      int rewardAmount,
       VoidCallback onDialogSetState,
       ) async {
     final uid = _userId;
     if (uid == null || !_claimingTaskKeys.add(claimedField)) return;
     final l10n = AppLocalizations.of(context)!;
+    final claimDay = _checkInDayKey;
 
     try {
       // 由後端決定發放金額；跨地區仍使用相同的固定日誌與交易，防止重領。
@@ -934,19 +1029,27 @@ class _ProfilePageState extends State<ProfilePage>
       if (data['claimed'] != true && data['alreadyClaimed'] != true) {
         throw StateError('任務領取未完成');
       }
-      if (!mounted || _userId != uid) return;
+      final grantedAmount = data['amount'];
+      if (data['claimed'] == true && (grantedAmount is! int || grantedAmount <= 0)) {
+        throw StateError('任務領取金額無效');
+      }
+      if (!mounted || _userId != uid || FirebaseAuth.instance.currentUser?.uid != uid) return;
+      _rememberHeartbeatClaim(claimedField, claimDay);
+      _refreshHeartbeatBadge();
       onDialogSetState();
       ToastUtils.showCenterToast(
         context,
         data['alreadyClaimed'] == true
             ? l10n.task_reward_already_claimed
-            : l10n.task_reward_claimed(taskName, rewardAmount.toString()),
+            : l10n.task_reward_claimed(taskName, grantedAmount.toString()),
       );
     } catch (e) {
       // 不盲目重試；只核對資料庫是否已入帳，避免誤報及重複領取。
       final verified = await _verifyTaskClaimOnServer(uid, claimedField);
       if (!mounted || _userId != uid) return;
       if (verified) {
+        _rememberHeartbeatClaim(claimedField, _checkInDayKey);
+        _refreshHeartbeatBadge();
         onDialogSetState();
         ToastUtils.showCenterToast(context, l10n.task_reward_already_claimed);
       } else {
@@ -966,14 +1069,36 @@ class _ProfilePageState extends State<ProfilePage>
   Future<void> _showHeartbeatDiary() async {
     final l10n = AppLocalizations.of(context)!;
 
-    // 先確保進度是 Firebase 最新資料
-    await _loadDailyTaskProgress();
-
+    // 立即切頁；資料仍由伺服器確認，避免舊日期的進度可領取。
+    final progressFuture = _loadDailyTaskProgress();
     if (!mounted) return;
-
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => HeartbeatDiaryPage(
+        builder: (routeContext) => FutureBuilder<bool>(
+          future: progressFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return Scaffold(
+                appBar: AppBar(title: Text(l10n.tab_heartbeat_diary)),
+                body: const Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (snapshot.hasError || snapshot.data != true) {
+              return Scaffold(
+                appBar: AppBar(title: Text(l10n.tab_heartbeat_diary)),
+                body: Center(child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(l10n.heartbeat_tasks_load_failed),
+                    TextButton(
+                      onPressed: () => Navigator.of(routeContext).pop(),
+                      child: Text(l10n.common_close),
+                    ),
+                  ],
+                )),
+              );
+            }
+            return HeartbeatDiaryPage(
           title: l10n.tab_heartbeat_diary,
 
           // 這句等 UI 確認後，我們再正式補進多語系 ARB
@@ -992,7 +1117,6 @@ class _ProfilePageState extends State<ProfilePage>
               l10n.tab_daily_chit_chat,
               'dailyChatProgress',
               'dailyChatClaimed',
-              5,
                   () {
                 if (mounted) {
                   setState(() {
@@ -1019,7 +1143,6 @@ class _ProfilePageState extends State<ProfilePage>
               l10n.tab_story_progression,
               'storyChatProgress',
               'storyChatClaimed',
-              5,
                   () {
                 if (mounted) {
                   setState(() {
@@ -1046,7 +1169,6 @@ class _ProfilePageState extends State<ProfilePage>
               l10n.tab_social_tour,
               'likeProgress',
               'likeClaimed',
-              5,
                   () {
                 if (mounted) {
                   setState(() {
@@ -1060,10 +1182,10 @@ class _ProfilePageState extends State<ProfilePage>
           },
 
           // 4. 星之契約
-          monthlyTitle: l10n.task_monthly_title,
+          monthlyTitle: monthlyV2Active(preview: _monthlyPreview) ? '${l10n.shop_monthly_v2_name} · ${l10n.monthly_v2_daily_title}' : l10n.task_monthly_title,
           monthlySubtitle: _hasActiveMonthlyCard
-              ? l10n.task_monthly_subtitle_active
-              : l10n.task_monthly_subtitle_inactive,
+              ? (monthlyV2Active(preview: _monthlyPreview) ? l10n.monthly_v2_daily_desc : l10n.task_monthly_subtitle_active)
+              : (monthlyV2Active(preview: _monthlyPreview) ? l10n.monthly_v2_task_locked : l10n.task_monthly_subtitle_inactive),
           hasActiveMonthlyCard: _hasActiveMonthlyCard,
           monthlyClaimed: _isMonthlyRewardClaimed,
           monthlyLockedText: l10n.task_monthly_locked,
@@ -1077,7 +1199,6 @@ class _ProfilePageState extends State<ProfilePage>
               l10n.task_monthly_log_name,
               '',
               'monthlyCardClaimed',
-              10,
                   () {
                 if (mounted) {
                   setState(() {
@@ -1094,6 +1215,8 @@ class _ProfilePageState extends State<ProfilePage>
           claimedText: l10n.btn_claimed,
           incompleteText: l10n.btn_incomplete,
           closeText: l10n.common_close,
+            );
+          },
         ),
       ),
     );
@@ -2992,7 +3115,7 @@ class _ProfilePageState extends State<ProfilePage>
                           child: IgnorePointer(
                             child: Transform.scale(
                               scale: avatarFrameDisplayScale(
-                                baseScale: 0.88,
+                                baseScale: 1.0,
                                 frameName: _equippedAvatarFrameName,
                               ),
                               child: Image(
@@ -3012,36 +3135,41 @@ class _ProfilePageState extends State<ProfilePage>
                 ),
               ),
               const SizedBox(height: 13),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 4,
                 children: [
-                  Flexible(
-                    child: Text(
-                      _nickname,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.notoSerifTc(
-                        fontSize: 23,
-                        height: 1.2,
-                        letterSpacing: 0.7,
-                        fontWeight: FontWeight.w600,
-                        color: textColor,
-                      ),
+                  Text(
+                    _nickname,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.notoSerifTc(
+                      fontSize: 23,
+                      height: 1.2,
+                      letterSpacing: 0.7,
+                      fontWeight: FontWeight.w600,
+                      color: textColor,
                     ),
                   ),
-                  if (_isVerifiedCreator) ...[
-                    const SizedBox(width: 7),
-                    const CreatorVerifiedBadge(verified: true, size: 20),
-                  ],
-                  if (_isBirthdayToday) ...[
-                    const SizedBox(width: 7),
+                  if (_isVerifiedCreator)
+                    const SizedBox.square(
+                      dimension: 20,
+                      child: CreatorVerifiedBadge(verified: true, size: 20),
+                    ),
+                  MonthlyMemberBadge(
+                    expiry: _monthlyBadgeExpiry,
+                    preview: _monthlyPreview,
+                    size: 25,
+                  ),
+                  if (_isBirthdayToday)
                     Icon(
                       Icons.cake_outlined,
                       size: 17,
                       color: theme.colorScheme.primary,
                     ),
-                  ],
                 ],
               ),
               const SizedBox(height: 5),
@@ -3284,6 +3412,7 @@ class _ProfilePageState extends State<ProfilePage>
                   Expanded(
                     child: _buildEditorialShortcut(
                       onTap: _showHeartbeatDiary,
+                      showRewardDot: _heartbeatHasReward,
                       icon: _buildTintedProfileAsset(
                         maskAsset:
                         'assets/images/profile/heart_diary_mask.webp',
@@ -3308,6 +3437,7 @@ class _ProfilePageState extends State<ProfilePage>
     required String title,
     required VoidCallback? onTap,
     String? subtitle,
+    bool showRewardDot = false,
   }) {
     final theme = Theme.of(context);
     return InkWell(
@@ -3319,7 +3449,34 @@ class _ProfilePageState extends State<ProfilePage>
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
         child: Column(
           children: [
-            SizedBox(height: 82, child: Center(child: icon)),
+            SizedBox(
+              width: 82,
+              height: 82,
+              child: Stack(
+                children: [
+                  Center(child: icon),
+                  if (showRewardDot)
+                    Positioned(
+                      top: 5,
+                      right: 5,
+                      child: IgnorePointer(
+                        child: Semantics(
+                          label: AppLocalizations.of(context)!.btn_claim,
+                          child: Container(
+                            width: 11,
+                            height: 11,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE66A72),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: theme.colorScheme.surface, width: 1.5),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
             const SizedBox(height: 4),
             Text(
               title,

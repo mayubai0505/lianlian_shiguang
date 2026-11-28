@@ -61,7 +61,7 @@ class DailyTaskService {
         as Timestamp?;
 
         final bool isToday = lastResetTimestamp != null &&
-            _isSameLocalDay(
+            _isSameTaipeiDay(
               lastResetTimestamp.toDate(),
               DateTime.now(),
             );
@@ -172,12 +172,12 @@ class DailyTaskService {
     }
   }
 
-  static bool _isSameLocalDay(
+  static bool _isSameTaipeiDay(
       DateTime first,
       DateTime second,
       ) {
-    final firstLocal = first.toLocal();
-    final secondLocal = second.toLocal();
+    final firstLocal = first.toUtc().add(const Duration(hours: 8));
+    final secondLocal = second.toUtc().add(const Duration(hours: 8));
 
     return firstLocal.year == secondLocal.year &&
         firstLocal.month == secondLocal.month &&

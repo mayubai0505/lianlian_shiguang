@@ -291,6 +291,12 @@ class ThemeNotifier extends ChangeNotifier {
   String? _backgroundImagePath; // 📸 私藏背景路徑
   String? _activeCharacterBackground;
   String? _activeRoomId;
+  String? _activeRoomUid;
+  SharedPreferences? _roomBackgroundPrefs;
+  final Map<String, String> _roomBackgroundCache = <String, String>{};
+  final Map<String, Object> _roomBackgroundMutations = <String, Object>{};
+  int _roomBackgroundGeneration = 0;
+  bool _roomBackgroundDisposed = false;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _roomBackgroundSubscription;
   String? _remoteBackgroundUrl;
   String? get remoteBackgroundUrl => _remoteBackgroundUrl;
@@ -300,7 +306,9 @@ class ThemeNotifier extends ChangeNotifier {
   double get fontScale => _fontScale;
   Color get customColor => _customColor;
   String? get backgroundImagePath => _backgroundImagePath;
-  String? get activeCharacterBackground => _activeCharacterBackground;
+  String? get activeCharacterBackground =>
+      _activeRoomUid == null || _activeRoomUid == FirebaseAuth.instance.currentUser?.uid
+          ? _activeCharacterBackground : null;
 
 
   // 自定義色彩也遵守同一套文青淡霧規則。
@@ -441,113 +449,199 @@ class ThemeNotifier extends ChangeNotifier {
     }
   }
 
-  // 多聊天室版本：聊天室背景改以 sessionId 為單位儲存，
-  // 避免同一角色的 A 房、B 房互相覆蓋背景。
-  String _chatRoomBackgroundKey(String sessionId) => 'chat_bg_$sessionId';
+  // 依 UID + 房間隔離；空字串是明確的預設背景，不是 cache miss。
+  String _chatRoomBackgroundKey(String uid, String id) => 'chat_bg_v2_${uid}_$id';
 
-  DocumentReference<Map<String, dynamic>>? _roomBackgroundRef(String sessionId) {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null || uid.isEmpty || sessionId.trim().isEmpty) return null;
-    return FirebaseFirestore.instance.collection('users').doc(uid)
-        .collection('chatRoomBackgrounds').doc(sessionId.trim());
+  String? _cachedRoomValue(String key) =>
+      _roomBackgroundCache[key] ?? _roomBackgroundPrefs?.getString(key);
+
+  void _rememberRoomValue(String key, String value) {
+    _roomBackgroundCache.remove(key);
+    _roomBackgroundCache[key] = value;
+    while (_roomBackgroundCache.length > 96) {
+      _roomBackgroundCache.remove(_roomBackgroundCache.keys.first);
+    }
   }
 
-  Future<void> setChatRoomBackground(String sessionId, String path) async {
+  String? chatRoomBackgroundPath(String sessionId) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
     final id = sessionId.trim();
-    if (id.isEmpty) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_chatRoomBackgroundKey(id), path);
-    if (_activeRoomId == id) {
-      _activeCharacterBackground = path;
-      notifyListeners();
+    if (uid == null || id.isEmpty) return null;
+    final value = _cachedRoomValue(_chatRoomBackgroundKey(uid, id));
+    return value == null || value.isEmpty ? null : value;
+  }
+
+  DocumentReference<Map<String, dynamic>> _roomBackgroundRef(String uid, String id) =>
+      FirebaseFirestore.instance.collection('users').doc(uid)
+          .collection('chatRoomBackgrounds').doc(id);
+
+  bool _roomIsActive(String uid, String id, int generation) =>
+      !_roomBackgroundDisposed && _roomBackgroundGeneration == generation &&
+      _activeRoomUid == uid && _activeRoomId == id &&
+      FirebaseAuth.instance.currentUser?.uid == uid;
+
+  void _publishRoomValue(String uid, String id, String value) {
+    final key = _chatRoomBackgroundKey(uid, id);
+    final before = _cachedRoomValue(key);
+    _rememberRoomValue(key, value);
+    final active = _activeRoomUid == uid && _activeRoomId == id;
+    final next = value.isEmpty ? null : value;
+    final activeChanged = active && _activeCharacterBackground != next;
+    if (active) _activeCharacterBackground = next;
+    if (!_roomBackgroundDisposed && FirebaseAuth.instance.currentUser?.uid == uid &&
+        (before != value || activeChanged)) notifyListeners();
+  }
+
+  ImageProvider? chatBackgroundImageProvider(String? rawPath) {
+    final path = (rawPath ?? '').trim();
+    if (path.isEmpty) return null;
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return CachedNetworkImageProvider(path);
     }
-    final ref = _roomBackgroundRef(id);
-    if (ref != null) {
-      try {
-        await ref.set({'path': path, 'updatedAt': FieldValue.serverTimestamp()});
-      } catch (e) {
-        debugPrint('⚠️ 聊天室背景雲端寫入失敗: $e');
-      }
+    if (path.startsWith('assets/')) return AssetImage(path);
+    if (!kIsWeb) return FileImage(File(path.replaceFirst('file://', '')));
+    return null;
+  }
+
+  Future<void> _warmSelectedBackground(BuildContext? context, String path) async {
+    if (context == null || !context.mounted) return;
+    final provider = chatBackgroundImageProvider(path);
+    if (provider == null) return;
+    try {
+      await precacheImage(provider, context, onError: (Object e, StackTrace? st) {
+        debugPrint('聊天室背景預載失敗：$e');
+      }).timeout(const Duration(seconds: 2));
+    } catch (_) {
+      // 圖片預載不能阻擋儲存或返回聊天室。
     }
+  }
+
+  Future<void> setChatRoomBackground(String sessionId, String path,
+      {BuildContext? imageContext}) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final id = sessionId.trim();
+    if (uid == null || id.isEmpty) return;
+    final warming = _warmSelectedBackground(imageContext, path);
+    await _writeRoomBackground(uid, id, path.trim());
+    await warming;
   }
 
   Future<void> resetChatRoomBackground(String sessionId) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
     final id = sessionId.trim();
-    if (id.isEmpty) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_chatRoomBackgroundKey(id));
-    if (_activeRoomId == id) {
-      _activeCharacterBackground = null;
-      notifyListeners();
-    }
-    final ref = _roomBackgroundRef(id);
-    if (ref != null) {
-      try {
-        // 空字串是明確的重置標記，不刪除文件以免舊裝置還原。
-        await ref.set({'path': '', 'updatedAt': FieldValue.serverTimestamp()});
-      } catch (e) {
-        debugPrint('⚠️ 聊天室背景雲端重置失敗: $e');
-      }
+    if (uid == null || id.isEmpty) return;
+    await _writeRoomBackground(uid, id, '');
+  }
+
+  Future<void> _writeRoomBackground(String uid, String id, String value) async {
+    final key = _chatRoomBackgroundKey(uid, id);
+    final token = Object();
+    _roomBackgroundMutations[key] = token;
+    _publishRoomValue(uid, id, value);
+    try {
+      final prefs = _roomBackgroundPrefs ??= await SharedPreferences.getInstance();
+      if (_roomBackgroundMutations[key] != token ||
+          FirebaseAuth.instance.currentUser?.uid != uid) return;
+      await prefs.setString(key, value);
+      if (_roomBackgroundMutations[key] != token ||
+          FirebaseAuth.instance.currentUser?.uid != uid) return;
+      await _roomBackgroundRef(uid, id).set({
+        'path': value, 'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      debugPrint('⚠️ 聊天室背景儲存失敗: $e');
+    } finally {
+      if (_roomBackgroundMutations[key] == token) _roomBackgroundMutations.remove(key);
     }
   }
 
-  Future<void> loadChatRoomBackground(String sessionId) async {
+  Future<void> loadChatRoomBackground(String sessionId,
+      {bool allowLegacyLocal = false}) async {
+    try {
+      await _loadChatRoomBackground(sessionId, allowLegacyLocal: allowLegacyLocal);
+    } catch (e) {
+      // 本機偏好或監聽初始化失敗不應中斷聊天載入。
+      debugPrint('⚠️ 聊天室背景初始化失敗: $e');
+    }
+  }
+
+  Future<void> _loadChatRoomBackground(String sessionId,
+      {required bool allowLegacyLocal}) async {
     final id = sessionId.trim();
-    await _roomBackgroundSubscription?.cancel();
-    _roomBackgroundSubscription = null;
-    _activeRoomId = id;
-    if (id.isEmpty) {
-      _activeCharacterBackground = null;
-      notifyListeners();
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || id.isEmpty) {
+      clearActiveChatRoomBackground();
       return;
     }
-    final prefs = await SharedPreferences.getInstance();
-    if (_activeRoomId != id) return;
-    final local = prefs.getString(_chatRoomBackgroundKey(id));
-    _activeCharacterBackground = local;
-    notifyListeners();
+    if (_activeRoomId == id && _activeRoomUid == uid &&
+        _roomBackgroundSubscription != null) return;
+    final generation = ++_roomBackgroundGeneration;
+    final oldSubscription = _roomBackgroundSubscription;
+    _roomBackgroundSubscription = null;
+    if (oldSubscription != null) unawaited(oldSubscription.cancel());
+    _activeRoomId = id;
+    _activeRoomUid = uid;
+    final key = _chatRoomBackgroundKey(uid, id);
+    final cached = _cachedRoomValue(key);
+    final previous = _activeCharacterBackground;
+    _activeCharacterBackground = cached == null || cached.isEmpty ? null : cached;
+    if (previous != _activeCharacterBackground && !_roomBackgroundDisposed) notifyListeners();
 
-    final ref = _roomBackgroundRef(id);
-    if (ref == null) return;
-    _roomBackgroundSubscription = ref.snapshots().listen((snap) async {
-      if (_activeRoomId != id) return;
+    final prefs = _roomBackgroundPrefs ??= await SharedPreferences.getInstance();
+    if (!_roomIsActive(uid, id, generation)) return;
+    // 舊 key 沒有 UID。僅由已驗證擁有者的普通聊天室明確允許遷移；
+    // 開放世界的共用 worldId 不能直接拿其他帳號的舊本機背景。
+    final scoped = _cachedRoomValue(key);
+    final legacy = scoped == null && allowLegacyLocal ? prefs.getString('chat_bg_$id') : null;
+    if (scoped != null || legacy != null) {
+      _publishRoomValue(uid, id, scoped ?? legacy!);
+    }
+
+    final ref = _roomBackgroundRef(uid, id);
+    _roomBackgroundSubscription = ref.snapshots(includeMetadataChanges: true).listen((snap) {
+      if (!_roomIsActive(uid, id, generation) || _roomBackgroundMutations.containsKey(key)) return;
+      // 有本機設定時不讓較舊的 Firestore cache 覆蓋；等伺服器確認。
+      if (snap.metadata.isFromCache && _cachedRoomValue(key) != null) return;
       if (!snap.exists) {
-        // 舊版只存在本機：伺服器確定無資料才遷移。
-        if (snap.metadata.isFromCache || local == null || local.isEmpty) return;
-        try {
-          await FirebaseFirestore.instance.runTransaction((tx) async {
-            final latest = await tx.get(ref);
-            if (!latest.exists) {
-              tx.set(ref, {'path': local, 'updatedAt': FieldValue.serverTimestamp()});
+        if (snap.metadata.isFromCache) return;
+        if (legacy != null && legacy.isNotEmpty && _cachedRoomValue(key) == legacy) {
+          unawaited(() async {
+            try {
+              await FirebaseFirestore.instance.runTransaction((tx) async {
+                final latest = await tx.get(ref);
+                if (!latest.exists && _roomIsActive(uid, id, generation) &&
+                    !_roomBackgroundMutations.containsKey(key) && _cachedRoomValue(key) == legacy) {
+                  tx.set(ref, {'path': legacy, 'updatedAt': FieldValue.serverTimestamp()});
+                }
+              });
+            } catch (e) {
+              debugPrint('⚠️ 舊聊天室背景遷移失敗: $e');
             }
-          });
-        } catch (e) {
-          debugPrint('⚠️ 舊聊天室背景遷移失敗: $e');
+          }());
         }
         return;
       }
-      final value = snap.data()?['path']?.toString() ?? '';
-      final currentPrefs = await SharedPreferences.getInstance();
-      if (_activeRoomId != id) return;
-      if (value.isEmpty) {
-        await currentPrefs.remove(_chatRoomBackgroundKey(id));
-      } else {
-        await currentPrefs.setString(_chatRoomBackgroundKey(id), value);
-      }
-      final next = value.isEmpty ? null : value;
-      if (_activeCharacterBackground != next) {
-        _activeCharacterBackground = next;
-        notifyListeners();
+      final value = snap.data()?['path']?.toString().trim() ?? '';
+      _publishRoomValue(uid, id, value);
+      if (prefs.getString(key) != value) {
+        unawaited(prefs.setString(key, value).then<void>((_) {}, onError: (Object e) {
+          debugPrint('⚠️ 聊天室背景快取寫入失敗: $e');
+        }));
       }
     }, onError: (Object e) => debugPrint('⚠️ 聊天室背景雲端監聽失敗: $e'));
   }
 
-  // 只清空目前畫面上的聊天室背景，不刪除任何已儲存設定。
-  // 新開房間時用這個，確保先顯示主題預設底色。
+  // 僅清除舊版全域 active 狀態，不刪除任何房間快取。
   void clearActiveChatRoomBackground() {
-    if (_activeCharacterBackground == null) return;
+    ++_roomBackgroundGeneration;
+    final subscription = _roomBackgroundSubscription;
+    _roomBackgroundSubscription = null;
+    if (subscription != null) unawaited(subscription.cancel());
+    final changed = _activeCharacterBackground != null;
+    _activeRoomId = null;
+    _activeRoomUid = null;
     _activeCharacterBackground = null;
-    notifyListeners();
+    if (changed && !_roomBackgroundDisposed) notifyListeners();
   }
 
   // 舊 API 暫時保留，避免專案中其他尚未搬移的呼叫點編譯失敗。
@@ -572,41 +666,25 @@ class ThemeNotifier extends ChangeNotifier {
   }
 
   // ✨ 4. 智慧背景產生器 (修正顯示邏輯)
-  BoxDecoration get characterChatBackground {
-    final String path =
-    (_activeCharacterBackground ?? '').trim();
+  BoxDecoration get characterChatBackground => _chatBackgroundDecoration(activeCharacterBackground);
 
-    if (path.isNotEmpty) {
-      late final ImageProvider imageProvider;
+  BoxDecoration chatRoomBackgroundDecoration(String sessionId) =>
+      _chatBackgroundDecoration(chatRoomBackgroundPath(sessionId));
 
-      if (path.startsWith('http://') ||
-          path.startsWith('https://')) {
-        // Firebase／網路背景：使用磁碟快取
-        imageProvider = CachedNetworkImageProvider(path);
-      } else if (path.startsWith('assets/')) {
-        // App 內建背景
-        imageProvider = AssetImage(path);
-      } else {
-        // 手機本機選擇的背景
-        imageProvider = FileImage(
-          File(path.replaceFirst('file://', '')),
-        );
-      }
-
-      return BoxDecoration(
-        image: DecorationImage(
-          image: imageProvider,
-          fit: BoxFit.cover,
-          colorFilter: ColorFilter.mode(
-            Colors.black.withValues(alpha: 0.1),
-            BlendMode.darken,
-          ),
-        ),
-      );
-    }
-
-    // 沒有此聊天室專屬背景，只使用主題顏色；不要帶入全域主題照片。
-    return chatDefaultBackground;
+  BoxDecoration _chatBackgroundDecoration(String? path) {
+    final imageProvider = chatBackgroundImageProvider(path);
+    if (imageProvider == null) return chatDefaultBackground;
+    return BoxDecoration(
+      color: chatDefaultBackground.color,
+      image: DecorationImage(
+        image: imageProvider,
+        fit: BoxFit.cover,
+        onError: (Object error, StackTrace? stack) {
+          debugPrint('⚠️ 聊天室背景圖片讀取失敗: $error');
+        },
+        colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.1), BlendMode.darken),
+      ),
+    );
   }
   // 由帳號同步監聽套用雲端圖片，不觸發新一輪上傳。
   Future<void> applyRemoteBackgroundUrl(String? url) async {
@@ -771,6 +849,7 @@ class ThemeNotifier extends ChangeNotifier {
   }
   Future<void> loadTheme() async {
     final prefs = await SharedPreferences.getInstance();
+    _roomBackgroundPrefs = prefs;
     // 載入照片
     _backgroundImagePath = prefs.getString('background_image_path');
     if ((_backgroundImagePath ?? '').startsWith('http')) {
@@ -799,6 +878,8 @@ class ThemeNotifier extends ChangeNotifier {
   }
   @override
   void dispose() {
+    _roomBackgroundDisposed = true;
+    ++_roomBackgroundGeneration;
     _roomBackgroundSubscription?.cancel();
     super.dispose();
   }

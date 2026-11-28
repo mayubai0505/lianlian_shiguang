@@ -3281,7 +3281,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shop_unknown_item => '未知項目';
 
   @override
-  String get shop_first_purchase_bonus => '首購20%！';
+  String get shop_first_purchase_bonus => '首購雙倍！';
 
   @override
   String get story_summary_title => '我們的故事';
@@ -3356,7 +3356,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String shop_log_top_up_double(int points) {
-    return '儲值：$points 點 (含首購20%)';
+    return '儲值：$points 點（含首購加贈100%）';
   }
 
   @override
@@ -3373,7 +3373,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get shop_purchase_success_double_bonus => '恭喜觸發首購20%獎勵！';
+  String get shop_purchase_success_double_bonus => '恭喜觸發首購雙倍獎勵！';
 
   @override
   String get shop_purchase_awesome => '太棒了';
@@ -3611,7 +3611,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get passGuideTitle => '戀戀月卡專屬指南';
+  String get passGuideTitle => '為什麼需要月卡？';
 
   @override
   String get passGuideRegenerateTitle => '為什麼需要「重新生成」？';
@@ -3628,7 +3628,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '在遊戲中，好感度是解鎖角色「深層秘密」與「親密私照」的唯一鑰匙。20% 的加成讓妳比別人更快走進他的內心深處。';
 
   @override
-  String get passGuideUnlockButton => '我明白了，立即解鎖！';
+  String get passGuideUnlockButton => '關閉';
 
   @override
   String get pleaseWait => '請稍候';
@@ -12718,6 +12718,839 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get characterEditWorldLoreHint => '例如：世界背景、勢力與組織、特殊規則、重要事件……';
+
+  @override
+  String get shop_monthly_v2_name => '拾光月契';
+
+  @override
+  String get shop_monthly_v2_renewal => '有效期30天，手動續購，不會自動扣款';
+
+  @override
+  String get monthly_v2_daily_title => '每日專屬贈禮';
+
+  @override
+  String get monthly_v2_daily_desc => '月卡有效期間，每日可在心動日記領取30朵花花，持續30天。';
+
+  @override
+  String get monthly_v2_topup_title => '會員儲值禮遇';
+
+  @override
+  String get monthly_v2_topup_desc => '有效期間每個花花禮包額外加贈5%，不限次數，可與各禮包首購優惠疊加。';
+
+  @override
+  String get monthly_v2_collection_title => '月契限定收藏';
+
+  @override
+  String get monthly_v2_collection_desc =>
+      '頭像框、8張貼圖及聊天室背景，至信箱領取後永久收藏，同一套收藏僅可領取一次。';
+
+  @override
+  String get monthly_v2_badge_title => '月契會員徽章';
+
+  @override
+  String get monthly_v2_badge_desc => '會員有效期間顯示，到期自動隱藏。';
+
+  @override
+  String get monthly_v2_max_total => '全勤最高可獲1,150朵花花';
+
+  @override
+  String get shop_v2_preview => '12/1 測試預覽・請使用平台測試付款';
+
+  @override
+  String shop_first_bonus_percent(int percent) {
+    return '首購 +$percent%';
+  }
+
+  @override
+  String shop_member_bonus_percent(int percent) {
+    return '月契 +$percent%';
+  }
+
+  @override
+  String get monthly_v2_task_locked => '開通拾光月契即可解鎖此任務';
+
+  @override
+  String get heartbeat_tasks_load_failed => '任務資料讀取失敗，請返回後重試。';
+
+  @override
+  String get passGuideV2Title => '適合怎樣的拾光旅人？';
+
+  @override
+  String get passGuideV2Content =>
+      '如果你每天都想和角色聊聊天，或平常就有儲值、收藏的習慣，月卡能讓你更從容地安排聊天預算。如果免費福利已經足夠，也不必急著購買。';
+
+  @override
+  String get monthly_v2_collection_claim => '月契限定收藏請至信箱領取';
+
+  @override
+  String reward_claim_named(String name) {
+    return '已領取：$name';
+  }
+
+  @override
+  String get comment_photo_reload => '重新載入';
+
+  @override
+  String get limited_memory_permission => '目前無法生成此回憶，請確認活動及角色資格。';
+
+  @override
+  String get limited_memory_conditions => '活動、費用或花花餘額可能已變更，請確認後重試。';
+
+  @override
+  String get limited_memory_data_changed => '資料已變更，請重新確認角色圖片及活動設定。';
+
+  @override
+  String get limited_memory_status_unknown => '暫時無法確認生成結果，請重新查詢狀態。';
+
+  @override
+  String get limited_memory_refunded => '上次生成未成功，已完成退款處理。';
+
+  @override
+  String get limited_memory_generate_again => '再次生成限定回憶';
+
+  @override
+  String get limited_memory_generate => '生成限定回憶';
+
+  @override
+  String limited_memory_confirm_cost(int cost) {
+    return '本次消耗 $cost 花花。每次生成的卡面可能不同，已收藏的卡片不會被覆蓋；失敗自動退款。確定生成？';
+  }
+
+  @override
+  String get limited_memory_confirm_generate => '確認生成';
+
+  @override
+  String get limited_memory_pending_short => '已有一張回憶正在處理中，請稍後查詢。';
+
+  @override
+  String get limited_memory_weaving => '正在編織專屬回憶…';
+
+  @override
+  String limited_memory_count(int count) {
+    return '已收藏 $count 張專屬限定回憶';
+  }
+
+  @override
+  String get limited_memory_latest => '查看最近一張回憶';
+
+  @override
+  String get limited_memory_all_collection => '查看所有拾光收藏';
+
+  @override
+  String get limited_memory_pending => '帳號已有一張回憶正在處理中，請稍後重新查詢。請勿重複付款。';
+
+  @override
+  String get limited_memory_refresh => '重新查詢狀態';
+
+  @override
+  String get limited_memory_reference => '選擇角色參考圖片';
+
+  @override
+  String get limited_memory_no_image => '這位角色目前沒有可使用的圖片。';
+
+  @override
+  String limited_memory_cost(int cost) {
+    return '每次生成：$cost 花花';
+  }
+
+  @override
+  String limited_memory_generate_again_cost(int cost) {
+    return '再次生成・$cost 花花';
+  }
+
+  @override
+  String limited_memory_generate_cost(int cost) {
+    return '生成限定回憶・$cost 花花';
+  }
+
+  @override
+  String get limited_memory_regenerate_note => '活動期間可再次生成，也可於拾光收藏刪除不想保留的卡片。';
+
+  @override
+  String get limited_memory_unavailable => '活動或篇章目前未開放生成，既有收藏仍可查看。';
+
+  @override
+  String get limited_memory_image_retry => '圖片暫時無法載入，請至收藏重試';
+
+  @override
+  String get limited_memory_saved => '已永久收藏至拾光檔案';
+
+  @override
+  String get limited_memory_view_collection => '查看收藏';
+
+  @override
+  String get limited_memory_delete_title => '刪除限定回憶？';
+
+  @override
+  String get limited_memory_delete_notice =>
+      '刪除後將無法復原，已消耗的花花不會退還。活動期間仍可重新付費生成，其他收藏不受影響。';
+
+  @override
+  String get limited_memory_delete => '刪除限定回憶';
+
+  @override
+  String get role_agreement_call_loading => '角色來電・載入中…';
+
+  @override
+  String get role_agreement_call_decline => '拒接';
+
+  @override
+  String get role_agreement_call_answer => '接聽';
+
+  @override
+  String get role_agreement_call_connecting => '正在連線中…';
+
+  @override
+  String get role_agreement_call_title => '拾光約定・角色主動來電';
+
+  @override
+  String get role_agreement_call_ringing => '正在撥打電話給你…';
+
+  @override
+  String get role_agreement_call_cost => '接通後將扣除20朵花花';
+
+  @override
+  String role_agreement_call_decline_error(String error) {
+    return '拒接失敗：$error';
+  }
+
+  @override
+  String role_agreement_call_answer_error(String error) {
+    return '接聽失敗：$error';
+  }
+
+  @override
+  String role_agreement_call_open_error(String error) {
+    return '無法開啟約定來電：$error';
+  }
+
+  @override
+  String get role_agreement_call_missing => '找不到這通約定來電，請重新建立約定。';
+
+  @override
+  String get role_agreement_call_unavailable => '目前無法接聽，請稍後再試。';
+
+  @override
+  String get role_agreement_call_already_answered => '這通電話已被接聽。';
+
+  @override
+  String get role_agreement_call_closed => '來電頁面已關閉';
+
+  @override
+  String get role_agreement_missing => '找不到這筆角色約定';
+
+  @override
+  String get role_agreement_call_ended_or_early => '這通約定來電已結束或尚未到時間';
+
+  @override
+  String get role_agreement_call_character_missing => '無法找到來電角色';
+
+  @override
+  String get role_agreement_modify_confirm => '修改拾光約定？';
+
+  @override
+  String role_agreement_original_time(String time) {
+    return '原訂：$time';
+  }
+
+  @override
+  String role_agreement_new_time(String time) {
+    return '改為：$time';
+  }
+
+  @override
+  String get role_agreement_keep_call => '保留原本的角色來電方式';
+
+  @override
+  String get role_agreement_keep_notification => '保留原本的免費訊息提醒';
+
+  @override
+  String get role_agreement_modify_note => '按下確認前，不會變更原本的約定，也不會新增第二通來電。';
+
+  @override
+  String get role_agreement_keep_original => '保留原約定';
+
+  @override
+  String get role_agreement_future_time => '請選擇未來的約定時間';
+
+  @override
+  String role_agreement_modify_error(String error) {
+    return '修改失敗，原約定維持不變：$error';
+  }
+
+  @override
+  String get role_agreement_updating => '更新中…';
+
+  @override
+  String get role_agreement_create => '建立拾光約定？';
+
+  @override
+  String get role_agreement_confirm_datetime => '請確認日期和時間';
+
+  @override
+  String get role_agreement_free_notification => '角色訊息提醒（免費）';
+
+  @override
+  String get role_agreement_paid_call => '角色主動來電（接聽 20 花花）';
+
+  @override
+  String get role_agreement_schedule_note => '確認後將安排通知；主動來電只有玩家確認接聽後才扣除 20 花花。';
+
+  @override
+  String role_agreement_save_error(String error) {
+    return '約定儲存失敗：$error';
+  }
+
+  @override
+  String get role_agreement_confirm => '確認約定';
+
+  @override
+  String get role_agreement_modified => '約定時間已修改，原時段不會再通知。';
+
+  @override
+  String get role_agreement_created => '約定已建立！可至角色備忘錄的「角色約定」查看。';
+
+  @override
+  String get role_agreement_dnd_on => '約定勿擾已開啟（23:00–08:00）';
+
+  @override
+  String get role_agreement_dnd_settings => '約定勿擾設定';
+
+  @override
+  String get role_agreement_dnd_title => '角色約定勿擾';
+
+  @override
+  String get role_agreement_dnd_disable_note =>
+      '目前已啟用 23:00–08:00 勿擾。此時段到期的約定不會發送提醒或來電；不會延後補打。要關閉嗎？';
+
+  @override
+  String get role_agreement_dnd_enable_note =>
+      '是否啟用 23:00–08:00 勿擾？此時段到期的約定會標示「勿擾時段未發送」，不會補打電話。';
+
+  @override
+  String get role_agreement_dnd_disable => '關閉勿擾';
+
+  @override
+  String get role_agreement_dnd_enable => '啟用勿擾';
+
+  @override
+  String role_agreement_dnd_error(String error) {
+    return '設定勿擾失敗：$error';
+  }
+
+  @override
+  String get role_agreement_cancel_title => '取消角色約定？';
+
+  @override
+  String get role_agreement_cancel_note => '取消後，這項約定將不再執行。';
+
+  @override
+  String get role_agreement_confirm_cancel => '確認取消';
+
+  @override
+  String get role_agreement_cancelled => '已取消角色約定';
+
+  @override
+  String get role_agreement_cannot_edit => '此約定已開始執行或不允許修改';
+
+  @override
+  String get role_agreement_chat_missing => '找不到約定聊天室資訊';
+
+  @override
+  String get role_agreement_edit => '修改角色約定';
+
+  @override
+  String get role_agreement_edit_datetime => '點選修改日期與時間';
+
+  @override
+  String get role_agreement_keep_time => '保留原時間';
+
+  @override
+  String get role_agreement_time_updated => '約定時間已更新';
+
+  @override
+  String get role_agreement_delete_title => '刪除角色約定？';
+
+  @override
+  String get role_agreement_delete_note => '尚未送出的提醒會同步取消，刪除後將無法復原。';
+
+  @override
+  String get role_agreement_deleted => '角色約定已刪除';
+
+  @override
+  String get role_agreement_sign_in => '請先登入後查看角色約定';
+
+  @override
+  String role_agreement_load_error(String error) {
+    return '角色約定載入失敗：$error';
+  }
+
+  @override
+  String get role_agreement_empty => '還沒有角色約定';
+
+  @override
+  String get role_agreement_empty_note => '在角色的閒聊模式中，約好提醒時間並完成確認後，約定就會顯示在這裡。';
+
+  @override
+  String get role_agreement_incoming => '角色主動來電';
+
+  @override
+  String get role_agreement_reminder => '訊息提醒';
+
+  @override
+  String get role_agreement_no_content => '未填寫約定內容';
+
+  @override
+  String get role_agreement_charge_note => '接聽前確認扣除 20 花花；未接聽不扣費';
+
+  @override
+  String get role_agreement_time_pending => '時間待確認';
+
+  @override
+  String get role_agreement_status_scheduled => '已約定';
+
+  @override
+  String get role_agreement_status_pending => '待啟用提醒';
+
+  @override
+  String get role_agreement_status_missed => '未接聽';
+
+  @override
+  String get role_agreement_status_ringing => '等待接聽';
+
+  @override
+  String get role_agreement_status_accepted => '通話中';
+
+  @override
+  String get role_agreement_status_refunded => '連線失敗（已退花）';
+
+  @override
+  String get role_agreement_status_delivery_failed => '通知發送失敗';
+
+  @override
+  String get role_agreement_status_dnd => '勿擾時段未發送';
+
+  @override
+  String role_agreement_status_unknown(String status) {
+    return '狀態：$status';
+  }
+
+  @override
+  String get role_agreement_status_completed => '已完成';
+
+  @override
+  String get role_agreement_status_cancelled => '已取消';
+
+  @override
+  String get ui_sign_in_again => '請重新登入後再試。';
+
+  @override
+  String world_regenerate_insufficient(int price) {
+    return '花花不足，重新生成需要 $price 朵';
+  }
+
+  @override
+  String world_regenerate_paid_confirm(int price) {
+    return '今日 3 次免費額度已用完，依原回覆模式收取 $price 朵花花。是否繼續？';
+  }
+
+  @override
+  String world_mode_cost_success(int price) {
+    return '$price 朵花花／成功回覆';
+  }
+
+  @override
+  String get world_photo_unavailable =>
+      '目前世界觀 AI 尚未串接照片上傳與辨識。照片不會傳送，也不會扣花花；待世界觀媒體 API 完成後才能正式送出。';
+
+  @override
+  String world_character_state(String name) {
+    return '$name · 角色狀態';
+  }
+
+  @override
+  String world_delete_segment_confirm(String speaker) {
+    return '確定只刪除「$speaker」的這一段嗎？其他角色與旁白會保留。刪除後無法復原。';
+  }
+
+  @override
+  String world_delete_selected_confirm(int count) {
+    return '確定刪除選取的 $count 段對話？其他未選取的角色與旁白會保留。刪除後無法還原。';
+  }
+
+  @override
+  String world_screenshot_title(String name) {
+    return '與$name的專屬時光';
+  }
+
+  @override
+  String world_selected_count(int count) {
+    return '已選 $count 段（可繼續點選）';
+  }
+
+  @override
+  String get world_regenerate_tooltip => '重新生成（每日前 3 次免費，之後依模式扣花花）';
+
+  @override
+  String get world_continue_tooltip => '繼續回覆（依目前模式扣花花）';
+
+  @override
+  String world_retry_after_back(String error) {
+    return '$error\n可返回後重試';
+  }
+
+  @override
+  String get world_brand_footer => '戀戀拾光 · 開放世界';
+
+  @override
+  String get activity_daily_checkin => '每日活動簽到';
+
+  @override
+  String get activity_daily_note => '每天簽到領取活動專屬獎勵（台灣時間 00:00 重置）';
+
+  @override
+  String activity_checkin_success(int amount, String reward) {
+    return '簽到成功，獲得 $amount $reward！';
+  }
+
+  @override
+  String get activity_checkin_failed => '簽到失敗，請稍後再試';
+
+  @override
+  String get activity_checkin_closed => '活動簽到目前未開放';
+
+  @override
+  String get activity_checkin_login => '請先登入才能領取活動簽到獎勵';
+
+  @override
+  String get activity_checkin_load_failed => '簽到紀錄讀取失敗';
+
+  @override
+  String activity_today_reward(String reward) {
+    return '今日獎勵：$reward';
+  }
+
+  @override
+  String activity_checkin_days(int days) {
+    return '本活動累計簽到 $days 天';
+  }
+
+  @override
+  String get activity_checkin_claim => '領取今日簽到獎勵';
+
+  @override
+  String get creator_monthly_combined_note => '公開角色與公開世界合計完成 3 個，即可領取 300 朵花花。';
+
+  @override
+  String creator_monthly_breakdown(int characters, int worlds) {
+    return '公開角色 $characters 個・公開世界 $worlds 個';
+  }
+
+  @override
+  String creator_monthly_progress(int count) {
+    return '本月公開作品進度：$count / 3';
+  }
+
+  @override
+  String get creator_monthly_claim => '領取 300 朵花花';
+
+  @override
+  String get creator_monthly_count_rule =>
+      '計算方式：公開角色與公開世界合併計算；同一作品只計一次，私人或未公開作品不計入。';
+
+  @override
+  String get creator_monthly_verify_note =>
+      '達成 3 個公開作品後可領取 300 朵花花；獎勵領取狀態仍由伺服器驗證。';
+
+  @override
+  String get role_agreement_tab_memo => '我的備忘';
+
+  @override
+  String get role_agreement_tab_appointments => '角色約定';
+
+  @override
+  String get role_agreement_notice_call => '拾光約定・角色來電';
+
+  @override
+  String get role_agreement_notice_reminder => '拾光約定提醒';
+
+  @override
+  String get role_agreement_notice_due => '約定時間到了';
+
+  @override
+  String get role_agreement_notice_view_call => '查看來電';
+
+  @override
+  String get role_agreement_notice_view_reminder => '查看提醒';
+
+  @override
+  String creator_monthly_remaining(int count) {
+    return '尚差 $count 個公開作品';
+  }
+
+  @override
+  String get limited_memory_character_partial_failure => '部分角色讀取失敗，可下拉重新整理。';
+
+  @override
+  String get limited_memory_character_prompt => '選擇曾經聊過的角色，留下本次活動的專屬回憶。';
+
+  @override
+  String limited_memory_character_searching(int checked, int total) {
+    return '正在尋找聊過的角色… $checked / $total';
+  }
+
+  @override
+  String get limited_memory_character_public_chatted => '聊過的公開角色';
+
+  @override
+  String get limited_memory_character_chat_first => '先與喜歡的角色聊聊天，再來生成限定回憶吧。';
+
+  @override
+  String get limited_memory_character_chatted => '聊過的角色';
+
+  @override
+  String get social_promotion_invite_title => '恭喜您成功公開作品！';
+
+  @override
+  String get social_promotion_invite_body => '想讓更多玩家認識您的創作嗎？戀戀拾光官方很樂意免費協助您宣傳！';
+
+  @override
+  String get social_promotion_invite_later => '下次再說';
+
+  @override
+  String get social_promotion_invite_accept => '我想讓官方幫忙宣傳！';
+
+  @override
+  String get social_promotion_unsupported_format =>
+      '不支援此格式，請選擇 JPG、PNG、WEBP、MP4 或 MOV。';
+
+  @override
+  String get social_promotion_media_limit => '圖片最多 10 MB，影片最多 50 MB。';
+
+  @override
+  String get social_promotion_media_size_invalid => '素材大小不符合限制。';
+
+  @override
+  String get social_promotion_incomplete => '請完成文案、素材、創作者名稱與 ID，並勾選授權同意。';
+
+  @override
+  String get social_promotion_submitted => '已送出宣傳申請，謝謝您的創作！';
+
+  @override
+  String get social_promotion_title => '官方宣傳計畫';
+
+  @override
+  String get social_promotion_hero_title => '讓更多人遇見您的作品';
+
+  @override
+  String get social_promotion_hero_subtitle => '每一份創作，都值得被更多人看見。';
+
+  @override
+  String get social_promotion_intro =>
+      '感謝您在戀戀拾光創造了獨一無二的故事！如果您願意讓官方免費協助宣傳作品，歡迎填寫以下宣傳內文並上傳素材。文末將自動附上您的創作者名稱及 ID。';
+
+  @override
+  String get social_promotion_no_works => '目前沒有可投稿的公開作品。請先公開角色或世界。';
+
+  @override
+  String get social_promotion_work => '宣傳作品';
+
+  @override
+  String get social_promotion_world => '世界';
+
+  @override
+  String get social_promotion_published => '已完成宣傳';
+
+  @override
+  String get social_promotion_pending => '已送出，等待官方處理';
+
+  @override
+  String get social_promotion_return_reason => '退回原因：';
+
+  @override
+  String get social_promotion_incomplete_previous => '上次投稿尚未完成，請重新選擇素材並送出。';
+
+  @override
+  String get social_promotion_caption => '宣傳內文';
+
+  @override
+  String get social_promotion_caption_hint => '在這裡介紹您的角色或世界，讓更多玩家認識您的創作吧！';
+
+  @override
+  String get social_promotion_not_set => '未設定';
+
+  @override
+  String get social_promotion_creator_id => '創作者 ID';
+
+  @override
+  String get social_promotion_appended => '將自動附於宣傳文末，無須重複輸入。';
+
+  @override
+  String get social_promotion_identity_required => '請先至個人主頁設定暱稱與 ID。';
+
+  @override
+  String get social_promotion_media => '宣傳素材';
+
+  @override
+  String get social_promotion_video => '影片';
+
+  @override
+  String get social_promotion_image => '圖片';
+
+  @override
+  String get social_promotion_preview => '素材預覽';
+
+  @override
+  String get social_promotion_preview_unavailable => '此裝置無法預覽這個檔案，但仍可上傳原始素材。';
+
+  @override
+  String get social_promotion_preview_original => '預覽原始素材';
+
+  @override
+  String get social_promotion_upload => '上傳一張圖片或一部影片';
+
+  @override
+  String get social_promotion_replace => '更換素材';
+
+  @override
+  String get social_promotion_format_limits =>
+      'JPG / PNG / WEBP：10 MB｜MP4 / MOV：50 MB';
+
+  @override
+  String get social_promotion_media_use => '宣傳素材處理說明';
+
+  @override
+  String get social_promotion_images_use =>
+      '圖片：官方將加上「戀戀拾光」、「新角色公開／新世界公開」及您的創作者名稱。';
+
+  @override
+  String get social_promotion_videos_use =>
+      '影片：保留您的原始創作，不進行額外修改。素材將用於官方 IG 與 Threads 宣傳。';
+
+  @override
+  String get social_promotion_consent =>
+      '我確認擁有素材的使用權利，並同意戀戀拾光官方依上述方式使用本次提交的文案及素材進行社群宣傳。';
+
+  @override
+  String get social_promotion_sending => '投稿處理中，請勿離開';
+
+  @override
+  String get social_promotion_submit => '送出宣傳申請';
+
+  @override
+  String get social_promotion_footer => '免費宣傳・自願參加・由官方審核後安排發布';
+
+  @override
+  String get social_promotion_studio_entry => '申請官方免費宣傳';
+
+  @override
+  String social_promotion_load_failed(String error) {
+    return '讀取作品失敗：$error';
+  }
+
+  @override
+  String social_promotion_status_failed(String error) {
+    return '讀取投稿狀態失敗：$error';
+  }
+
+  @override
+  String social_promotion_select_failed(String error) {
+    return '無法選取素材：$error';
+  }
+
+  @override
+  String social_promotion_submit_failed(String error) {
+    return '投稿未完成：$error';
+  }
+
+  @override
+  String get social_promotion_file_type => '圖片 / 影片';
+
+  @override
+  String get world_secret_required_field => '此欄位不可留白';
+
+  @override
+  String get world_secret_editor_explanation =>
+      '請撰寫秘密篇章正文。AI 優先比對玩家已發生的劇情；也可以選填「備援解鎖條件」，供正文判斷未通過時再審核。兩者都需要真實的劇情證據。';
+
+  @override
+  String get world_secret_backup_condition => '備援解鎖條件（選填）';
+
+  @override
+  String get world_secret_condition_hint => '只有實際劇情達成才會解鎖；不能只填數字或關鍵字。';
+
+  @override
+  String get world_secret_locked_toast => '劇情還未解鎖喔~';
+
+  @override
+  String get world_secret_untitled => '未命名篇章';
+
+  @override
+  String world_secret_chapter_label(String number, String title) {
+    return '第$number篇章　$title';
+  }
+
+  @override
+  String world_secret_unlock_count(int unlocked, int total) {
+    return '已解鎖 $unlocked / $total';
+  }
+
+  @override
+  String get call_realtime_status => '即時通話中';
+
+  @override
+  String call_realtime_speaking(String name) {
+    return '$name 正在說話';
+  }
+
+  @override
+  String call_realtime_unavailable(String name) {
+    return '$name 暫時無法接聽。';
+  }
+
+  @override
+  String get role_agreement_no_reschedule_target => '沒有找到可修改的未來約定，請先建立約定。';
+
+  @override
+  String get role_agreement_multiple_reschedule_targets =>
+      '找到多筆約定，請到拾光約定列表選擇要修改的那一筆。';
+
+  @override
+  String get role_agreement_reschedule_time_unknown =>
+      '新時間無法自動判定，請在接下來的視窗手動選擇日期與時間。';
+
+  @override
+  String get role_agreement_lookup_failed => '查詢約定失敗，請稍後再試。';
+
+  @override
+  String get mail_reward_limited_frame => '限定頭像框';
+
+  @override
+  String get mail_reward_limited_sticker => '限定貼圖';
+
+  @override
+  String get character_public_intro_description =>
+      '將顯示於前台角色介紹卡，請填寫提供給玩家閱讀的角色介紹。';
+
+  @override
+  String get character_public_intro_hint => '介紹角色背景、人物故事，以及想讓玩家了解的資訊……';
+
+  @override
+  String get desktop_chat_select_room => '選擇一個聊天室吧！';
+
+  @override
+  String get world_new_story_failed => '無法建立新故事，請重試';
+
+  @override
+  String creator_support_case_load_error(String error) {
+    return '創作者案件載入失敗：$error';
+  }
+
+  @override
+  String get legal_web_document_hint => '網頁版將在新分頁開啟正式文件，方便完整閱讀。';
+
+  @override
+  String get legal_web_open_document => '開啟正式文件';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -15997,7 +16830,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get shop_unknown_item => '未知项目';
 
   @override
-  String get shop_first_purchase_bonus => '首购20%！';
+  String get shop_first_purchase_bonus => '首购双倍！';
 
   @override
   String get story_summary_title => '我们的故事';
@@ -16072,7 +16905,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String shop_log_top_up_double(int points) {
-    return '充值：$points 点 (含首购20%)';
+    return '充值：$points 点（含首购加赠100%）';
   }
 
   @override
@@ -16089,7 +16922,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get shop_purchase_success_double_bonus => '恭喜触发首购20%奖励！';
+  String get shop_purchase_success_double_bonus => '恭喜触发首购双倍奖励！';
 
   @override
   String get shop_purchase_awesome => '太棒了';
@@ -16327,7 +17160,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
-  String get passGuideTitle => '恋恋月卡专属指南';
+  String get passGuideTitle => '为什么需要月卡？';
 
   @override
   String get passGuideRegenerateTitle => '为什么需要「重新生成」？';
@@ -16344,7 +17177,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
       '在游戏中，好感度是解锁角色「深层秘密」与「亲密私照」的唯一钥匙。20% 的加成让妳比别人更快走进他的内心深处。';
 
   @override
-  String get passGuideUnlockButton => '我明白了，立即解锁！';
+  String get passGuideUnlockButton => '关闭';
 
   @override
   String get pleaseWait => '请稍候';
@@ -20380,6 +21213,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get story_summary_content_required => '故事内容不能为空';
 
   @override
+  String get story_summary_edit_hint => '写下你们的故事...';
+
+  @override
   String get profile_section_basic_info => '基本资料';
 
   @override
@@ -20738,9 +21574,113 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String character_edit_message_character_settings(Object value1) {
+    return '【角色性格与设定】\n$value1';
+  }
+
+  @override
+  String character_edit_message(Object value1) {
+    return '【说话语气与风格】\n$value1';
+  }
+
+  @override
+  String character_edit_message_variant_b(Object value1) {
+    return '【社交与环境互动】\n$value1';
+  }
+
+  @override
   String character_edit_save_to_draft_message_current_character(Object value1) {
     return '目前主要角色：【$value1】\n';
   }
+
+  @override
+  String character_edit_message_back(Object result) {
+    return '🚪 返回原本的 ProfilePage：$result';
+  }
+
+  @override
+  String character_edit_save_character_message(Object value1) {
+    return '📦 准备迁移 $value1 条记忆碎片：';
+  }
+
+  @override
+  String character_edit_message_complete(Object value1) {
+    return '✅ 已完成迁移 $value1 条记忆碎片';
+  }
+
+  @override
+  String character_edit_preload_first_voice_sample_message_background_start(
+      Object voiceId) {
+    return '⏳ 开始后台预加载第一个 Voice：$voiceId';
+  }
+
+  @override
+  String get character_edit_preload_first_voice_sample_message_update =>
+      '⚠️ Voice 列表已更新，跳过旧的预加载结果';
+
+  @override
+  String
+      get character_edit_preload_first_voice_sample_message_background_complete =>
+          '✅ 第一个 Voice 已后台预加载完成';
+
+  @override
+  String get character_edit_preload_first_voice_sample_message_failed =>
+      '⚠️ 第一个 Voice 预加载失败：';
+
+  @override
+  String character_edit_preload_first_voice_sample_message(Object value1) {
+    return '✅ matchVoiceFromBank 返回：$value1';
+  }
+
+  @override
+  String get character_edit_error_voice => '语音服务返回格式错误';
+
+  @override
+  String get character_edit_error_voice_variant_b => '语音服务没有返回 previews';
+
+  @override
+  String character_edit_message_success_voice_match(Object value1) {
+    return '✅ 成功匹配 $value1 个 Voice Bank 声音';
+  }
+
+  @override
+  String get character_edit_message_failed_match =>
+      '========== Voice Bank 匹配失败 ==========';
+
+  @override
+  String get character_edit_message_error_match =>
+      '========== Voice Bank 匹配未知错误 ==========';
+
+  @override
+  String get character_edit_preview_voice_sample_error_preview => '试听服务返回格式错误';
+
+  @override
+  String get character_edit_preview_voice_sample_error_preview_variant_b =>
+      '试听音频数据为空';
+
+  @override
+  String get character_edit_preview_voice_sample_error_failed_preview =>
+      '试听音频解析失败';
+
+  @override
+  String get character_edit_test_voice_settings_message_failed =>
+      '========== testVoiceSettings 失败 ==========';
+
+  @override
+  String character_edit_confirm_voice_selection_message_selected(
+      Object realVoiceId) {
+    return '✅ 已选定正式 Voice ID：$realVoiceId';
+  }
+
+  @override
+  String
+      get character_edit_confirm_voice_selection_message_save_failed_select =>
+          '========== 保存 Voice Bank 选择失败 ==========';
+
+  @override
+  String
+      get character_edit_confirm_voice_selection_message_failed_voice_selected =>
+          '========== 选定 Voice Bank 声音失败 ==========';
 
   @override
   String get character_to_map_message_creator => '神秘创作者';
@@ -23329,6 +24269,325 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get official_studio_text_0951 => '选择追踪者（前 100 位）';
 
   @override
+  String get official_studio_text_0961 => '信件标题';
+
+  @override
+  String get official_studio_text_0971 => '信件内容';
+
+  @override
+  String get official_studio_text_0981 => '写一封给粉丝的信……';
+
+  @override
+  String get official_studio_text_0991 => '提交中…';
+
+  @override
+  String get official_studio_text_1001 => '确认并寄送';
+
+  @override
+  String get official_studio_text_1011 => '寄送纪录';
+
+  @override
+  String get official_studio_text_1021 => '还没有寄送纪录';
+
+  @override
+  String get official_studio_text_1031 => '排队中';
+
+  @override
+  String get official_studio_text_1041 => '投递中';
+
+  @override
+  String get official_studio_text_1051 => '已完成';
+
+  @override
+  String get official_studio_text_1061 => '已取消';
+
+  @override
+  String get official_studio_text_1071 => '寄送失败';
+
+  @override
+  String get official_studio_text_1081 => '未命名信件';
+
+  @override
+  String get official_studio_text_1091 =>
+      '寄送纪录显示近 20 笔；取消合作资格后，新的寄送与未投递的工作都会停止。';
+
+  @override
+  String get official_studio_text_1101 => '未设定昵称的玩家';
+
+  @override
+  String get official_studio_text_1111 => '读取粉丝失败，请稍后重试';
+
+  @override
+  String get official_studio_text_1121 => '花花余额不足';
+
+  @override
+  String get official_studio_text_1131 => '稍后再说';
+
+  @override
+  String get official_studio_text_1141 => '前往商店';
+
+  @override
+  String get official_studio_text_1151 => '每位粉丝可赠送 1～1000 朵花花';
+
+  @override
+  String get official_studio_text_1161 => '每次请选择 1～20 位粉丝';
+
+  @override
+  String get official_studio_text_1171 => '单次赠送最多 5000 朵花花';
+
+  @override
+  String get official_studio_text_1181 => '祝福文字最多 300 字';
+
+  @override
+  String get official_studio_text_1191 => '确认赠送花花';
+
+  @override
+  String get official_studio_text_1201 => '确认赠送';
+
+  @override
+  String get official_studio_text_1211 => '这笔赠送已建立，没有重复扣点';
+
+  @override
+  String get official_studio_text_1221 => '粉丝福利・花花赠送';
+
+  @override
+  String get official_studio_text_1231 => '无法读取花花余额';
+
+  @override
+  String get official_studio_text_1241 => '我的花花余额';
+
+  @override
+  String get official_studio_text_1251 => '花花从妳自己的帐户扣除，不会由平台额外发放。';
+
+  @override
+  String get official_studio_text_1261 => '选择粉丝（单次最多 20 位）';
+
+  @override
+  String get official_studio_text_1271 => '依玩家目前公开昵称或 UID 搜寻；实际送出时由伺服器再次验证。';
+
+  @override
+  String get official_studio_text_1281 => '搜寻粉丝';
+
+  @override
+  String get official_studio_text_1291 => '输入昵称或玩家 UID';
+
+  @override
+  String get official_studio_text_1301 => '清除搜寻';
+
+  @override
+  String get official_studio_text_1311 => '目前没有可以赠送的粉丝';
+
+  @override
+  String get official_studio_text_1321 => '这批没有符合的粉丝，可以继续搜寻';
+
+  @override
+  String get official_studio_text_1331 => '找不到符合的粉丝';
+
+  @override
+  String get official_studio_text_1341 => '单次最多选择 20 位粉丝';
+
+  @override
+  String get official_studio_text_1351 => '搜寻中…';
+
+  @override
+  String get official_studio_text_1361 => '载入更多粉丝';
+
+  @override
+  String get official_studio_text_1371 => '继续搜寻更多粉丝';
+
+  @override
+  String get official_studio_text_1381 => '每位粉丝赠送花花';
+
+  @override
+  String get official_studio_text_1391 => '例如：10';
+
+  @override
+  String get official_studio_text_1401 => '祝福文字（选填）';
+
+  @override
+  String get official_studio_text_1411 => '预计扣除';
+
+  @override
+  String get official_studio_text_1421 =>
+      '每次最多 20 位粉丝，单次最多 5000 朵。送出时先扣除创作者花花，玩家须至信箱手动领取后才会入帐。';
+
+  @override
+  String get official_studio_text_1431 => '无法读取每月任务';
+
+  @override
+  String get official_studio_text_1441 => '读取进度失败，请稍后重试';
+
+  @override
+  String get official_studio_text_1451 => '确认领取创作奖励';
+
+  @override
+  String get official_studio_text_1461 => '确定要领取本月 300 朵花花吗？同一月份仅能领取一次。';
+
+  @override
+  String get official_studio_text_1471 => '确认领取';
+
+  @override
+  String get official_studio_text_1481 => '本月奖励已领取';
+
+  @override
+  String get official_studio_text_1491 => '成功领取 300 朵花花！';
+
+  @override
+  String get official_studio_text_1501 => '领取失败，请稍后重试';
+
+  @override
+  String get official_studio_text_1511 => '无法确认领取结果，请重新整理纪录';
+
+  @override
+  String get official_studio_text_1521 => '本月';
+
+  @override
+  String get official_studio_text_1531 => '每月新建立并首次公开 3 位不同角色，手动领取 300 朵花花。';
+
+  @override
+  String get official_studio_text_1541 =>
+      '规则：仅限已签约并认证的合作创作者；当月新建、当月首次公开、目前仍公开的不同角色才计入。私人角色、草稿、旧角色重新公开均不计入。台湾时间每月重置，每月限领一次。';
+
+  @override
+  String get official_studio_text_1551 =>
+      '如有重复、空白或违反创作规范的角色，官方得依合作条款暂停审查或合作资格。';
+
+  @override
+  String get official_studio_text_1561 => '欢迎加入官方合作创作者';
+
+  @override
+  String get official_studio_text_1571 => '掌握作品表现，与粉丝保持联系';
+
+  @override
+  String get official_studio_text_1581 => '分享花花，领取专属创作奖励';
+
+  @override
+  String get official_studio_text_1591 => '打造专属页面，随时取得协助';
+
+  @override
+  String get official_studio_text_1601 => '妳的专属创作空间';
+
+  @override
+  String get official_studio_text_1611 => '粉丝管理・创作数据・粉丝信件';
+
+  @override
+  String get official_studio_text_1621 => '粉丝福利・每月创作奖励';
+
+  @override
+  String get official_studio_text_1631 => '专属横幅・合作资讯・问题回报';
+
+  @override
+  String get official_studio_text_1641 =>
+      '欢迎来到《恋恋拾光》官方合作创作者专区。这里整合了创作管理、粉丝互动、专属福利及合作资讯，让妳能更方便地经营自己的角色与创作。';
+
+  @override
+  String get official_studio_text_1651 =>
+      '妳可以查看追踪者、管理粉丝名单，并了解公开角色的游玩次数与作品表现。也可以透过粉丝信件，向一位粉丝或所有追踪者传达讯息。';
+
+  @override
+  String get official_studio_text_1661 =>
+      '可以将自己帐户中的花花赠送给粉丝，传递一份小小心意。另外，每月新建并首次公开符合资格的角色，还有机会领取专属创作奖励。';
+
+  @override
+  String get official_studio_text_1671 =>
+      '上传专属横幅，打造属于自己的创作者页面。合作相关规范与权益可以在「合作资讯」查看；遇到问题，也可以透过「问题回报中心」联系官方。';
+
+  @override
+  String get official_studio_text_1681 => '只有符合官方合作资格的创作者，才能使用这里的专属功能。';
+
+  @override
+  String get official_studio_text_1691 => '粉丝信件设有每日寄送额度，使用前请留意页面中的额度说明。';
+
+  @override
+  String get official_studio_text_1701 =>
+      '赠送花花会扣除自己的余额；每月创作奖励依现行活动规则与系统审核结果发放。';
+
+  @override
+  String get official_studio_text_1711 => '未来新增的创作者专属功能，也会陆续在这里开放。';
+
+  @override
+  String get official_studio_text_1721 => '创作者专区导览';
+
+  @override
+  String get official_studio_text_1731 => '略过';
+
+  @override
+  String get official_studio_text_1741 => '上一步';
+
+  @override
+  String get official_studio_text_1751 => '完成';
+
+  @override
+  String get official_studio_text_1761 => '下一步';
+
+  @override
+  String official_studio_text_1771(String name) {
+    return '确定将「$name」移出追踪者名单吗？对方将不再追踪你，但未来仍可再次追踪。';
+  }
+
+  @override
+  String official_studio_text_1781(int count) {
+    return '单人私信：$count / 30 封';
+  }
+
+  @override
+  String official_studio_text_1791(int count) {
+    return '全体粉丝群发：$count / 5 次';
+  }
+
+  @override
+  String official_studio_text_1801(int count) {
+    return '赠送成功！$count 朵花花已寄到粉丝信箱，等待领取。';
+  }
+
+  @override
+  String official_studio_text_1811(int count) {
+    return '$count 朵 🌸';
+  }
+
+  @override
+  String official_studio_text_1821(int count) {
+    return '$count 位';
+  }
+
+  @override
+  String official_studio_text_1831(int count) {
+    return '$count 朵';
+  }
+
+  @override
+  String official_studio_text_1841(String month) {
+    return '$month 创作奖励';
+  }
+
+  @override
+  String official_studio_text_1851(int count) {
+    return '本月进度：$count / 3 位';
+  }
+
+  @override
+  String official_studio_text_1861(int count) {
+    return '尚差 $count 位公开角色';
+  }
+
+  @override
+  String official_studio_text_1871(int count) {
+    return '花花余额不足，尚缺 $count 朵';
+  }
+
+  @override
+  String get official_studio_text_1881 => '读取信件额度失败，请稍后重试';
+
+  @override
+  String get official_studio_text_1891 => '寄送未确认成功，请检查纪录后重试';
+
+  @override
+  String get official_studio_text_1901 => '连线失败，请确认纪录后再重试';
+
+  @override
+  String get official_studio_text_1911 => '赠送未确认成功，请先查询纪录再重试。';
+
+  @override
   String official_studio_text_1921(int balance, int total, int missing) {
     return '目前余额：$balance 朵\n本次需要：$total 朵\n尚缺少：$missing 朵\n\n可以前往商店补充花花。';
   }
@@ -23836,6 +25095,43 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get world_chat_download_share1 => '下载并分享';
+
+  @override
+  String get world_records_summary_title1 => '剧情摘要';
+
+  @override
+  String world_records_loaded_count1(int count) {
+    return '已载入 $count 笔聊天讯息；依剧情发生顺序整理。';
+  }
+
+  @override
+  String get world_records_auto_summary_pending1 =>
+      '目前提供已载入对话的剧情回顾；AI 自动浓缩摘要尚未接入。';
+
+  @override
+  String get world_records_empty_story1 => '目前没有可以回顾的剧情';
+
+  @override
+  String get world_records_narrator_name1 => '世界旁白';
+
+  @override
+  String get world_records_relationships_title1 => '人物关系';
+
+  @override
+  String get world_records_affinity_note1 => '每位正式角色的好感度独立计算；临时 NPC 不计分。';
+
+  @override
+  String get world_records_empty_characters1 => '目前没有正式人物资料';
+
+  @override
+  String world_records_affinity_score_with_next1(int score, int next) {
+    return '好感度 $score / $next';
+  }
+
+  @override
+  String world_records_affinity_score_only1(int score) {
+    return '好感度 $score';
+  }
 
   @override
   String world_records_relationship_stage1(int stage) {
@@ -24960,6 +26256,848 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get store_pack_2990_name1 => '永恒恋人礼包';
+
+  @override
+  String get characterEditWorldLore => '世界观（后台设定）';
+
+  @override
+  String get characterEditWorldLoreDescription =>
+      '供 AI 演绎参考的世界背景、规则、地点与事件；不显示于角色介绍卡。';
+
+  @override
+  String get characterEditWorldLoreHint => '例如：世界背景、势力与组织、特殊规则、重要事件……';
+
+  @override
+  String get shop_monthly_v2_name => '拾光月契';
+
+  @override
+  String get shop_monthly_v2_renewal => '有效期30天，手动续购，不会自动扣款';
+
+  @override
+  String get monthly_v2_daily_title => '每日专属赠礼';
+
+  @override
+  String get monthly_v2_daily_desc => '月卡有效期间，每日可在心动日记领取30朵花花，持续30天。';
+
+  @override
+  String get monthly_v2_topup_title => '会员充值礼遇';
+
+  @override
+  String get monthly_v2_topup_desc => '有效期间每个花花礼包额外加赠5%，不限次数，可与各礼包首购优惠叠加。';
+
+  @override
+  String get monthly_v2_collection_title => '月契限定收藏';
+
+  @override
+  String get monthly_v2_collection_desc =>
+      '头像框、8张贴图及聊天室背景，至信箱领取后永久收藏，同一套收藏仅可领取一次。';
+
+  @override
+  String get monthly_v2_badge_title => '月契会员徽章';
+
+  @override
+  String get monthly_v2_badge_desc => '会员有效期间显示，到期自动隐藏。';
+
+  @override
+  String get monthly_v2_max_total => '全勤最高可获1,150朵花花';
+
+  @override
+  String get shop_v2_preview => '12/1 测试预览・请使用平台测试付款';
+
+  @override
+  String shop_first_bonus_percent(int percent) {
+    return '首购 +$percent%';
+  }
+
+  @override
+  String shop_member_bonus_percent(int percent) {
+    return '月契 +$percent%';
+  }
+
+  @override
+  String get monthly_v2_task_locked => '开通拾光月契即可解锁此任务';
+
+  @override
+  String get heartbeat_tasks_load_failed => '任务数据读取失败，请返回后重试。';
+
+  @override
+  String get passGuideV2Title => '适合怎样的拾光旅人？';
+
+  @override
+  String get passGuideV2Content =>
+      '如果你每天都想和角色聊聊天，或平常就有充值、收藏的习惯，月卡能让你更从容地安排聊天预算。如果免费福利已经足够，也不必急着购买。';
+
+  @override
+  String get monthly_v2_collection_claim => '月契限定收藏请至信箱领取';
+
+  @override
+  String reward_claim_named(String name) {
+    return '已领取：$name';
+  }
+
+  @override
+  String get comment_photo_reload => '重新加载';
+
+  @override
+  String get limited_memory_permission => '目前无法生成此回忆，请确认活动及角色资格。';
+
+  @override
+  String get limited_memory_conditions => '活动、费用或花花余额可能已变更，请确认后重试。';
+
+  @override
+  String get limited_memory_data_changed => '资料已变更，请重新确认角色图片及活动设定。';
+
+  @override
+  String get limited_memory_status_unknown => '暂时无法确认生成结果，请重新查询状态。';
+
+  @override
+  String get limited_memory_refunded => '上次生成未成功，已完成退款处理。';
+
+  @override
+  String get limited_memory_generate_again => '再次生成限定回忆';
+
+  @override
+  String get limited_memory_generate => '生成限定回忆';
+
+  @override
+  String limited_memory_confirm_cost(int cost) {
+    return '本次消耗 $cost 花花。每次生成的卡面可能不同，已收藏的卡片不会被覆盖；失败自动退款。确定生成？';
+  }
+
+  @override
+  String get limited_memory_confirm_generate => '确认生成';
+
+  @override
+  String get limited_memory_pending_short => '已有一张回忆正在处理中，请稍后查询。';
+
+  @override
+  String get limited_memory_weaving => '正在编织专属回忆…';
+
+  @override
+  String limited_memory_count(int count) {
+    return '已收藏 $count 张专属限定回忆';
+  }
+
+  @override
+  String get limited_memory_latest => '查看最近一张回忆';
+
+  @override
+  String get limited_memory_all_collection => '查看所有拾光收藏';
+
+  @override
+  String get limited_memory_pending => '帐号已有一张回忆正在处理中，请稍后重新查询。请勿重复付款。';
+
+  @override
+  String get limited_memory_refresh => '重新查询状态';
+
+  @override
+  String get limited_memory_reference => '选择角色参考图片';
+
+  @override
+  String get limited_memory_no_image => '这位角色目前没有可使用的图片。';
+
+  @override
+  String limited_memory_cost(int cost) {
+    return '每次生成：$cost 花花';
+  }
+
+  @override
+  String limited_memory_generate_again_cost(int cost) {
+    return '再次生成・$cost 花花';
+  }
+
+  @override
+  String limited_memory_generate_cost(int cost) {
+    return '生成限定回忆・$cost 花花';
+  }
+
+  @override
+  String get limited_memory_regenerate_note => '活动期间可再次生成，也可于拾光收藏删除不想保留的卡片。';
+
+  @override
+  String get limited_memory_unavailable => '活动或篇章目前未开放生成，既有收藏仍可查看。';
+
+  @override
+  String get limited_memory_image_retry => '图片暂时无法载入，请至收藏重试';
+
+  @override
+  String get limited_memory_saved => '已永久收藏至拾光档案';
+
+  @override
+  String get limited_memory_view_collection => '查看收藏';
+
+  @override
+  String get limited_memory_delete_title => '删除限定回忆？';
+
+  @override
+  String get limited_memory_delete_notice =>
+      '删除后将无法复原，已消耗的花花不会退还。活动期间仍可重新付费生成，其他收藏不受影响。';
+
+  @override
+  String get limited_memory_delete => '删除限定回忆';
+
+  @override
+  String get role_agreement_call_loading => '角色来电・载入中…';
+
+  @override
+  String get role_agreement_call_decline => '拒接';
+
+  @override
+  String get role_agreement_call_answer => '接听';
+
+  @override
+  String get role_agreement_call_connecting => '正在连线中…';
+
+  @override
+  String get role_agreement_call_title => '拾光约定・角色主动来电';
+
+  @override
+  String get role_agreement_call_ringing => '正在拨打电话给你…';
+
+  @override
+  String get role_agreement_call_cost => '接通后将扣除20朵花花';
+
+  @override
+  String role_agreement_call_decline_error(String error) {
+    return '拒接失败：$error';
+  }
+
+  @override
+  String role_agreement_call_answer_error(String error) {
+    return '接听失败：$error';
+  }
+
+  @override
+  String role_agreement_call_open_error(String error) {
+    return '无法开启约定来电：$error';
+  }
+
+  @override
+  String get role_agreement_call_missing => '找不到这通约定来电，请重新建立约定。';
+
+  @override
+  String get role_agreement_call_unavailable => '目前无法接听，请稍后再试。';
+
+  @override
+  String get role_agreement_call_already_answered => '这通电话已被接听。';
+
+  @override
+  String get role_agreement_call_closed => '来电页面已关闭';
+
+  @override
+  String get role_agreement_missing => '找不到这笔角色约定';
+
+  @override
+  String get role_agreement_call_ended_or_early => '这通约定来电已结束或尚未到时间';
+
+  @override
+  String get role_agreement_call_character_missing => '无法找到来电角色';
+
+  @override
+  String get role_agreement_modify_confirm => '修改拾光约定？';
+
+  @override
+  String role_agreement_original_time(String time) {
+    return '原订：$time';
+  }
+
+  @override
+  String role_agreement_new_time(String time) {
+    return '改为：$time';
+  }
+
+  @override
+  String get role_agreement_keep_call => '保留原本的角色来电方式';
+
+  @override
+  String get role_agreement_keep_notification => '保留原本的免费讯息提醒';
+
+  @override
+  String get role_agreement_modify_note => '按下确认前，不会变更原本的约定，也不会新增第二通来电。';
+
+  @override
+  String get role_agreement_keep_original => '保留原约定';
+
+  @override
+  String get role_agreement_future_time => '请选择未来的约定时间';
+
+  @override
+  String role_agreement_modify_error(String error) {
+    return '修改失败，原约定维持不变：$error';
+  }
+
+  @override
+  String get role_agreement_updating => '更新中…';
+
+  @override
+  String get role_agreement_create => '建立拾光约定？';
+
+  @override
+  String get role_agreement_confirm_datetime => '请确认日期和时间';
+
+  @override
+  String get role_agreement_free_notification => '角色讯息提醒（免费）';
+
+  @override
+  String get role_agreement_paid_call => '角色主动来电（接听 20 花花）';
+
+  @override
+  String get role_agreement_schedule_note => '确认后将安排通知；主动来电只有玩家确认接听后才扣除 20 花花。';
+
+  @override
+  String role_agreement_save_error(String error) {
+    return '约定储存失败：$error';
+  }
+
+  @override
+  String get role_agreement_confirm => '确认约定';
+
+  @override
+  String get role_agreement_modified => '约定时间已修改，原时段不会再通知。';
+
+  @override
+  String get role_agreement_created => '约定已建立！可至角色备忘录的「角色约定」查看。';
+
+  @override
+  String get role_agreement_dnd_on => '约定勿扰已开启（23:00–08:00）';
+
+  @override
+  String get role_agreement_dnd_settings => '约定勿扰设定';
+
+  @override
+  String get role_agreement_dnd_title => '角色约定勿扰';
+
+  @override
+  String get role_agreement_dnd_disable_note =>
+      '目前已启用 23:00–08:00 勿扰。此时段到期的约定不会发送提醒或来电；不会延后补打。要关闭吗？';
+
+  @override
+  String get role_agreement_dnd_enable_note =>
+      '是否启用 23:00–08:00 勿扰？此时段到期的约定会标示「勿扰时段未发送」，不会补打电话。';
+
+  @override
+  String get role_agreement_dnd_disable => '关闭勿扰';
+
+  @override
+  String get role_agreement_dnd_enable => '启用勿扰';
+
+  @override
+  String role_agreement_dnd_error(String error) {
+    return '设定勿扰失败：$error';
+  }
+
+  @override
+  String get role_agreement_cancel_title => '取消角色约定？';
+
+  @override
+  String get role_agreement_cancel_note => '取消后，这项约定将不再执行。';
+
+  @override
+  String get role_agreement_confirm_cancel => '确认取消';
+
+  @override
+  String get role_agreement_cancelled => '已取消角色约定';
+
+  @override
+  String get role_agreement_cannot_edit => '此约定已开始执行或不允许修改';
+
+  @override
+  String get role_agreement_chat_missing => '找不到约定聊天室资讯';
+
+  @override
+  String get role_agreement_edit => '修改角色约定';
+
+  @override
+  String get role_agreement_edit_datetime => '点选修改日期与时间';
+
+  @override
+  String get role_agreement_keep_time => '保留原时间';
+
+  @override
+  String get role_agreement_time_updated => '约定时间已更新';
+
+  @override
+  String get role_agreement_delete_title => '删除角色约定？';
+
+  @override
+  String get role_agreement_delete_note => '尚未送出的提醒会同步取消，删除后将无法复原。';
+
+  @override
+  String get role_agreement_deleted => '角色约定已删除';
+
+  @override
+  String get role_agreement_sign_in => '请先登入后查看角色约定';
+
+  @override
+  String role_agreement_load_error(String error) {
+    return '角色约定载入失败：$error';
+  }
+
+  @override
+  String get role_agreement_empty => '还没有角色约定';
+
+  @override
+  String get role_agreement_empty_note => '在角色的闲聊模式中，约好提醒时间并完成确认后，约定就会显示在这里。';
+
+  @override
+  String get role_agreement_incoming => '角色主动来电';
+
+  @override
+  String get role_agreement_reminder => '讯息提醒';
+
+  @override
+  String get role_agreement_no_content => '未填写约定内容';
+
+  @override
+  String get role_agreement_charge_note => '接听前确认扣除 20 花花；未接听不扣费';
+
+  @override
+  String get role_agreement_time_pending => '时间待确认';
+
+  @override
+  String get role_agreement_status_scheduled => '已约定';
+
+  @override
+  String get role_agreement_status_pending => '待启用提醒';
+
+  @override
+  String get role_agreement_status_missed => '未接听';
+
+  @override
+  String get role_agreement_status_ringing => '等待接听';
+
+  @override
+  String get role_agreement_status_accepted => '通话中';
+
+  @override
+  String get role_agreement_status_refunded => '连线失败（已退花）';
+
+  @override
+  String get role_agreement_status_delivery_failed => '通知发送失败';
+
+  @override
+  String get role_agreement_status_dnd => '勿扰时段未发送';
+
+  @override
+  String role_agreement_status_unknown(String status) {
+    return '状态：$status';
+  }
+
+  @override
+  String get role_agreement_status_completed => '已完成';
+
+  @override
+  String get role_agreement_status_cancelled => '已取消';
+
+  @override
+  String get ui_sign_in_again => '请重新登入后再试。';
+
+  @override
+  String world_regenerate_insufficient(int price) {
+    return '花花不足，重新生成需要 $price 朵';
+  }
+
+  @override
+  String world_regenerate_paid_confirm(int price) {
+    return '今日 3 次免费额度已用完，依原回覆模式收取 $price 朵花花。是否继续？';
+  }
+
+  @override
+  String world_mode_cost_success(int price) {
+    return '$price 朵花花／成功回覆';
+  }
+
+  @override
+  String get world_photo_unavailable =>
+      '目前世界观 AI 尚未串接照片上传与辨识。照片不会传送，也不会扣花花；待世界观媒体 API 完成后才能正式送出。';
+
+  @override
+  String world_character_state(String name) {
+    return '$name · 角色状态';
+  }
+
+  @override
+  String world_delete_segment_confirm(String speaker) {
+    return '确定只删除「$speaker」的这一段吗？其他角色与旁白会保留。删除后无法复原。';
+  }
+
+  @override
+  String world_delete_selected_confirm(int count) {
+    return '确定删除选取的 $count 段对话？其他未选取的角色与旁白会保留。删除后无法还原。';
+  }
+
+  @override
+  String world_screenshot_title(String name) {
+    return '与$name的专属时光';
+  }
+
+  @override
+  String world_selected_count(int count) {
+    return '已选 $count 段（可继续点选）';
+  }
+
+  @override
+  String get world_regenerate_tooltip => '重新生成（每日前 3 次免费，之后依模式扣花花）';
+
+  @override
+  String get world_continue_tooltip => '继续回覆（依目前模式扣花花）';
+
+  @override
+  String world_retry_after_back(String error) {
+    return '$error\n可返回后重试';
+  }
+
+  @override
+  String get world_brand_footer => '恋恋拾光 · 开放世界';
+
+  @override
+  String get activity_daily_checkin => '每日活动签到';
+
+  @override
+  String get activity_daily_note => '每天签到领取活动专属奖励（台湾时间 00:00 重置）';
+
+  @override
+  String activity_checkin_success(int amount, String reward) {
+    return '签到成功，获得 $amount $reward！';
+  }
+
+  @override
+  String get activity_checkin_failed => '签到失败，请稍后再试';
+
+  @override
+  String get activity_checkin_closed => '活动签到目前未开放';
+
+  @override
+  String get activity_checkin_login => '请先登入才能领取活动签到奖励';
+
+  @override
+  String get activity_checkin_load_failed => '签到纪录读取失败';
+
+  @override
+  String activity_today_reward(String reward) {
+    return '今日奖励：$reward';
+  }
+
+  @override
+  String activity_checkin_days(int days) {
+    return '本活动累计签到 $days 天';
+  }
+
+  @override
+  String get activity_checkin_claim => '领取今日签到奖励';
+
+  @override
+  String get creator_monthly_combined_note => '公开角色与公开世界合计完成 3 个，即可领取 300 朵花花。';
+
+  @override
+  String creator_monthly_breakdown(int characters, int worlds) {
+    return '公开角色 $characters 个・公开世界 $worlds 个';
+  }
+
+  @override
+  String creator_monthly_progress(int count) {
+    return '本月公开作品进度：$count / 3';
+  }
+
+  @override
+  String get creator_monthly_claim => '领取 300 朵花花';
+
+  @override
+  String get creator_monthly_count_rule =>
+      '计算方式：公开角色与公开世界合并计算；同一作品只计一次，私人或未公开作品不计入。';
+
+  @override
+  String get creator_monthly_verify_note =>
+      '达成 3 个公开作品后可领取 300 朵花花；奖励领取状态仍由伺服器验证。';
+
+  @override
+  String get role_agreement_tab_memo => '我的备忘';
+
+  @override
+  String get role_agreement_tab_appointments => '角色约定';
+
+  @override
+  String get role_agreement_notice_call => '拾光约定・角色来电';
+
+  @override
+  String get role_agreement_notice_reminder => '拾光约定提醒';
+
+  @override
+  String get role_agreement_notice_due => '约定时间到了';
+
+  @override
+  String get role_agreement_notice_view_call => '查看来电';
+
+  @override
+  String get role_agreement_notice_view_reminder => '查看提醒';
+
+  @override
+  String creator_monthly_remaining(int count) {
+    return '尚差 $count 个公开作品';
+  }
+
+  @override
+  String get limited_memory_character_partial_failure => '部分角色读取失败，可下拉重新整理。';
+
+  @override
+  String get limited_memory_character_prompt => '选择曾经聊过的角色，留下本次活动的专属回忆。';
+
+  @override
+  String limited_memory_character_searching(int checked, int total) {
+    return '正在寻找聊过的角色… $checked / $total';
+  }
+
+  @override
+  String get limited_memory_character_public_chatted => '聊过的公开角色';
+
+  @override
+  String get limited_memory_character_chat_first => '先与喜欢的角色聊聊天，再来生成限定回忆吧。';
+
+  @override
+  String get limited_memory_character_chatted => '聊过的角色';
+
+  @override
+  String get social_promotion_invite_title => '恭喜您成功公开作品！';
+
+  @override
+  String get social_promotion_invite_body => '想让更多玩家认识您的创作吗？恋恋拾光官方很乐意免费协助您宣传！';
+
+  @override
+  String get social_promotion_invite_later => '下次再说';
+
+  @override
+  String get social_promotion_invite_accept => '我想让官方帮忙宣传！';
+
+  @override
+  String get social_promotion_unsupported_format =>
+      '不支持此格式，请选择 JPG、PNG、WEBP、MP4 或 MOV。';
+
+  @override
+  String get social_promotion_media_limit => '图片最多 10 MB，视频最多 50 MB。';
+
+  @override
+  String get social_promotion_media_size_invalid => '素材大小不符合限制。';
+
+  @override
+  String get social_promotion_incomplete => '请填写文案、上传素材、填写创作者名称和 ID，并勾选授权同意。';
+
+  @override
+  String get social_promotion_submitted => '已提交宣传申请，谢谢您的创作！';
+
+  @override
+  String get social_promotion_title => '官方宣传计划';
+
+  @override
+  String get social_promotion_hero_title => '让更多人遇见您的作品';
+
+  @override
+  String get social_promotion_hero_subtitle => '每一份创作，都值得被更多人看见。';
+
+  @override
+  String get social_promotion_intro =>
+      '感谢您在恋恋拾光创造了独一无二的故事！如果您愿意让官方免费协助宣传作品，欢迎填写以下宣传文案并上传素材。文末将自动附上您的创作者名称及 ID。';
+
+  @override
+  String get social_promotion_no_works => '目前没有可投稿的公开作品。请先公开角色或世界。';
+
+  @override
+  String get social_promotion_work => '宣传作品';
+
+  @override
+  String get social_promotion_world => '世界';
+
+  @override
+  String get social_promotion_published => '已完成宣传';
+
+  @override
+  String get social_promotion_pending => '已提交，等待官方处理';
+
+  @override
+  String get social_promotion_return_reason => '退回原因：';
+
+  @override
+  String get social_promotion_incomplete_previous => '上次投稿尚未完成，请重新选择素材并提交。';
+
+  @override
+  String get social_promotion_caption => '宣传文案';
+
+  @override
+  String get social_promotion_caption_hint => '在这里介绍您的角色或世界，让更多玩家认识您的创作吧！';
+
+  @override
+  String get social_promotion_not_set => '未设置';
+
+  @override
+  String get social_promotion_creator_id => '创作者 ID';
+
+  @override
+  String get social_promotion_appended => '将自动附在宣传文末，无需重复输入。';
+
+  @override
+  String get social_promotion_identity_required => '请先在个人主页设置昵称与 ID。';
+
+  @override
+  String get social_promotion_media => '宣传素材';
+
+  @override
+  String get social_promotion_video => '视频';
+
+  @override
+  String get social_promotion_image => '图片';
+
+  @override
+  String get social_promotion_preview => '素材预览';
+
+  @override
+  String get social_promotion_preview_unavailable => '此设备无法预览这个文件，但仍可上传原始素材。';
+
+  @override
+  String get social_promotion_preview_original => '预览原始素材';
+
+  @override
+  String get social_promotion_upload => '上传一张图片或一段视频';
+
+  @override
+  String get social_promotion_replace => '更换素材';
+
+  @override
+  String get social_promotion_format_limits =>
+      'JPG / PNG / WEBP：10 MB｜MP4 / MOV：50 MB';
+
+  @override
+  String get social_promotion_media_use => '宣传素材处理说明';
+
+  @override
+  String get social_promotion_images_use =>
+      '图片：官方将加上「恋恋拾光」、「新角色公开／新世界公开」及您的创作者名称。';
+
+  @override
+  String get social_promotion_videos_use =>
+      '视频：保留您的原始创作，不进行额外修改。素材将用于官方 IG 与 Threads 宣传。';
+
+  @override
+  String get social_promotion_consent =>
+      '我确认拥有素材的使用权利，并同意恋恋拾光官方按上述方式使用本次提交的文案及素材进行社交媒体宣传。';
+
+  @override
+  String get social_promotion_sending => '投稿处理中，请勿离开';
+
+  @override
+  String get social_promotion_submit => '提交宣传申请';
+
+  @override
+  String get social_promotion_footer => '免费宣传・自愿参加・由官方审核后安排发布';
+
+  @override
+  String get social_promotion_studio_entry => '申请官方免费宣传';
+
+  @override
+  String social_promotion_load_failed(String error) {
+    return '读取作品失败：$error';
+  }
+
+  @override
+  String social_promotion_status_failed(String error) {
+    return '读取投稿状态失败：$error';
+  }
+
+  @override
+  String social_promotion_select_failed(String error) {
+    return '无法选择素材：$error';
+  }
+
+  @override
+  String social_promotion_submit_failed(String error) {
+    return '投稿未完成：$error';
+  }
+
+  @override
+  String get social_promotion_file_type => '图片 / 视频';
+
+  @override
+  String get world_secret_required_field => '此字段不能为空';
+
+  @override
+  String get world_secret_editor_explanation =>
+      '请撰写秘密篇章正文。AI 优先比对玩家已经发生的剧情；也可以选填「备用解锁条件」，在正文判断未通过时再次审核。两者都需要真实的剧情证据。';
+
+  @override
+  String get world_secret_backup_condition => '备用解锁条件（选填）';
+
+  @override
+  String get world_secret_condition_hint => '只有实际剧情达成才会解锁；不能只填写数字或关键词。';
+
+  @override
+  String get world_secret_locked_toast => '剧情还未解锁哦～';
+
+  @override
+  String get world_secret_untitled => '未命名篇章';
+
+  @override
+  String world_secret_chapter_label(String number, String title) {
+    return '第$number篇章　$title';
+  }
+
+  @override
+  String world_secret_unlock_count(int unlocked, int total) {
+    return '已解锁 $unlocked / $total';
+  }
+
+  @override
+  String get call_realtime_status => '实时通话中';
+
+  @override
+  String call_realtime_speaking(String name) {
+    return '$name 正在说话';
+  }
+
+  @override
+  String call_realtime_unavailable(String name) {
+    return '$name 暂时无法接听。';
+  }
+
+  @override
+  String get role_agreement_no_reschedule_target => '没有找到可修改的未来约定，请先建立约定。';
+
+  @override
+  String get role_agreement_multiple_reschedule_targets =>
+      '找到多笔约定，请到拾光约定列表选择要修改的那一笔。';
+
+  @override
+  String get role_agreement_reschedule_time_unknown =>
+      '新时间无法自动判定，请在接下来的窗口手动选择日期与时间。';
+
+  @override
+  String get role_agreement_lookup_failed => '查询约定失败，请稍后再试。';
+
+  @override
+  String get mail_reward_limited_frame => '限定头像框';
+
+  @override
+  String get mail_reward_limited_sticker => '限定贴图';
+
+  @override
+  String get character_public_intro_description => '显示在角色介绍卡中，请填写供玩家阅读的角色介绍。';
+
+  @override
+  String get character_public_intro_hint => '介绍角色背景、人物故事及希望玩家了解的信息……';
+
+  @override
+  String get desktop_chat_select_room => '选择一个聊天室吧！';
+
+  @override
+  String get world_new_story_failed => '无法创建新故事，请重试';
+
+  @override
+  String creator_support_case_load_error(String error) {
+    return '创作者案件加载失败：$error';
+  }
+
+  @override
+  String get legal_web_document_hint => '网页版将在新标签页打开正式文件，方便完整阅读。';
+
+  @override
+  String get legal_web_open_document => '打开正式文件';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -28239,7 +30377,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get shop_unknown_item => '未知項目';
 
   @override
-  String get shop_first_purchase_bonus => '首購20%！';
+  String get shop_first_purchase_bonus => '首購雙倍！';
 
   @override
   String get story_summary_title => '我們的故事';
@@ -28314,7 +30452,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String shop_log_top_up_double(int points) {
-    return '儲值：$points 點 (含首購20%)';
+    return '儲值：$points 點（含首購加贈100%）';
   }
 
   @override
@@ -28331,7 +30469,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get shop_purchase_success_double_bonus => '恭喜觸發首購20%獎勵！';
+  String get shop_purchase_success_double_bonus => '恭喜觸發首購雙倍獎勵！';
 
   @override
   String get shop_purchase_awesome => '太棒了';
@@ -28569,7 +30707,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get passGuideTitle => '戀戀月卡專屬指南';
+  String get passGuideTitle => '為什麼需要月卡？';
 
   @override
   String get passGuideRegenerateTitle => '為什麼需要「重新生成」？';
@@ -28586,7 +30724,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '在遊戲中，好感度是解鎖角色「深層秘密」與「親密私照」的唯一鑰匙。20% 的加成讓妳比別人更快走進他的內心深處。';
 
   @override
-  String get passGuideUnlockButton => '我明白了，立即解鎖！';
+  String get passGuideUnlockButton => '關閉';
 
   @override
   String get pleaseWait => '請稍候';
@@ -37676,4 +39814,837 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get characterEditWorldLoreHint => '例如：世界背景、勢力與組織、特殊規則、重要事件……';
+
+  @override
+  String get shop_monthly_v2_name => '拾光月契';
+
+  @override
+  String get shop_monthly_v2_renewal => '有效期30天，手動續購，不會自動扣款';
+
+  @override
+  String get monthly_v2_daily_title => '每日專屬贈禮';
+
+  @override
+  String get monthly_v2_daily_desc => '月卡有效期間，每日可在心動日記領取30朵花花，持續30天。';
+
+  @override
+  String get monthly_v2_topup_title => '會員儲值禮遇';
+
+  @override
+  String get monthly_v2_topup_desc => '有效期間每個花花禮包額外加贈5%，不限次數，可與各禮包首購優惠疊加。';
+
+  @override
+  String get monthly_v2_collection_title => '月契限定收藏';
+
+  @override
+  String get monthly_v2_collection_desc =>
+      '頭像框、8張貼圖及聊天室背景，至信箱領取後永久收藏，同一套收藏僅可領取一次。';
+
+  @override
+  String get monthly_v2_badge_title => '月契會員徽章';
+
+  @override
+  String get monthly_v2_badge_desc => '會員有效期間顯示，到期自動隱藏。';
+
+  @override
+  String get monthly_v2_max_total => '全勤最高可獲1,150朵花花';
+
+  @override
+  String get shop_v2_preview => '12/1 測試預覽・請使用平台測試付款';
+
+  @override
+  String shop_first_bonus_percent(int percent) {
+    return '首購 +$percent%';
+  }
+
+  @override
+  String shop_member_bonus_percent(int percent) {
+    return '月契 +$percent%';
+  }
+
+  @override
+  String get monthly_v2_task_locked => '開通拾光月契即可解鎖此任務';
+
+  @override
+  String get heartbeat_tasks_load_failed => '任務資料讀取失敗，請返回後重試。';
+
+  @override
+  String get passGuideV2Title => '適合怎樣的拾光旅人？';
+
+  @override
+  String get passGuideV2Content =>
+      '如果你每天都想和角色聊聊天，或平常就有儲值、收藏的習慣，月卡能讓你更從容地安排聊天預算。如果免費福利已經足夠，也不必急著購買。';
+
+  @override
+  String get monthly_v2_collection_claim => '月契限定收藏請至信箱領取';
+
+  @override
+  String reward_claim_named(String name) {
+    return '已領取：$name';
+  }
+
+  @override
+  String get comment_photo_reload => '重新載入';
+
+  @override
+  String get limited_memory_permission => '目前無法生成此回憶，請確認活動及角色資格。';
+
+  @override
+  String get limited_memory_conditions => '活動、費用或花花餘額可能已變更，請確認後重試。';
+
+  @override
+  String get limited_memory_data_changed => '資料已變更，請重新確認角色圖片及活動設定。';
+
+  @override
+  String get limited_memory_status_unknown => '暫時無法確認生成結果，請重新查詢狀態。';
+
+  @override
+  String get limited_memory_refunded => '上次生成未成功，已完成退款處理。';
+
+  @override
+  String get limited_memory_generate_again => '再次生成限定回憶';
+
+  @override
+  String get limited_memory_generate => '生成限定回憶';
+
+  @override
+  String limited_memory_confirm_cost(int cost) {
+    return '本次消耗 $cost 花花。每次生成的卡面可能不同，已收藏的卡片不會被覆蓋；失敗自動退款。確定生成？';
+  }
+
+  @override
+  String get limited_memory_confirm_generate => '確認生成';
+
+  @override
+  String get limited_memory_pending_short => '已有一張回憶正在處理中，請稍後查詢。';
+
+  @override
+  String get limited_memory_weaving => '正在編織專屬回憶…';
+
+  @override
+  String limited_memory_count(int count) {
+    return '已收藏 $count 張專屬限定回憶';
+  }
+
+  @override
+  String get limited_memory_latest => '查看最近一張回憶';
+
+  @override
+  String get limited_memory_all_collection => '查看所有拾光收藏';
+
+  @override
+  String get limited_memory_pending => '帳號已有一張回憶正在處理中，請稍後重新查詢。請勿重複付款。';
+
+  @override
+  String get limited_memory_refresh => '重新查詢狀態';
+
+  @override
+  String get limited_memory_reference => '選擇角色參考圖片';
+
+  @override
+  String get limited_memory_no_image => '這位角色目前沒有可使用的圖片。';
+
+  @override
+  String limited_memory_cost(int cost) {
+    return '每次生成：$cost 花花';
+  }
+
+  @override
+  String limited_memory_generate_again_cost(int cost) {
+    return '再次生成・$cost 花花';
+  }
+
+  @override
+  String limited_memory_generate_cost(int cost) {
+    return '生成限定回憶・$cost 花花';
+  }
+
+  @override
+  String get limited_memory_regenerate_note => '活動期間可再次生成，也可於拾光收藏刪除不想保留的卡片。';
+
+  @override
+  String get limited_memory_unavailable => '活動或篇章目前未開放生成，既有收藏仍可查看。';
+
+  @override
+  String get limited_memory_image_retry => '圖片暫時無法載入，請至收藏重試';
+
+  @override
+  String get limited_memory_saved => '已永久收藏至拾光檔案';
+
+  @override
+  String get limited_memory_view_collection => '查看收藏';
+
+  @override
+  String get limited_memory_delete_title => '刪除限定回憶？';
+
+  @override
+  String get limited_memory_delete_notice =>
+      '刪除後將無法復原，已消耗的花花不會退還。活動期間仍可重新付費生成，其他收藏不受影響。';
+
+  @override
+  String get limited_memory_delete => '刪除限定回憶';
+
+  @override
+  String get role_agreement_call_loading => '角色來電・載入中…';
+
+  @override
+  String get role_agreement_call_decline => '拒接';
+
+  @override
+  String get role_agreement_call_answer => '接聽';
+
+  @override
+  String get role_agreement_call_connecting => '正在連線中…';
+
+  @override
+  String get role_agreement_call_title => '拾光約定・角色主動來電';
+
+  @override
+  String get role_agreement_call_ringing => '正在撥打電話給你…';
+
+  @override
+  String get role_agreement_call_cost => '接通後將扣除20朵花花';
+
+  @override
+  String role_agreement_call_decline_error(String error) {
+    return '拒接失敗：$error';
+  }
+
+  @override
+  String role_agreement_call_answer_error(String error) {
+    return '接聽失敗：$error';
+  }
+
+  @override
+  String role_agreement_call_open_error(String error) {
+    return '無法開啟約定來電：$error';
+  }
+
+  @override
+  String get role_agreement_call_missing => '找不到這通約定來電，請重新建立約定。';
+
+  @override
+  String get role_agreement_call_unavailable => '目前無法接聽，請稍後再試。';
+
+  @override
+  String get role_agreement_call_already_answered => '這通電話已被接聽。';
+
+  @override
+  String get role_agreement_call_closed => '來電頁面已關閉';
+
+  @override
+  String get role_agreement_missing => '找不到這筆角色約定';
+
+  @override
+  String get role_agreement_call_ended_or_early => '這通約定來電已結束或尚未到時間';
+
+  @override
+  String get role_agreement_call_character_missing => '無法找到來電角色';
+
+  @override
+  String get role_agreement_modify_confirm => '修改拾光約定？';
+
+  @override
+  String role_agreement_original_time(String time) {
+    return '原訂：$time';
+  }
+
+  @override
+  String role_agreement_new_time(String time) {
+    return '改為：$time';
+  }
+
+  @override
+  String get role_agreement_keep_call => '保留原本的角色來電方式';
+
+  @override
+  String get role_agreement_keep_notification => '保留原本的免費訊息提醒';
+
+  @override
+  String get role_agreement_modify_note => '按下確認前，不會變更原本的約定，也不會新增第二通來電。';
+
+  @override
+  String get role_agreement_keep_original => '保留原約定';
+
+  @override
+  String get role_agreement_future_time => '請選擇未來的約定時間';
+
+  @override
+  String role_agreement_modify_error(String error) {
+    return '修改失敗，原約定維持不變：$error';
+  }
+
+  @override
+  String get role_agreement_updating => '更新中…';
+
+  @override
+  String get role_agreement_create => '建立拾光約定？';
+
+  @override
+  String get role_agreement_confirm_datetime => '請確認日期和時間';
+
+  @override
+  String get role_agreement_free_notification => '角色訊息提醒（免費）';
+
+  @override
+  String get role_agreement_paid_call => '角色主動來電（接聽 20 花花）';
+
+  @override
+  String get role_agreement_schedule_note => '確認後將安排通知；主動來電只有玩家確認接聽後才扣除 20 花花。';
+
+  @override
+  String role_agreement_save_error(String error) {
+    return '約定儲存失敗：$error';
+  }
+
+  @override
+  String get role_agreement_confirm => '確認約定';
+
+  @override
+  String get role_agreement_modified => '約定時間已修改，原時段不會再通知。';
+
+  @override
+  String get role_agreement_created => '約定已建立！可至角色備忘錄的「角色約定」查看。';
+
+  @override
+  String get role_agreement_dnd_on => '約定勿擾已開啟（23:00–08:00）';
+
+  @override
+  String get role_agreement_dnd_settings => '約定勿擾設定';
+
+  @override
+  String get role_agreement_dnd_title => '角色約定勿擾';
+
+  @override
+  String get role_agreement_dnd_disable_note =>
+      '目前已啟用 23:00–08:00 勿擾。此時段到期的約定不會發送提醒或來電；不會延後補打。要關閉嗎？';
+
+  @override
+  String get role_agreement_dnd_enable_note =>
+      '是否啟用 23:00–08:00 勿擾？此時段到期的約定會標示「勿擾時段未發送」，不會補打電話。';
+
+  @override
+  String get role_agreement_dnd_disable => '關閉勿擾';
+
+  @override
+  String get role_agreement_dnd_enable => '啟用勿擾';
+
+  @override
+  String role_agreement_dnd_error(String error) {
+    return '設定勿擾失敗：$error';
+  }
+
+  @override
+  String get role_agreement_cancel_title => '取消角色約定？';
+
+  @override
+  String get role_agreement_cancel_note => '取消後，這項約定將不再執行。';
+
+  @override
+  String get role_agreement_confirm_cancel => '確認取消';
+
+  @override
+  String get role_agreement_cancelled => '已取消角色約定';
+
+  @override
+  String get role_agreement_cannot_edit => '此約定已開始執行或不允許修改';
+
+  @override
+  String get role_agreement_chat_missing => '找不到約定聊天室資訊';
+
+  @override
+  String get role_agreement_edit => '修改角色約定';
+
+  @override
+  String get role_agreement_edit_datetime => '點選修改日期與時間';
+
+  @override
+  String get role_agreement_keep_time => '保留原時間';
+
+  @override
+  String get role_agreement_time_updated => '約定時間已更新';
+
+  @override
+  String get role_agreement_delete_title => '刪除角色約定？';
+
+  @override
+  String get role_agreement_delete_note => '尚未送出的提醒會同步取消，刪除後將無法復原。';
+
+  @override
+  String get role_agreement_deleted => '角色約定已刪除';
+
+  @override
+  String get role_agreement_sign_in => '請先登入後查看角色約定';
+
+  @override
+  String role_agreement_load_error(String error) {
+    return '角色約定載入失敗：$error';
+  }
+
+  @override
+  String get role_agreement_empty => '還沒有角色約定';
+
+  @override
+  String get role_agreement_empty_note => '在角色的閒聊模式中，約好提醒時間並完成確認後，約定就會顯示在這裡。';
+
+  @override
+  String get role_agreement_incoming => '角色主動來電';
+
+  @override
+  String get role_agreement_reminder => '訊息提醒';
+
+  @override
+  String get role_agreement_no_content => '未填寫約定內容';
+
+  @override
+  String get role_agreement_charge_note => '接聽前確認扣除 20 花花；未接聽不扣費';
+
+  @override
+  String get role_agreement_time_pending => '時間待確認';
+
+  @override
+  String get role_agreement_status_scheduled => '已約定';
+
+  @override
+  String get role_agreement_status_pending => '待啟用提醒';
+
+  @override
+  String get role_agreement_status_missed => '未接聽';
+
+  @override
+  String get role_agreement_status_ringing => '等待接聽';
+
+  @override
+  String get role_agreement_status_accepted => '通話中';
+
+  @override
+  String get role_agreement_status_refunded => '連線失敗（已退花）';
+
+  @override
+  String get role_agreement_status_delivery_failed => '通知發送失敗';
+
+  @override
+  String get role_agreement_status_dnd => '勿擾時段未發送';
+
+  @override
+  String role_agreement_status_unknown(String status) {
+    return '狀態：$status';
+  }
+
+  @override
+  String get role_agreement_status_completed => '已完成';
+
+  @override
+  String get role_agreement_status_cancelled => '已取消';
+
+  @override
+  String get ui_sign_in_again => '請重新登入後再試。';
+
+  @override
+  String world_regenerate_insufficient(int price) {
+    return '花花不足，重新生成需要 $price 朵';
+  }
+
+  @override
+  String world_regenerate_paid_confirm(int price) {
+    return '今日 3 次免費額度已用完，依原回覆模式收取 $price 朵花花。是否繼續？';
+  }
+
+  @override
+  String world_mode_cost_success(int price) {
+    return '$price 朵花花／成功回覆';
+  }
+
+  @override
+  String get world_photo_unavailable =>
+      '目前世界觀 AI 尚未串接照片上傳與辨識。照片不會傳送，也不會扣花花；待世界觀媒體 API 完成後才能正式送出。';
+
+  @override
+  String world_character_state(String name) {
+    return '$name · 角色狀態';
+  }
+
+  @override
+  String world_delete_segment_confirm(String speaker) {
+    return '確定只刪除「$speaker」的這一段嗎？其他角色與旁白會保留。刪除後無法復原。';
+  }
+
+  @override
+  String world_delete_selected_confirm(int count) {
+    return '確定刪除選取的 $count 段對話？其他未選取的角色與旁白會保留。刪除後無法還原。';
+  }
+
+  @override
+  String world_screenshot_title(String name) {
+    return '與$name的專屬時光';
+  }
+
+  @override
+  String world_selected_count(int count) {
+    return '已選 $count 段（可繼續點選）';
+  }
+
+  @override
+  String get world_regenerate_tooltip => '重新生成（每日前 3 次免費，之後依模式扣花花）';
+
+  @override
+  String get world_continue_tooltip => '繼續回覆（依目前模式扣花花）';
+
+  @override
+  String world_retry_after_back(String error) {
+    return '$error\n可返回後重試';
+  }
+
+  @override
+  String get world_brand_footer => '戀戀拾光 · 開放世界';
+
+  @override
+  String get activity_daily_checkin => '每日活動簽到';
+
+  @override
+  String get activity_daily_note => '每天簽到領取活動專屬獎勵（台灣時間 00:00 重置）';
+
+  @override
+  String activity_checkin_success(int amount, String reward) {
+    return '簽到成功，獲得 $amount $reward！';
+  }
+
+  @override
+  String get activity_checkin_failed => '簽到失敗，請稍後再試';
+
+  @override
+  String get activity_checkin_closed => '活動簽到目前未開放';
+
+  @override
+  String get activity_checkin_login => '請先登入才能領取活動簽到獎勵';
+
+  @override
+  String get activity_checkin_load_failed => '簽到紀錄讀取失敗';
+
+  @override
+  String activity_today_reward(String reward) {
+    return '今日獎勵：$reward';
+  }
+
+  @override
+  String activity_checkin_days(int days) {
+    return '本活動累計簽到 $days 天';
+  }
+
+  @override
+  String get activity_checkin_claim => '領取今日簽到獎勵';
+
+  @override
+  String get creator_monthly_combined_note => '公開角色與公開世界合計完成 3 個，即可領取 300 朵花花。';
+
+  @override
+  String creator_monthly_breakdown(int characters, int worlds) {
+    return '公開角色 $characters 個・公開世界 $worlds 個';
+  }
+
+  @override
+  String creator_monthly_progress(int count) {
+    return '本月公開作品進度：$count / 3';
+  }
+
+  @override
+  String get creator_monthly_claim => '領取 300 朵花花';
+
+  @override
+  String get creator_monthly_count_rule =>
+      '計算方式：公開角色與公開世界合併計算；同一作品只計一次，私人或未公開作品不計入。';
+
+  @override
+  String get creator_monthly_verify_note =>
+      '達成 3 個公開作品後可領取 300 朵花花；獎勵領取狀態仍由伺服器驗證。';
+
+  @override
+  String get role_agreement_tab_memo => '我的備忘';
+
+  @override
+  String get role_agreement_tab_appointments => '角色約定';
+
+  @override
+  String get role_agreement_notice_call => '拾光約定・角色來電';
+
+  @override
+  String get role_agreement_notice_reminder => '拾光約定提醒';
+
+  @override
+  String get role_agreement_notice_due => '約定時間到了';
+
+  @override
+  String get role_agreement_notice_view_call => '查看來電';
+
+  @override
+  String get role_agreement_notice_view_reminder => '查看提醒';
+
+  @override
+  String creator_monthly_remaining(int count) {
+    return '尚差 $count 個公開作品';
+  }
+
+  @override
+  String get limited_memory_character_partial_failure => '部分角色讀取失敗，可下拉重新整理。';
+
+  @override
+  String get limited_memory_character_prompt => '選擇曾經聊過的角色，留下本次活動的專屬回憶。';
+
+  @override
+  String limited_memory_character_searching(int checked, int total) {
+    return '正在尋找聊過的角色… $checked / $total';
+  }
+
+  @override
+  String get limited_memory_character_public_chatted => '聊過的公開角色';
+
+  @override
+  String get limited_memory_character_chat_first => '先與喜歡的角色聊聊天，再來生成限定回憶吧。';
+
+  @override
+  String get limited_memory_character_chatted => '聊過的角色';
+
+  @override
+  String get social_promotion_invite_title => '恭喜您成功公開作品！';
+
+  @override
+  String get social_promotion_invite_body => '想讓更多玩家認識您的創作嗎？戀戀拾光官方很樂意免費協助您宣傳！';
+
+  @override
+  String get social_promotion_invite_later => '下次再說';
+
+  @override
+  String get social_promotion_invite_accept => '我想讓官方幫忙宣傳！';
+
+  @override
+  String get social_promotion_unsupported_format =>
+      '不支援此格式，請選擇 JPG、PNG、WEBP、MP4 或 MOV。';
+
+  @override
+  String get social_promotion_media_limit => '圖片最多 10 MB，影片最多 50 MB。';
+
+  @override
+  String get social_promotion_media_size_invalid => '素材大小不符合限制。';
+
+  @override
+  String get social_promotion_incomplete => '請完成文案、素材、創作者名稱與 ID，並勾選授權同意。';
+
+  @override
+  String get social_promotion_submitted => '已送出宣傳申請，謝謝您的創作！';
+
+  @override
+  String get social_promotion_title => '官方宣傳計畫';
+
+  @override
+  String get social_promotion_hero_title => '讓更多人遇見您的作品';
+
+  @override
+  String get social_promotion_hero_subtitle => '每一份創作，都值得被更多人看見。';
+
+  @override
+  String get social_promotion_intro =>
+      '感謝您在戀戀拾光創造了獨一無二的故事！如果您願意讓官方免費協助宣傳作品，歡迎填寫以下宣傳內文並上傳素材。文末將自動附上您的創作者名稱及 ID。';
+
+  @override
+  String get social_promotion_no_works => '目前沒有可投稿的公開作品。請先公開角色或世界。';
+
+  @override
+  String get social_promotion_work => '宣傳作品';
+
+  @override
+  String get social_promotion_world => '世界';
+
+  @override
+  String get social_promotion_published => '已完成宣傳';
+
+  @override
+  String get social_promotion_pending => '已送出，等待官方處理';
+
+  @override
+  String get social_promotion_return_reason => '退回原因：';
+
+  @override
+  String get social_promotion_incomplete_previous => '上次投稿尚未完成，請重新選擇素材並送出。';
+
+  @override
+  String get social_promotion_caption => '宣傳內文';
+
+  @override
+  String get social_promotion_caption_hint => '在這裡介紹您的角色或世界，讓更多玩家認識您的創作吧！';
+
+  @override
+  String get social_promotion_not_set => '未設定';
+
+  @override
+  String get social_promotion_creator_id => '創作者 ID';
+
+  @override
+  String get social_promotion_appended => '將自動附於宣傳文末，無須重複輸入。';
+
+  @override
+  String get social_promotion_identity_required => '請先至個人主頁設定暱稱與 ID。';
+
+  @override
+  String get social_promotion_media => '宣傳素材';
+
+  @override
+  String get social_promotion_video => '影片';
+
+  @override
+  String get social_promotion_image => '圖片';
+
+  @override
+  String get social_promotion_preview => '素材預覽';
+
+  @override
+  String get social_promotion_preview_unavailable => '此裝置無法預覽這個檔案，但仍可上傳原始素材。';
+
+  @override
+  String get social_promotion_preview_original => '預覽原始素材';
+
+  @override
+  String get social_promotion_upload => '上傳一張圖片或一部影片';
+
+  @override
+  String get social_promotion_replace => '更換素材';
+
+  @override
+  String get social_promotion_format_limits =>
+      'JPG / PNG / WEBP：10 MB｜MP4 / MOV：50 MB';
+
+  @override
+  String get social_promotion_media_use => '宣傳素材處理說明';
+
+  @override
+  String get social_promotion_images_use =>
+      '圖片：官方將加上「戀戀拾光」、「新角色公開／新世界公開」及您的創作者名稱。';
+
+  @override
+  String get social_promotion_videos_use =>
+      '影片：保留您的原始創作，不進行額外修改。素材將用於官方 IG 與 Threads 宣傳。';
+
+  @override
+  String get social_promotion_consent =>
+      '我確認擁有素材的使用權利，並同意戀戀拾光官方依上述方式使用本次提交的文案及素材進行社群宣傳。';
+
+  @override
+  String get social_promotion_sending => '投稿處理中，請勿離開';
+
+  @override
+  String get social_promotion_submit => '送出宣傳申請';
+
+  @override
+  String get social_promotion_footer => '免費宣傳・自願參加・由官方審核後安排發布';
+
+  @override
+  String get social_promotion_studio_entry => '申請官方免費宣傳';
+
+  @override
+  String social_promotion_load_failed(String error) {
+    return '讀取作品失敗：$error';
+  }
+
+  @override
+  String social_promotion_status_failed(String error) {
+    return '讀取投稿狀態失敗：$error';
+  }
+
+  @override
+  String social_promotion_select_failed(String error) {
+    return '無法選取素材：$error';
+  }
+
+  @override
+  String social_promotion_submit_failed(String error) {
+    return '投稿未完成：$error';
+  }
+
+  @override
+  String get social_promotion_file_type => '圖片 / 影片';
+
+  @override
+  String get world_secret_required_field => '此欄位不可留白';
+
+  @override
+  String get world_secret_editor_explanation =>
+      '請撰寫秘密篇章正文。AI 優先比對玩家已發生的劇情；也可以選填「備援解鎖條件」，供正文判斷未通過時再審核。兩者都需要真實的劇情證據。';
+
+  @override
+  String get world_secret_backup_condition => '備援解鎖條件（選填）';
+
+  @override
+  String get world_secret_condition_hint => '只有實際劇情達成才會解鎖；不能只填數字或關鍵字。';
+
+  @override
+  String get world_secret_locked_toast => '劇情還未解鎖喔~';
+
+  @override
+  String get world_secret_untitled => '未命名篇章';
+
+  @override
+  String world_secret_chapter_label(String number, String title) {
+    return '第$number篇章　$title';
+  }
+
+  @override
+  String world_secret_unlock_count(int unlocked, int total) {
+    return '已解鎖 $unlocked / $total';
+  }
+
+  @override
+  String get call_realtime_status => '即時通話中';
+
+  @override
+  String call_realtime_speaking(String name) {
+    return '$name 正在說話';
+  }
+
+  @override
+  String call_realtime_unavailable(String name) {
+    return '$name 暫時無法接聽。';
+  }
+
+  @override
+  String get role_agreement_no_reschedule_target => '沒有找到可修改的未來約定，請先建立約定。';
+
+  @override
+  String get role_agreement_multiple_reschedule_targets =>
+      '找到多筆約定，請到拾光約定列表選擇要修改的那一筆。';
+
+  @override
+  String get role_agreement_reschedule_time_unknown =>
+      '新時間無法自動判定，請在接下來的視窗手動選擇日期與時間。';
+
+  @override
+  String get role_agreement_lookup_failed => '查詢約定失敗，請稍後再試。';
+
+  @override
+  String get mail_reward_limited_frame => '限定頭像框';
+
+  @override
+  String get mail_reward_limited_sticker => '限定貼圖';
+
+  @override
+  String get character_public_intro_description =>
+      '將顯示於前台角色介紹卡，請填寫提供給玩家閱讀的角色介紹。';
+
+  @override
+  String get character_public_intro_hint => '介紹角色背景、人物故事，以及想讓玩家了解的資訊……';
+
+  @override
+  String get desktop_chat_select_room => '選擇一個聊天室吧！';
+
+  @override
+  String get world_new_story_failed => '無法建立新故事，請重試';
+
+  @override
+  String creator_support_case_load_error(String error) {
+    return '創作者案件載入失敗：$error';
+  }
+
+  @override
+  String get legal_web_document_hint => '網頁版將在新分頁開啟正式文件，方便完整閱讀。';
+
+  @override
+  String get legal_web_open_document => '開啟正式文件';
 }

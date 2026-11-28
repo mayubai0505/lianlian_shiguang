@@ -1,3 +1,4 @@
+import 'package:lianlian_shiguang/l10n/app_l10n.dart';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
 import 'dart:async';
 import 'dart:typed_data';
@@ -1193,14 +1194,14 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       final originalMode = (latestAi?['chatMode'] ?? 'story').toString();
       final price = _modes[originalMode] ?? 5;
       if (_flowerPoints < price) {
-        _showCenterNotice('花花不足，重新生成需要 $price 朵', isError:true);
+        _showCenterNotice(appL10n.world_regenerate_insufficient(price), isError:true);
         return;
       }
       final confirmed = await showDialog<bool>(
         context:context,
         builder:(c) => AlertDialog(
           title:Text(AppLocalizations.of(context)!.world_chat_paid_regenerate1),
-          content:Text('今日 3 次免費額度已用完，依原回覆模式收取 $price 朵花花。是否繼續？'),
+          content:Text(appL10n.world_regenerate_paid_confirm(price)),
           actions:[
             TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(AppLocalizations.of(context)!.world_chat_cancel1)),
             TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(AppLocalizations.of(context)!.world_chat_confirm1)),
@@ -1663,7 +1664,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
           for (final entry in _modes.entries)
             ListTile(
               title: Text(worldModeLabel(entry.key)),
-              subtitle: Text('${entry.value} 朵花花／成功回覆'),
+              subtitle: Text(appL10n.world_mode_cost_success(entry.value)),
               trailing: _selectedMode == entry.key
                   ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary) : null,
               onTap: () {
@@ -1714,7 +1715,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       if (!mounted || picked == null) return;
       await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
         title: Text(AppLocalizations.of(context)!.world_chat_photo_selected1),
-        content: const Text('目前世界觀 AI 尚未串接照片上傳與辨識。照片不會傳送，也不會扣花花；待世界觀媒體 API 完成後才能正式送出。'),
+        content: Text(appL10n.world_photo_unavailable),
         actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(AppLocalizations.of(context)!.world_chat_got_it1))],
       ));
     } catch (e) {
@@ -1938,7 +1939,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
               : theme.colorScheme.surfaceContainerHighest.withValues(alpha:.65),
               borderRadius:BorderRadius.circular(16)),
           child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(isStatusBar ? '狀態欄' : '世界旁白',
+            Text(isStatusBar ? appL10n.world_chat_status1 : appL10n.world_records_narrator_name1,
                 style:TextStyle(fontSize:11,color:theme.colorScheme.primary)),
             const SizedBox(height:5),Text(text,style:const TextStyle(height:1.65)),
           ]),
@@ -2010,7 +2011,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
           border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.18)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('$name · 角色狀態', style: GoogleFonts.notoSerifTc(
+          Text(appL10n.world_character_state(name), style: GoogleFonts.notoSerifTc(
               fontSize: 13, fontWeight: FontWeight.w600,
               color: theme.colorScheme.primary)),
           const SizedBox(height: 8),
@@ -2170,7 +2171,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   Future<void> _deleteWorldSegment(String messageId,int index,String speaker) async {
     final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
         title:Text(AppLocalizations.of(context)!.world_chat_delete_segment1),
-        content:Text('確定只刪除「$speaker」的這一段嗎？其他角色與旁白會保留。刪除後無法復原。'),
+        content:Text(appL10n.world_delete_segment_confirm(speaker)),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(AppLocalizations.of(context)!.world_chat_cancel1)),
           FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(AppLocalizations.of(context)!.world_chat_delete1))]));
     if(confirmed!=true)return;
@@ -2208,7 +2209,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     if (keys.isEmpty) return;
     final confirmed = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: Text(AppLocalizations.of(context)!.world_chat_delete_conversation1),
-      content: Text('確定刪除選取的 ${keys.length} 段對話？其他未選取的角色與旁白會保留。刪除後無法還原。'),
+      content: Text(appL10n.world_delete_selected_confirm(keys.length)),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context)!.world_chat_cancel1)),
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppLocalizations.of(context)!.world_chat_delete1)),
@@ -2316,7 +2317,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
             padding: const EdgeInsets.fromLTRB(18, 24, 18, 16),
             color: bg,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              if (showHeader) Text('與$_name的專屬時光', textAlign: TextAlign.center,
+              if (showHeader) Text(appL10n.world_screenshot_title(_name), textAlign: TextAlign.center,
                   style: GoogleFonts.notoSerifTc(fontSize: 20,
                       fontWeight: FontWeight.bold, color: ink)),
               if (showHeader) const SizedBox(height: 24),
@@ -2378,7 +2379,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
               ),
               if (showFooter) const SizedBox(height: 12),
               if (showFooter) Divider(color: ink.withValues(alpha: .15)),
-              if (showFooter) Text('戀戀拾光 · 開放世界',
+              if (showFooter) Text(appL10n.world_brand_footer,
                   style: GoogleFonts.notoSerifTc(fontSize: 11,
                       color: ink.withValues(alpha: .55))),
             ]),
@@ -2653,7 +2654,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
                   behavior: HitTestBehavior.translucent,
                   onTap: () => _focus.unfocus(),
                   child: (_messages.isEmpty && !_pendingVisible && !_sending)
-                    ? Center(child: Text(_error.isEmpty ? AppLocalizations.of(context)!.world_chat_no_chat1 : '$_error\n可返回後重試',
+                    ? Center(child: Text(_error.isEmpty ? AppLocalizations.of(context)!.world_chat_no_chat1 : appL10n.world_retry_after_back(_error),
                     textAlign: TextAlign.center))
                     : ListView.builder(
                   controller: _scroll,
@@ -2716,7 +2717,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
                     child:Row(children:[
                       IconButton(tooltip:AppLocalizations.of(context)!.world_chat_cancel_select1,onPressed:_exitWorldSelection,
                           icon:const Icon(Icons.close)),
-                      Expanded(child:Text('已選 ${_selectedMessageIds.length} 段（可繼續點選）')),
+                      Expanded(child:Text(appL10n.world_selected_count(_selectedMessageIds.length))),
                       FilledButton.icon(
                         onPressed:_selectedMessageIds.isEmpty?null:
                         (_worldDeleteMode?_deleteWorldMessages:_shareWorldScreenshot),
@@ -2778,8 +2779,8 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
                   isLoading: _loading,
                   showCounter: false,
                   hintText: AppLocalizations.of(context)!.world_chat_input_hint1,
-                  regeneratingTooltip: '重新生成（每日前 3 次免費，之後依模式扣花花）',
-                  continueTooltip: '繼續回覆（依目前模式扣花花）',
+                  regeneratingTooltip: appL10n.world_regenerate_tooltip,
+                  continueTooltip: appL10n.world_continue_tooltip,
                   onChanged: _scheduleDraftSave,
                   onToolbox: _showWorldToolbox,
                   onSticker: null,

@@ -356,6 +356,10 @@ class PurchaseService extends ChangeNotifier with WidgetsBindingObserver {
         FirebaseAuth.instance.currentUser?.uid == user.uid) {
       _showSuccessDialog((data['points'] as num).toInt(),
         isFirstTime: data['isFirstTime'] == true,
+        bonusPoints: (data['bonusPoints'] as num?)?.toInt() ?? 0,
+        firstPurchasePercent: (data['firstPurchasePercent'] as num?)?.toInt() ?? (data['isFirstTime'] == true ? (data['bonusPercent'] as num?)?.toInt() ?? 0 : 0),
+        memberBonusPercent: (data['memberBonusPercent'] as num?)?.toInt() ?? 0,
+        monthlyV2: data['monthlyV2'] == true,
         isMonthlyCard: purchase.productID.contains('monthly_card'));
     }
   }
@@ -373,13 +377,17 @@ class PurchaseService extends ChangeNotifier with WidgetsBindingObserver {
         FirebaseAuth.instance.currentUser?.uid == user.uid) {
       _showSuccessDialog((data['points'] as num).toInt(),
         isFirstTime: data['isFirstTime'] == true,
+        bonusPoints: (data['bonusPoints'] as num?)?.toInt() ?? 0,
+        firstPurchasePercent: (data['firstPurchasePercent'] as num?)?.toInt() ?? (data['isFirstTime'] == true ? (data['bonusPercent'] as num?)?.toInt() ?? 0 : 0),
+        memberBonusPercent: (data['memberBonusPercent'] as num?)?.toInt() ?? 0,
+        monthlyV2: data['monthlyV2'] == true,
         isMonthlyCard: purchase.productID.contains('monthly_card'));
     }
   }
 
   // 🌟 彈出成功視窗 (多國語系版)
   // ✨ 把 isFirstTime 變成可選參數，並新增 isMonthlyCard 開關
-  void _showSuccessDialog(int points, {bool isFirstTime = false, bool isMonthlyCard = false}) {
+  void _showSuccessDialog(int points, {bool isFirstTime = false, bool isMonthlyCard = false, int bonusPoints = 0, int firstPurchasePercent = 0, int memberBonusPercent = 0, bool monthlyV2 = false}) {
     final context = navigatorKey.currentContext;
     if (context == null) return;
 
@@ -389,6 +397,7 @@ class PurchaseService extends ChangeNotifier with WidgetsBindingObserver {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), // 🌟 加點圓角讓彈窗更有質感
         title: Row(
           children: [
@@ -406,26 +415,43 @@ class PurchaseService extends ChangeNotifier with WidgetsBindingObserver {
             // 🌟 核心分流：月卡專屬的華麗特權展示
             if (isMonthlyCard) ...[
               // 🌟 替換：月卡副標題
-              Text(l10n.monthly_card_success_subtitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 16),
-              // 🌟 替換：三大特權內容 (Emoji 保留)
+              Text(l10n.shop_purchase_success_body(points)),
+              const SizedBox(height: 10),
+              if (monthlyV2 || !DateTime.now().toUtc().isBefore(DateTime.utc(2026, 11, 30, 16))) ...[
+              _buildPerkRow('🌸', l10n.monthly_v2_daily_desc),
+              const SizedBox(height: 10),
+              _buildPerkRow('🎁', l10n.monthly_v2_topup_desc),
+              const SizedBox(height: 10),
+              _buildPerkRow('🦋', l10n.monthly_v2_collection_claim),
+              ] else ...[
               _buildPerkRow('🌸', l10n.monthly_card_perk_1),
               const SizedBox(height: 10),
               _buildPerkRow('🎁', l10n.monthly_card_perk_2),
               const SizedBox(height: 10),
               _buildPerkRow('💖', l10n.monthly_card_perk_3),
+              ],
             ]
             // 🌟 原本的單次購買顯示邏輯
             else ...[
               Text(l10n.shop_purchase_success_body(points)),
-              if (isFirstTime)
+              if (firstPurchasePercent > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 8.0),
                   child: Text(
-                    l10n.shop_purchase_success_double_bonus,
+                    firstPurchasePercent == 100
+                        ? l10n.shop_purchase_success_double_bonus
+                        : l10n.shop_first_bonus_percent(firstPurchasePercent),
                     style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold),
                   ),
                 ),
+              if (memberBonusPercent > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8.0),
+                  child: Text(l10n.shop_member_bonus_percent(memberBonusPercent),
+                    style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
+                ),
+              if (bonusPoints > 0 && firstPurchasePercent == 0 && memberBonusPercent == 0)
+                Text('+$bonusPoints'),
             ],
           ],
         ),

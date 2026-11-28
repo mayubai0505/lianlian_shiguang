@@ -22,7 +22,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../utils/image_utils.dart';
 import '../utils/character_navigator.dart';
-import '../widgets/creator_verified_badge.dart';
+import '../widgets/social_author_badges.dart';
+import '../widgets/user_avatar_with_frame.dart';
+import '../services/social_identity_cache.dart';
 
 class MomentCard extends StatefulWidget {
   final Moment moment;
@@ -108,6 +110,7 @@ class _MomentCardState extends State<MomentCard> {
 
     if (oldWidget.moment.id != widget.moment.id ||
         oldWidget.moment.authorId != widget.moment.authorId ||
+        oldWidget.moment.createdBy != widget.moment.createdBy ||
         oldWidget.moment.authorAvatar != widget.moment.authorAvatar) {
       _resolvedAuthorAvatar = widget.moment.authorAvatar.trim();
       _refreshLatestAuthorAvatar();
@@ -150,48 +153,35 @@ class _MomentCardState extends State<MomentCard> {
       if (widget.moment.isCreatorPost) {
         final ownerUid = widget.moment.createdBy.trim();
         if (ownerUid.isNotEmpty) {
-          final userDoc = await FirebaseFirestore.instance
-              .collection('users')
-              .doc(ownerUid)
-              .get();
-
-          latestAvatar =
-              (userDoc.data()?['avatarPath'] ?? '').toString().trim();
+          final data = await SocialIdentityCache.user(ownerUid);
+          latestAvatar = (data?['avatarPath'] ?? '').toString().trim();
         }
       } else {
         final characterId = widget.moment.authorId.trim();
 
         if (characterId.isNotEmpty) {
           // 先找公開角色：公開動態牆與個人主頁都能取得最新頭像。
-          final publicDoc = await FirebaseFirestore.instance
+          final publicRef = FirebaseFirestore.instance
               .collection('artifacts')
               .doc(AppConfig.appId)
               .collection('public_characters')
-              .doc(characterId)
-              .get();
-
-          if (publicDoc.exists) {
-            latestAvatar =
-                (publicDoc.data()?['avatarPath'] ?? '').toString().trim();
-          }
+              .doc(characterId);
+          final publicData = await SocialIdentityCache.document(publicRef);
+          latestAvatar = (publicData?['avatarPath'] ?? '').toString().trim();
 
           // 公開角色找不到時，再用該動態真正擁有者的私人角色資料。
           if (latestAvatar.isEmpty) {
             final ownerUid = widget.moment.createdBy.trim();
-            if (ownerUid.isNotEmpty) {
-              final privateDoc = await FirebaseFirestore.instance
+            if (ownerUid == FirebaseAuth.instance.currentUser?.uid) {
+              final privateRef = FirebaseFirestore.instance
                   .collection('artifacts')
                   .doc(AppConfig.appId)
                   .collection('users')
                   .doc(ownerUid)
                   .collection('private_characters')
-                  .doc(characterId)
-                  .get();
-
-              if (privateDoc.exists) {
-                latestAvatar =
-                    (privateDoc.data()?['avatarPath'] ?? '').toString().trim();
-              }
+                  .doc(characterId);
+              final privateData = await SocialIdentityCache.document(privateRef);
+              latestAvatar = (privateData?['avatarPath'] ?? '').toString().trim();
             }
           }
         }
@@ -1319,7 +1309,17 @@ class _MomentCardState extends State<MomentCard> {
                         widget.onAvatarTapped?.call();
                       });
                     },
-                    child: CircleAvatar(
+                    child: widget.moment.isCreatorPost && widget.moment.createdBy.trim().isNotEmpty
+                        ? UserAvatarWithFrame(
+                            userId: widget.moment.createdBy,
+                            socialCache: true,
+                            size: 54, avatarRadius: 24,
+                            frameScale: 1.10,
+                            avatarImage: _resolvedAuthorAvatar.isNotEmpty
+                                ? getAvatarImageProvider(_resolvedAuthorAvatar) : null,
+                            backgroundColor: primary.withValues(alpha: 0.08),
+                          )
+                        : CircleAvatar(
                       radius: 24,
                       backgroundImage: _resolvedAuthorAvatar.isNotEmpty
                           ? getAvatarImageProvider(_resolvedAuthorAvatar)
@@ -1352,8 +1352,7 @@ class _MomentCardState extends State<MomentCard> {
                             // 只有創作者本人發文才可顯示認證，角色發文不顯示。
                             if (widget.moment.isCreatorPost &&
                                 widget.moment.createdBy.trim().isNotEmpty) ...[
-                              const SizedBox(width: 5),
-                              CreatorVerifiedBadge(
+                              SocialAuthorBadges(
                                 userId: widget.moment.createdBy,
                                 size: 18,
                               ),

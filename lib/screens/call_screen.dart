@@ -441,7 +441,7 @@ class _CallOverlayState extends State<CallOverlay> with WidgetsBindingObserver {
           _v41Played = true;
           _markFirstAudioStarted();
           _v41DialTimeout?.cancel();
-          setState(() { _isListening = !_isMuted; _callStatus = '即時通話中'; });
+          setState(() { _isListening = !_isMuted; _callStatus = l10n.call_realtime_status; });
           _startTimer();
           final firstText = _v41EarlyTranscript;
           _v41EarlyTranscript = null;
@@ -506,7 +506,7 @@ class _CallOverlayState extends State<CallOverlay> with WidgetsBindingObserver {
           } else { _finishV4Environment(); }
           setState(() {
             _callStatus = _isMuted ? l10n.silence :
-                speaking ? '${widget.character.name} 正在說話' : '即時通話中';
+                speaking ? l10n.call_realtime_speaking(widget.character.name) : l10n.call_realtime_status;
           });
         },
         onDisconnected: (reason) {
@@ -573,7 +573,7 @@ class _CallOverlayState extends State<CallOverlay> with WidgetsBindingObserver {
   void _failV41BeforeConnect() {
     if (!_live || _v41Played || _v41Failed) return;
     _v41Failed = true;
-    setState(() { _isListening = false; _callStatus = '${widget.character.name}暫時無法接聽。'; });
+    setState(() { _isListening = false; _callStatus = AppLocalizations.of(context)!.call_realtime_unavailable(widget.character.name); });
     _closeResources();
     _v41FailureTimer = Timer(const Duration(milliseconds: 1500), _endCallManually);
   }
@@ -1125,7 +1125,7 @@ class _CallOverlayState extends State<CallOverlay> with WidgetsBindingObserver {
       final agent = _agentV4;
       if (agent == null || !agent.connected || !_v41Played) return;
       setState(() { _isMuted = !_isMuted; _isListening = !_isMuted;
-        _callStatus = _isMuted ? l10n.silence : '即時通話中'; });
+        _callStatus = _isMuted ? l10n.silence : l10n.call_realtime_status; });
       await agent.setMuted(_isMuted);
       return;
     }

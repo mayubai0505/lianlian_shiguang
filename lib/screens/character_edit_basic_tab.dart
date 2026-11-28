@@ -123,14 +123,6 @@ class CharacterEditBasicTab extends StatefulWidget {
 }
 
 class _CharacterEditBasicTabState extends State<CharacterEditBasicTab> {
-  // 新欄位暫存翻譯；日後可統一移入各語系 ARB。
-  String _fieldLabel(String traditional, String simplified, String english) {
-    final locale = widget.l10n.localeName.toLowerCase();
-    if (locale.contains('hans') || locale == 'zh_cn') return simplified;
-    if (locale.startsWith('zh')) return traditional;
-    return english;
-  }
-
   InputDecoration _cleanInputDecoration(
       ThemeData theme, {
         String? hintText,
@@ -654,9 +646,9 @@ class _CharacterEditBasicTabState extends State<CharacterEditBasicTab> {
               _buildBoxedTextField(
                 widget.worldSettingController,
                 l10n.field_background,
-                description: _fieldLabel('將顯示於前台角色介紹卡，請填寫提供給玩家閱讀的角色介紹。', '显示在角色介绍卡中，请填写供玩家阅读的角色介绍。', 'Shown on the character profile card for players.'),
+                description: l10n.character_public_intro_description,
                 maxLength: 5000,
-                hintText: _fieldLabel('介紹角色背景、人物故事，以及想讓玩家了解的資訊……', '介绍角色背景、人物故事及希望玩家了解的信息……', 'Introduce the character, background and story…'),
+                hintText: l10n.character_public_intro_hint,
                 isRequired: true,
                 isCollapsible: true,
                 isExpanded: widget.isWorldSettingExpanded,

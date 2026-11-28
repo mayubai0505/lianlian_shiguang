@@ -1904,7 +1904,8 @@
   "shop_tab_history": "लेन-देन का इतिहास",
   "shop_empty_history": "अभी तक कोई फ्लावर रिकॉर्ड नहीं है!",
   "shop_unknown_item": "अज्ञात आइटम",
-  "shop_first_purchase_bonus": "पहली खरीद पर 20% बोनस!",  "story_summary_title": "हमारी कहानी",
+  "shop_first_purchase_bonus": "पहली खरीद +100%",
+  "story_summary_title": "हमारी कहानी",
   "story_summary_empty_content": "सारांश सामग्री खाली है।",
   "story_summary_deleted_toast": "इस याद को हटा दिया गया है",
   "story_summary_empty_list": "आपकी कहानी अभी शुरू नहीं हुई है...\nअधिक बात करें और {name} को\nअपनी पहली याद लिखने दें!",
@@ -1953,7 +1954,8 @@
     }
   },
   "shop_log_monthly_card": "सक्रिय: स्टारलाईट कॉन्ट्रैक्ट (मासिक कार्ड इंस्टेंट पॉइंट्स)",
-  "shop_log_top_up_double": "रिचार्ज: {points} पॉइंट्स (पहली खरीदारी पर 20% बोनस सहित)",  "@shop_log_top_up_double": {
+  "shop_log_top_up_double": "रिचार्ज: {points} पॉइंट्स (पहली खरीदारी पर 100% बोनस सहित)",
+  "@shop_log_top_up_double": {
     "placeholders": {
       "points": {
         "type": "int"
@@ -1977,7 +1979,7 @@
       }
     }
   },
-  "shop_purchase_success_double_bonus": "बधाई हो! आपने पहली खरीदारी पर 20% का बोनस अनलॉक कर लिया है!",
+  "shop_purchase_success_double_bonus": "बधाई हो! आपने पहली खरीदारी पर 100% का बोनस अनलॉक कर लिया है!",
   "shop_purchase_awesome": "बहुत बढ़िया",
   "shop_purchase_failed_title": "खरीदारी रद्द या विफल",
   "shop_purchase_failed_body": "कोई शुल्क नहीं लिया गया है।\n\n(त्रुटि कोड: {errorCode})",
@@ -2153,12 +2155,12 @@
       }
     }
   },
-  "passGuideTitle": "लियनलियन मासिक कार्ड विशेष गाइड",
+  "passGuideTitle": "मासिक कार्ड की आवश्यकता क्यों है?",
   "passGuideRegenerateTitle": "आपको 'पुनः उत्पन्न करें' की आवश्यकता क्यों है?",
   "passGuideRegenerateContent": "एआई कभी-कभी एक नासमझ लकड़ी के टुकड़े की तरह व्यवहार कर सकता है जो भावनाओं को नहीं समझता। जब आपको कोई असंतोषजनक प्रतिक्रिया मिले, तो बस 'पुनः उत्पन्न करें' दबाएं, यह समय में पीछे जाने जैसा है! आप उसे तब तक दोबारा सोचने पर मजबूर कर सकते हैं जब तक कि वह आपके दिल की धड़कन बढ़ाने वाली एकदम सही बात न कह दे।",
   "passGuideAffectionTitle": "स्नेह बढ़ाने से क्या फायदा है?",
   "passGuideAffectionContent": "खेल में, स्नेह ही पात्र के 'गहरे रहस्यों' और 'अंतरंग निजी तस्वीरों' को अनलॉक करने की एकमात्र चाबी है। 20% की बढ़ोतरी आपको किसी भी अन्य व्यक्ति की तुलना में तेजी से उसके दिल की गहराइयों में जाने की अनुमति देती है।",
-  "passGuideUnlockButton": "मैं समझ गया, अभी अनलॉक करें!",
+  "passGuideUnlockButton": "बंद करें",
   "pleaseWait": "कृपया प्रतीक्षा करें",
   "createNewProfileTitle": "नई शिगुआंग प्रोफ़ाइल बनाएं",
   "editProfileTitle": "शिगुआंग प्रोफ़ाइल संपादित करें",
@@ -7020,5 +7022,637 @@
   "store_pack_1290_name1": "सच्चा प्यार पैक",
   "store_pack_1314_name1": "जीवन भर का साथ पैक",
   "store_pack_1930_name1": "प्रतिज्ञा पैक",
-  "store_pack_2990_name1": "अनंत प्रेमी पैक"
+  "store_pack_2990_name1": "अनंत प्रेमी पैक",
+  "shop_monthly_v2_name": "चाँदनी अनुबंध",
+  "shop_monthly_v2_renewal": "30 दिन तक मान्य। स्वयं नवीनीकरण करें, कोई स्वचालित शुल्क नहीं।",
+  "monthly_v2_daily_title": "दैनिक विशेष उपहार",
+  "monthly_v2_daily_desc": "कार्ड के सक्रिय रहने पर 30 दिनों तक हार्टबीट डायरी में रोज़ 30 फूल प्राप्त करें।",
+  "monthly_v2_topup_title": "सदस्य टॉप-अप बोनस",
+  "monthly_v2_topup_desc": "कार्ड सक्रिय रहने पर हर फूल पैक पर 5% अतिरिक्त पाएँ, खरीद की कोई सीमा नहीं। हर पैक की पहली खरीद के बोनस के साथ भी लागू।",
+  "monthly_v2_collection_title": "विशेष संग्रह",
+  "monthly_v2_collection_desc": "एक अवतार फ़्रेम, 8 स्टिकर और चैट पृष्ठभूमि। मेलबॉक्स से लेकर हमेशा के लिए रखें। हर सेट केवल एक बार प्राप्त किया जा सकता है।",
+  "monthly_v2_badge_title": "चाँदनी अनुबंध सदस्य बैज",
+  "monthly_v2_badge_desc": "कार्ड सक्रिय रहने पर दिखता है और समाप्त होने पर अपने आप छिप जाता है।",
+  "monthly_v2_max_total": "हर दिन लेने पर अधिकतम 1,150 फूल",
+  "shop_v2_preview": "1 दिसंबर परीक्षण पूर्वावलोकन · प्लेटफ़ॉर्म का परीक्षण भुगतान इस्तेमाल करें",
+  "shop_first_bonus_percent": "पहली खरीद +{percent}%",
+  "@shop_first_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "shop_member_bonus_percent": "सदस्य +{percent}%",
+  "@shop_member_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "monthly_v2_task_locked": "यह कार्य खोलने के लिए चाँदनी अनुबंध सक्रिय करें।",
+  "heartbeat_tasks_load_failed": "कार्य लोड नहीं हुए। वापस जाकर फिर कोशिश करें।",
+  "passGuideV2Title": "यह कार्ड किसके लिए है?",
+  "passGuideV2Content": "अगर आप रोज़ बातचीत करते हैं, अक्सर टॉप-अप करते हैं या संग्रह पसंद करते हैं, तो कार्ड चैट का बजट तय करने में मदद करता है। मुफ़्त पुरस्कार पर्याप्त हों तो खरीदने की जल्दी नहीं है।",
+  "monthly_v2_collection_claim": "अपना विशेष संग्रह मेलबॉक्स से लें।",
+  "reward_claim_named": "प्राप्त: {name}",
+  "@reward_claim_named": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "comment_photo_reload": "फिर लोड करें",
+  "limited_memory_permission": "अभी यह याद नहीं बनाई जा सकती। इवेंट और पात्र की पात्रता जाँचें।",
+  "limited_memory_conditions": "इवेंट, लागत या फूलों की शेष राशि बदल गई हो सकती है। जाँचकर फिर प्रयास करें।",
+  "limited_memory_data_changed": "डेटा बदल गया है। पात्र की तस्वीर और इवेंट सेटिंग फिर जाँचें।",
+  "limited_memory_status_unknown": "परिणाम की पुष्टि नहीं हो सकी। स्थिति फिर जाँचें।",
+  "limited_memory_refunded": "पिछला निर्माण विफल हुआ। वापसी पूरी हो गई है।",
+  "limited_memory_generate_again": "एक और विशेष याद बनाएँ",
+  "limited_memory_generate": "विशेष याद बनाएँ",
+  "limited_memory_confirm_cost": "इसमें {cost} फूल लगेंगे। हर कार्ड अलग हो सकता है। सहेजे कार्ड बदले नहीं जाएँगे; विफल होने पर स्वतः वापसी होगी। बनाएँ?",
+  "@limited_memory_confirm_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_confirm_generate": "निर्माण की पुष्टि करें",
+  "limited_memory_pending_short": "एक याद पहले से बन रही है। बाद में जाँचें।",
+  "limited_memory_weaving": "आपकी खास याद बन रही है…",
+  "limited_memory_count": "संग्रहित विशेष यादें: {count}",
+  "@limited_memory_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_latest": "नवीनतम याद देखें",
+  "limited_memory_all_collection": "पूरा संग्रह देखें",
+  "limited_memory_pending": "आपके खाते में एक याद बन रही है। बाद में जाँचें। दोबारा भुगतान न करें।",
+  "limited_memory_refresh": "स्थिति फिर जाँचें",
+  "limited_memory_reference": "पात्र की संदर्भ तस्वीर चुनें",
+  "limited_memory_no_image": "इस पात्र की कोई उपयोग योग्य तस्वीर नहीं है।",
+  "limited_memory_cost": "प्रति निर्माण: {cost} फूल",
+  "@limited_memory_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_again_cost": "फिर बनाएँ · {cost} फूल",
+  "@limited_memory_generate_again_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_cost": "विशेष याद बनाएँ · {cost} फूल",
+  "@limited_memory_generate_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_regenerate_note": "इवेंट के दौरान फिर बनाएँ या संग्रह से अनचाहे कार्ड हटाएँ।",
+  "limited_memory_unavailable": "इस इवेंट या अध्याय में निर्माण उपलब्ध नहीं है। मौजूदा संग्रह देख सकते हैं।",
+  "limited_memory_image_retry": "तस्वीर उपलब्ध नहीं है। संग्रह से फिर प्रयास करें।",
+  "limited_memory_saved": "आपके Shiguang संग्रह में स्थायी रूप से सहेजा गया",
+  "limited_memory_view_collection": "संग्रह देखें",
+  "limited_memory_delete_title": "विशेष याद हटाएँ?",
+  "limited_memory_delete_notice": "हटाने के बाद वापस नहीं ला सकते और खर्च किए फूल वापस नहीं होंगे। इवेंट के दौरान भुगतान करके फिर बना सकते हैं। अन्य संग्रह प्रभावित नहीं होंगे।",
+  "limited_memory_delete": "विशेष याद हटाएँ",
+  "role_agreement_call_loading": "पात्र का कॉल · लोड हो रहा है…",
+  "role_agreement_call_decline": "अस्वीकार करें",
+  "role_agreement_call_answer": "कॉल उठाएँ",
+  "role_agreement_call_connecting": "कनेक्ट हो रहा है…",
+  "role_agreement_call_title": "Shiguang वादा · पात्र का कॉल",
+  "role_agreement_call_ringing": "आपको कॉल कर रहा है…",
+  "role_agreement_call_cost": "कनेक्ट होने पर 20 फूल कटेंगे",
+  "role_agreement_call_decline_error": "अस्वीकार नहीं कर सके: {error}",
+  "@role_agreement_call_decline_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_answer_error": "कॉल नहीं उठा सके: {error}",
+  "@role_agreement_call_answer_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_open_error": "निर्धारित कॉल नहीं खोल सके: {error}",
+  "@role_agreement_call_open_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_missing": "निर्धारित कॉल नहीं मिला। वादा फिर बनाएँ।",
+  "role_agreement_call_unavailable": "अभी कॉल नहीं उठा सकते। बाद में प्रयास करें।",
+  "role_agreement_call_already_answered": "यह कॉल पहले ही उठाया जा चुका है।",
+  "role_agreement_call_closed": "कॉल स्क्रीन बंद है",
+  "role_agreement_missing": "पात्र का वादा नहीं मिला",
+  "role_agreement_call_ended_or_early": "निर्धारित कॉल समाप्त हो गया है या अभी समय नहीं हुआ है",
+  "role_agreement_call_character_missing": "कॉल करने वाला पात्र नहीं मिला",
+  "role_agreement_modify_confirm": "Shiguang वादा बदलें?",
+  "role_agreement_original_time": "मूल समय: {time}",
+  "@role_agreement_original_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_new_time": "नया समय: {time}",
+  "@role_agreement_new_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_keep_call": "मूल कॉल तरीका रखें",
+  "role_agreement_keep_notification": "मूल निःशुल्क संदेश अनुस्मारक रखें",
+  "role_agreement_modify_note": "पुष्टि से पहले मूल वादा नहीं बदलेगा और दूसरा कॉल नहीं बनेगा।",
+  "role_agreement_keep_original": "मूल वादा रखें",
+  "role_agreement_future_time": "भविष्य का समय चुनें",
+  "role_agreement_modify_error": "बदलाव विफल। मूल वादा बरकरार: {error}",
+  "@role_agreement_modify_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_updating": "अपडेट हो रहा है…",
+  "role_agreement_create": "Shiguang वादा बनाएँ?",
+  "role_agreement_confirm_datetime": "तारीख और समय की पुष्टि करें",
+  "role_agreement_free_notification": "पात्र संदेश अनुस्मारक (मुफ़्त)",
+  "role_agreement_paid_call": "पात्र का कॉल (उठाने पर 20 फूल)",
+  "role_agreement_schedule_note": "पुष्टि के बाद सूचना तय होगी। कॉल उठाने की पुष्टि के बाद ही 20 फूल कटेंगे।",
+  "role_agreement_save_error": "वादा सहेज नहीं सके: {error}",
+  "@role_agreement_save_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_confirm": "वादे की पुष्टि करें",
+  "role_agreement_modified": "वादे का समय बदल गया। पुराने समय पर सूचना नहीं आएगी।",
+  "role_agreement_created": "वादा बन गया! पात्र मेमो में पात्र के वादे देखें।",
+  "role_agreement_dnd_on": "वादा डू नॉट डिस्टर्ब चालू (23:00–08:00)",
+  "role_agreement_dnd_settings": "डू नॉट डिस्टर्ब सेटिंग",
+  "role_agreement_dnd_title": "वादों के लिए डू नॉट डिस्टर्ब",
+  "role_agreement_dnd_disable_note": "23:00–08:00 डू नॉट डिस्टर्ब चालू है। इस समय कोई अनुस्मारक या कॉल नहीं आएगा और बाद में फिर कॉल नहीं होगा। बंद करें?",
+  "role_agreement_dnd_enable_note": "23:00–08:00 डू नॉट डिस्टर्ब चालू करें? वादे भेजे नहीं गए के रूप में दिखेंगे और कॉल दोबारा नहीं होगा।",
+  "role_agreement_dnd_disable": "डू नॉट डिस्टर्ब बंद करें",
+  "role_agreement_dnd_enable": "डू नॉट डिस्टर्ब चालू करें",
+  "role_agreement_dnd_error": "डू नॉट डिस्टर्ब सेट नहीं हुआ: {error}",
+  "@role_agreement_dnd_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_cancel_title": "पात्र का वादा रद्द करें?",
+  "role_agreement_cancel_note": "रद्द करने के बाद यह वादा पूरा नहीं किया जाएगा।",
+  "role_agreement_confirm_cancel": "रद्द करने की पुष्टि करें",
+  "role_agreement_cancelled": "पात्र का वादा रद्द हुआ",
+  "role_agreement_cannot_edit": "वादा शुरू हो गया है या बदला नहीं जा सकता।",
+  "role_agreement_chat_missing": "वादे की चैट जानकारी नहीं मिली",
+  "role_agreement_edit": "पात्र का वादा बदलें",
+  "role_agreement_edit_datetime": "दिनांक और समय बदलने के लिए टैप करें",
+  "role_agreement_keep_time": "मूल समय रखें",
+  "role_agreement_time_updated": "वादे का समय अपडेट हुआ",
+  "role_agreement_delete_title": "पात्र का वादा हटाएँ?",
+  "role_agreement_delete_note": "न भेजे गए अनुस्मारक भी रद्द होंगे। हटाना वापस नहीं हो सकता।",
+  "role_agreement_deleted": "पात्र का वादा हटाया गया",
+  "role_agreement_sign_in": "पात्र के वादे देखने के लिए लॉग इन करें",
+  "role_agreement_load_error": "वादे लोड नहीं हुए: {error}",
+  "@role_agreement_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_empty": "अभी पात्र का कोई वादा नहीं है",
+  "role_agreement_empty_note": "पात्र की सामान्य चैट में अनुस्मारक समय तय करके पुष्टि करें। वादा यहाँ दिखेगा।",
+  "role_agreement_incoming": "पात्र का कॉल",
+  "role_agreement_reminder": "संदेश अनुस्मारक",
+  "role_agreement_no_content": "वादे का विवरण नहीं है",
+  "role_agreement_charge_note": "उठाने से पहले 20 फूल कटने की पुष्टि करें; न उठाने पर कोई शुल्क नहीं।",
+  "role_agreement_time_pending": "समय की पुष्टि बाकी",
+  "role_agreement_status_scheduled": "निर्धारित",
+  "role_agreement_status_pending": "अनुस्मारक सक्रिय होना बाकी",
+  "role_agreement_status_missed": "मिस्ड कॉल",
+  "role_agreement_status_ringing": "उत्तर का इंतज़ार",
+  "role_agreement_status_accepted": "कॉल चालू",
+  "role_agreement_status_refunded": "कनेक्शन विफल (फूल वापस)",
+  "role_agreement_status_delivery_failed": "सूचना भेजना विफल",
+  "role_agreement_status_dnd": "डू नॉट डिस्टर्ब में नहीं भेजा गया",
+  "role_agreement_status_unknown": "स्थिति: {status}",
+  "@role_agreement_status_unknown": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_status_completed": "पूरा हुआ",
+  "role_agreement_status_cancelled": "रद्द",
+  "ui_sign_in_again": "फिर लॉग इन करके प्रयास करें।",
+  "world_regenerate_insufficient": "फूल कम हैं। फिर बनाने के लिए {price} फूल चाहिए।",
+  "@world_regenerate_insufficient": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_paid_confirm": "आज के 3 मुफ़्त पुनर्जनन पूरे हो गए। मूल जवाब मोड में {price} फूल लगेंगे। जारी रखें?",
+  "@world_regenerate_paid_confirm": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_mode_cost_success": "प्रति सफल जवाब {price} फूल",
+  "@world_mode_cost_success": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_photo_unavailable": "विश्व AI अभी फ़ोटो अपलोड या पहचान नहीं करता। मीडिया API तैयार होने तक फ़ोटो नहीं भेजी जाएगी और फूल नहीं कटेंगे।",
+  "world_character_state": "{name} · पात्र की स्थिति",
+  "@world_character_state": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_segment_confirm": "केवल “{speaker}” का यह भाग हटाएँ? बाकी पात्र और वर्णन बने रहेंगे। यह वापस नहीं हो सकता।",
+  "@world_delete_segment_confirm": {
+    "placeholders": {
+      "speaker": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_selected_confirm": "चुने हुए {count} संवाद भाग हटाएँ? अन्य पात्र और वर्णन बने रहेंगे। वापस नहीं हो सकता।",
+  "@world_delete_selected_confirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_screenshot_title": "{name} के साथ खास पल",
+  "@world_screenshot_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_selected_count": "{count} भाग चुने (और चुनने के लिए टैप करें)",
+  "@world_selected_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_tooltip": "फिर बनाएँ (रोज़ पहले 3 मुफ़्त, फिर मोड के अनुसार शुल्क)",
+  "world_continue_tooltip": "जवाब जारी रखें (वर्तमान मोड के अनुसार शुल्क)",
+  "world_retry_after_back": "{error}\nवापस जाकर फिर प्रयास करें।",
+  "@world_retry_after_back": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "world_brand_footer": "लियानलिआन शिगुआंग · खुली दुनिया",
+  "activity_daily_checkin": "दैनिक इवेंट चेक-इन",
+  "activity_daily_note": "रोज़ चेक-इन करके इवेंट पुरस्कार पाएँ (ताइवान समय 00:00 पर रीसेट)।",
+  "activity_checkin_success": "चेक-इन सफल! {amount} {reward} मिले!",
+  "@activity_checkin_success": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_failed": "चेक-इन विफल। बाद में फिर प्रयास करें।",
+  "activity_checkin_closed": "इवेंट चेक-इन अभी उपलब्ध नहीं है",
+  "activity_checkin_login": "इवेंट चेक-इन पुरस्कार लेने के लिए लॉग इन करें",
+  "activity_checkin_load_failed": "चेक-इन रिकॉर्ड लोड नहीं हुए",
+  "activity_today_reward": "आज का पुरस्कार: {reward}",
+  "@activity_today_reward": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_days": "इवेंट चेक-इन के कुल दिन: {days}",
+  "@activity_checkin_days": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "activity_checkin_claim": "आज का चेक-इन पुरस्कार लें",
+  "creator_monthly_combined_note": "कुल 3 पात्र या दुनिया सार्वजनिक करके 300 फूल पाएँ।",
+  "creator_monthly_breakdown": "सार्वजनिक पात्र: {characters} · सार्वजनिक दुनिया: {worlds}",
+  "@creator_monthly_breakdown": {
+    "placeholders": {
+      "characters": {
+        "type": "int"
+      },
+      "worlds": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_progress": "इस महीने सार्वजनिक रचनाएँ: {count} / 3",
+  "@creator_monthly_progress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_claim": "300 फूल लें",
+  "creator_monthly_count_rule": "सार्वजनिक पात्र और दुनिया साथ गिने जाते हैं। हर रचना एक बार गिनी जाती है; निजी या अप्रकाशित रचनाएँ नहीं।",
+  "creator_monthly_verify_note": "3 सार्वजनिक रचनाएँ पूरी होने पर 300 फूल लें; पुरस्कार की स्थिति सर्वर जाँचेगा।",
+  "role_agreement_tab_memo": "मेरे नोट्स",
+  "role_agreement_tab_appointments": "पात्र के वादे",
+  "role_agreement_notice_call": "Shiguang वादा · पात्र का कॉल",
+  "role_agreement_notice_reminder": "Shiguang वादा अनुस्मारक",
+  "role_agreement_notice_due": "वादे का समय आ गया",
+  "role_agreement_notice_view_call": "कॉल देखें",
+  "role_agreement_notice_view_reminder": "अनुस्मारक देखें",
+  "creator_monthly_remaining": "{count} सार्वजनिक रचनाएँ बाकी",
+  "@creator_monthly_remaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_partial_failure": "कुछ पात्र लोड नहीं हुए। रीफ़्रेश करने के लिए नीचे खींचें।",
+  "limited_memory_character_prompt": "जिस पात्र से बात की है उसे चुनकर इवेंट की खास याद बनाएँ।",
+  "limited_memory_character_searching": "बात किए गए पात्र खोज रहे हैं… {checked} / {total}",
+  "@limited_memory_character_searching": {
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_public_chatted": "सार्वजनिक पात्र जिनसे बात की",
+  "limited_memory_character_chat_first": "पहले पसंदीदा पात्र से बात करें, फिर विशेष याद बनाएँ।",
+  "limited_memory_character_chatted": "पात्र जिनसे बात की",
+  "social_promotion_invite_title": "बधाई हो, आपकी रचना अब सार्वजनिक है!",
+  "social_promotion_invite_body": "चाहते हैं कि अधिक खिलाड़ी आपकी रचना जानें? हमें उसका मुफ़्त प्रचार करने में खुशी होगी!",
+  "social_promotion_invite_later": "बाद में",
+  "social_promotion_invite_accept": "प्रचार का अनुरोध करें",
+  "social_promotion_unsupported_format": "यह फ़ॉर्मैट समर्थित नहीं है। JPG, PNG, WEBP, MP4 या MOV चुनें।",
+  "social_promotion_media_limit": "चित्र अधिकतम 10 MB, वीडियो अधिकतम 50 MB।",
+  "social_promotion_media_size_invalid": "फ़ाइल का आकार अनुमत सीमा से बाहर है।",
+  "social_promotion_incomplete": "विवरण, मीडिया, रचनाकार का नाम और ID भरें तथा अनुमति स्वीकार करें।",
+  "social_promotion_submitted": "प्रचार अनुरोध भेज दिया गया। आपकी रचना के लिए धन्यवाद!",
+  "social_promotion_title": "आधिकारिक प्रचार कार्यक्रम",
+  "social_promotion_hero_title": "अपनी रचना अधिक लोगों तक पहुँचाएँ",
+  "social_promotion_hero_subtitle": "हर रचना अधिक लोगों तक पहुँचने की हकदार है।",
+  "social_promotion_intro": "Lianlian Shiguang में अनोखी कहानी बनाने के लिए धन्यवाद! मुफ़्त आधिकारिक प्रचार के लिए विवरण और एक मीडिया फ़ाइल भेजें। अंत में आपका रचनाकार नाम और ID अपने आप जुड़ जाएगा।",
+  "social_promotion_no_works": "अभी कोई योग्य सार्वजनिक रचना नहीं है। पहले कोई पात्र या दुनिया प्रकाशित करें।",
+  "social_promotion_work": "प्रचार हेतु रचना",
+  "social_promotion_world": "दुनिया",
+  "social_promotion_published": "प्रचार पूरा हुआ",
+  "social_promotion_pending": "भेजा गया · समीक्षा की प्रतीक्षा",
+  "social_promotion_return_reason": "वापसी का कारण: ",
+  "social_promotion_incomplete_previous": "पिछला अनुरोध अधूरा है। मीडिया फिर चुनकर भेजें।",
+  "social_promotion_caption": "प्रचार विवरण",
+  "social_promotion_caption_hint": "खिलाड़ियों को अपने पात्र या दुनिया के बारे में बताएँ।",
+  "social_promotion_not_set": "सेट नहीं है",
+  "social_promotion_creator_id": "रचनाकार ID",
+  "social_promotion_appended": "विवरण के अंत में अपने आप जुड़ जाएगा; दोबारा लिखने की ज़रूरत नहीं।",
+  "social_promotion_identity_required": "पहले प्रोफ़ाइल में अपना उपनाम और खिलाड़ी ID सेट करें।",
+  "social_promotion_media": "प्रचार मीडिया",
+  "social_promotion_video": "वीडियो",
+  "social_promotion_image": "चित्र",
+  "social_promotion_preview": "मीडिया पूर्वावलोकन",
+  "social_promotion_preview_unavailable": "यह डिवाइस पूर्वावलोकन नहीं दिखा सकता, लेकिन मूल फ़ाइल अपलोड कर सकते हैं।",
+  "social_promotion_preview_original": "मूल फ़ाइल देखें",
+  "social_promotion_upload": "एक चित्र या वीडियो अपलोड करें",
+  "social_promotion_replace": "मीडिया बदलें",
+  "social_promotion_format_limits": "JPG / PNG / WEBP: 10 MB · MP4 / MOV: 50 MB",
+  "social_promotion_media_use": "आपके मीडिया का उपयोग कैसे होगा",
+  "social_promotion_images_use": "चित्र: हम गेम का नाम Lianlian Shiguang, नए पात्र या दुनिया की घोषणा और आपका रचनाकार नाम जोड़ेंगे।",
+  "social_promotion_videos_use": "वीडियो: मूल रचना बिना बदलाव के रखी जाएगी। मीडिया का इस्तेमाल आधिकारिक Instagram और Threads पर प्रचार के लिए होगा।",
+  "social_promotion_consent": "मैं पुष्टि करता/करती हूँ कि मुझे मीडिया के उपयोग का अधिकार है और ऊपर बताए अनुसार आधिकारिक टीम को भेजे गए विवरण और मीडिया के सोशल मीडिया प्रचार में उपयोग की अनुमति देता/देती हूँ।",
+  "social_promotion_sending": "भेजा जा रहा है… कृपया इस पेज पर रहें",
+  "social_promotion_submit": "प्रचार अनुरोध भेजें",
+  "social_promotion_footer": "मुफ़्त · वैकल्पिक · आधिकारिक समीक्षा के बाद प्रकाशित",
+  "social_promotion_studio_entry": "मुफ़्त आधिकारिक प्रचार का अनुरोध करें",
+  "social_promotion_load_failed": "रचनाएँ लोड नहीं हो सकीं: {error}",
+  "@social_promotion_load_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_status_failed": "अनुरोध की स्थिति लोड नहीं हो सकी: {error}",
+  "@social_promotion_status_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_select_failed": "मीडिया नहीं चुना जा सका: {error}",
+  "@social_promotion_select_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_submit_failed": "अनुरोध पूरा नहीं हो सका: {error}",
+  "@social_promotion_submit_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_file_type": "चित्र / वीडियो",
+  "world_secret_required_field": "यह फ़ील्ड भरना ज़रूरी है",
+  "world_secret_editor_explanation": "गुप्त अध्याय का मुख्य पाठ लिखें। AI पहले उसे कहानी में वास्तव में हुई घटनाओं से मिलाता है। मुख्य पाठ की जाँच सफल न होने पर वैकल्पिक अनलॉक शर्त भी दे सकते हैं। दोनों के लिए कहानी में वास्तविक प्रमाण आवश्यक हैं।",
+  "world_secret_backup_condition": "वैकल्पिक अनलॉक शर्त (वैकल्पिक)",
+  "world_secret_condition_hint": "कहानी में शर्त सचमुच पूरी होने पर ही अनलॉक होगा; केवल अंक या कीवर्ड पर्याप्त नहीं हैं।",
+  "world_secret_locked_toast": "कहानी अभी अनलॉक नहीं हुई है",
+  "world_secret_untitled": "बिना शीर्षक का अध्याय",
+  "world_secret_chapter_label": "अध्याय {number} · {title}",
+  "@world_secret_chapter_label": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "world_secret_unlock_count": "अनलॉक किए गए {unlocked} / {total}",
+  "@world_secret_unlock_count": {
+    "placeholders": {
+      "unlocked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "call_realtime_status": "लाइव कॉल जारी है",
+  "call_realtime_speaking": "{name} बोल रहे हैं",
+  "@call_realtime_speaking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "call_realtime_unavailable": "{name} अभी कॉल नहीं उठा सकते।",
+  "@call_realtime_unavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_no_reschedule_target": "बदलने के लिए कोई आगामी अपॉइंटमेंट नहीं है। पहले एक बनाएँ।",
+  "role_agreement_multiple_reschedule_targets": "कई अपॉइंटमेंट मिले। सूची से वह चुनें जिसे बदलना है।",
+  "role_agreement_reschedule_time_unknown": "नया समय अपने आप तय नहीं हो सका। अगले डायलॉग में तारीख और समय चुनें।",
+  "role_agreement_lookup_failed": "अपॉइंटमेंट लोड नहीं हो सके। बाद में फिर कोशिश करें।",
+  "mail_reward_limited_frame": "विशेष अवतार फ़्रेम",
+  "mail_reward_limited_sticker": "विशेष स्टिकर",
+  "character_public_intro_description": "सार्वजनिक चरित्र परिचय कार्ड पर दिखाई देगा। खिलाड़ियों के लिए परिचय लिखें।",
+  "character_public_intro_hint": "चरित्र की पृष्ठभूमि, कहानी और खिलाड़ियों के लिए ज़रूरी जानकारी लिखें…",
+  "desktop_chat_select_room": "एक चैट रूम चुनें!",
+  "world_new_story_failed": "नई कहानी शुरू नहीं हो सकी। फिर कोशिश करें।",
+  "creator_support_case_load_error": "क्रिएटर सहायता अनुरोध लोड नहीं हो सके: {error}",
+  "@creator_support_case_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "legal_web_document_hint": "पूरा पढ़ने के लिए आधिकारिक दस्तावेज़ नए ब्राउज़र टैब में खोलें।",
+  "legal_web_open_document": "आधिकारिक दस्तावेज़ खोलें",
+  "character_edit_message_character_settings": "[किरदार का व्यक्तित्व और सेटिंग्स]\n{value1}",
+  "@character_edit_message_character_settings": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message": "[बोलने का लहजा और शैली]\n{value1}",
+  "@character_edit_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_variant_b": "[सामाजिक और परिवेश के साथ बातचीत]\n{value1}",
+  "@character_edit_message_variant_b": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_back": "🚪 मूल ProfilePage पर वापस जा रहे हैं: {result}",
+  "@character_edit_message_back": {
+    "placeholders": {
+      "result": {}
+    }
+  },
+  "character_edit_save_character_message": "📦 यादों के {value1} अंश स्थानांतरित करने की तैयारी:",
+  "@character_edit_save_character_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_complete": "✅ यादों के {value1} अंशों का स्थानांतरण पूरा हुआ",
+  "@character_edit_message_complete": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_background_start": "⏳ पहले Voice को बैकग्राउंड में प्रीलोड करना शुरू: {voiceId}",
+  "@character_edit_preload_first_voice_sample_message_background_start": {
+    "placeholders": {
+      "voiceId": {}
+    }
+  },
+  "character_edit_preload_first_voice_sample_message_update": "⚠️ Voice सूची अपडेट हुई; पुराने प्रीलोड परिणाम छोड़े जा रहे हैं",
+  "character_edit_preload_first_voice_sample_message_background_complete": "✅ पहले Voice का बैकग्राउंड प्रीलोड पूरा हुआ",
+  "character_edit_preload_first_voice_sample_message_failed": "⚠️ पहला Voice प्रीलोड नहीं हो सका:",
+  "character_edit_preload_first_voice_sample_message": "✅ matchVoiceFromBank ने लौटाया: {value1}",
+  "@character_edit_preload_first_voice_sample_message": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_error_voice": "वॉइस सेवा के जवाब का प्रारूप गलत है",
+  "character_edit_error_voice_variant_b": "वॉइस सेवा ने previews नहीं लौटाए",
+  "character_edit_message_success_voice_match": "✅ Voice Bank की {value1} आवाज़ों का सफलतापूर्वक मिलान हुआ",
+  "@character_edit_message_success_voice_match": {
+    "placeholders": {
+      "value1": {}
+    }
+  },
+  "character_edit_message_failed_match": "========== Voice Bank मिलान विफल ==========",
+  "character_edit_message_error_match": "========== Voice Bank मिलान में अज्ञात त्रुटि ==========",
+  "character_edit_preview_voice_sample_error_preview": "पूर्वावलोकन सेवा के जवाब का प्रारूप गलत है",
+  "character_edit_preview_voice_sample_error_preview_variant_b": "पूर्वावलोकन ऑडियो डेटा खाली है",
+  "character_edit_preview_voice_sample_error_failed_preview": "पूर्वावलोकन ऑडियो का विश्लेषण विफल",
+  "character_edit_test_voice_settings_message_failed": "========== testVoiceSettings विफल ==========",
+  "character_edit_confirm_voice_selection_message_selected": "✅ वास्तविक Voice ID चुनी गई: {realVoiceId}",
+  "@character_edit_confirm_voice_selection_message_selected": {
+    "placeholders": {
+      "realVoiceId": {}
+    }
+  },
+  "character_edit_confirm_voice_selection_message_save_failed_select": "========== Voice Bank चयन सहेजना विफल ==========",
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Voice Bank की आवाज़ का चयन विफल =========="
 }

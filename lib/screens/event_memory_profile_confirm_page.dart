@@ -1,3 +1,4 @@
+import 'package:lianlian_shiguang/l10n/app_l10n.dart';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -34,16 +35,16 @@ class _ConfirmState extends State<EventMemoryProfileConfirmPage> {
     if (e is FirebaseFunctionsException) {
       switch (e.code) {
         case 'permission-denied':
-          return '目前無法生成此回憶，請確認活動及角色資格。';
+          return appL10n.limited_memory_permission;
         case 'failed-precondition':
-          return '活動、費用或花花餘額可能已變更，請確認後重試。';
+          return appL10n.limited_memory_conditions;
         case 'invalid-argument':
-          return '資料已變更，請重新確認角色圖片及活動設定。';
+          return appL10n.limited_memory_data_changed;
         case 'unauthenticated':
-          return '請重新登入後再試。';
+          return appL10n.ui_sign_in_again;
       }
     }
-    return '暫時無法確認生成結果，請重新查詢狀態。';
+    return appL10n.limited_memory_status_unknown;
   }
   @override void initState(){super.initState(); load();}
   Future<void> load() async {
@@ -66,7 +67,7 @@ class _ConfirmState extends State<EventMemoryProfileConfirmPage> {
         existing=d['imageUrl'] as String?;
         count=(d['count'] as num?)?.toInt()??(existing==null?0:1);
         pending=d['status']=='pending'||requestStatus=='pending';
-        notice=requestStatus=='failed'?'上次生成未成功，已完成退款處理。':null;
+        notice=requestStatus=='failed'?appL10n.limited_memory_refunded:null;
         error=null;
       });
       // Read the live price and active flags; an older collected card is not overwritten.
@@ -101,7 +102,7 @@ class _ConfirmState extends State<EventMemoryProfileConfirmPage> {
     if(uid==null)return;
     setState(()=>busy=true);
     try {
-      final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(count>0?'再次生成限定回憶':'生成限定回憶'),content:Text('本次消耗 $expectedCost 花花。每次生成的卡面可能不同，已收藏的卡片不會被覆蓋；失敗自動退款。確定生成？'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('取消')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('確認生成'))]));
+      final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(count>0?appL10n.limited_memory_generate_again:appL10n.limited_memory_generate),content:Text(appL10n.limited_memory_confirm_cost(expectedCost)),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(appL10n.cancel)),FilledButton(onPressed:()=>Navigator.pop(c,true),child:Text(appL10n.limited_memory_confirm_generate))]));
       if(ok!=true||!mounted)return;
       final prefs=await SharedPreferences.getInstance();
       final prefKey=_prefsKey(uid);
@@ -118,7 +119,7 @@ class _ConfirmState extends State<EventMemoryProfileConfirmPage> {
       await load();
       if(!mounted)return;
       if(url!=null)showCard(url);
-      else if(d['status']=='busy'||d['status']=='pending')setState(()=>notice='已有一張回憶正在處理中，請稍後查詢。');
+      else if(d['status']=='busy'||d['status']=='pending')setState(()=>notice=appL10n.limited_memory_pending_short);
     }catch(e){
       debugPrint('Limited memory generate failed: $e');
       if(mounted){
@@ -131,26 +132,26 @@ class _ConfirmState extends State<EventMemoryProfileConfirmPage> {
   Widget preview(String url){try {final provider=getAvatarImageProvider(url);if(provider==null)return const Icon(Icons.broken_image);return Image(image:provider,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.broken_image));}catch(_){return const Icon(Icons.broken_image);}}
   @override Widget build(BuildContext context){
     final theme=Theme.of(context);
-    return Scaffold(appBar:AppBar(title:Text(widget.memoryTitle)),body:SafeArea(child:loading?const Center(child:CircularProgressIndicator()):busy?const Center(child:Column(mainAxisSize:MainAxisSize.min,children:[CircularProgressIndicator(),SizedBox(height:20),Text('正在編織專屬回憶…')])):ListView(padding:const EdgeInsets.all(20),children:[
+    return Scaffold(appBar:AppBar(title:Text(widget.memoryTitle)),body:SafeArea(child:loading?const Center(child:CircularProgressIndicator()):busy?Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const CircularProgressIndicator(),const SizedBox(height:20),Text(appL10n.limited_memory_weaving)])):ListView(padding:const EdgeInsets.all(20),children:[
       Text(widget.characterName,style:theme.textTheme.headlineSmall),
       if(existing!=null)...[
-        const SizedBox(height:12),Text('已收藏 $count 張專屬限定回憶',style:theme.textTheme.titleMedium),
-        OutlinedButton(onPressed:()=>showCard(existing!),child:const Text('查看最近一張回憶')),
-        TextButton(onPressed:showCollection,child:const Text('查看所有拾光收藏')),
+        const SizedBox(height:12),Text(appL10n.limited_memory_count(count),style:theme.textTheme.titleMedium),
+        OutlinedButton(onPressed:()=>showCard(existing!),child:Text(appL10n.limited_memory_latest)),
+        TextButton(onPressed:showCollection,child:Text(appL10n.limited_memory_all_collection)),
       ],
       if(notice!=null)Text(notice!),
       if(error!=null)Text(error!),
-      if(pending)const Padding(padding:EdgeInsets.symmetric(vertical:12),child:Text('帳號已有一張回憶正在處理中，請稍後重新查詢。請勿重複付款。')),
-      if(error!=null||pending||!available)OutlinedButton(onPressed:refresh,child:const Text('重新查詢狀態')),
+      if(pending)Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(appL10n.limited_memory_pending)),
+      if(error!=null||pending||!available)OutlinedButton(onPressed:refresh,child:Text(appL10n.limited_memory_refresh)),
       if(!pending&&error==null&&available)...[
-        const SizedBox(height:16),const Text('選擇角色參考圖片'),const SizedBox(height:12),
-        if(images.isEmpty)const Text('這位角色目前沒有可使用的圖片。'),
+        const SizedBox(height:16),Text(appL10n.limited_memory_reference),const SizedBox(height:12),
+        if(images.isEmpty)Text(appL10n.limited_memory_no_image),
         Wrap(spacing:10,runSpacing:10,children:images.map((url)=>InkWell(onTap:()=>setState(()=>selected=url),child:Container(width:100,height:120,decoration:BoxDecoration(border:Border.all(color:selected==url?theme.colorScheme.primary:Colors.transparent,width:3)),child:preview(url)))).toList()),
-        const SizedBox(height:20),Text('每次生成：$cost 花花'),
-        FilledButton(onPressed:selected==null||cost==null?null:generate,child:Text(count>0?'再次生成・$cost 花花':'生成限定回憶・$cost 花花')),
-        const Text('活動期間可再次生成，也可於拾光收藏刪除不想保留的卡片。'),
+        const SizedBox(height:20),Text(appL10n.limited_memory_cost(cost ?? 0)),
+        FilledButton(onPressed:selected==null||cost==null?null:generate,child:Text(count>0?appL10n.limited_memory_generate_again_cost(cost ?? 0):appL10n.limited_memory_generate_cost(cost ?? 0))),
+        Text(appL10n.limited_memory_regenerate_note),
       ],
-      if(!available&&error==null&&!pending)const Text('活動或篇章目前未開放生成，既有收藏仍可查看。'),
+      if(!available&&error==null&&!pending)Text(appL10n.limited_memory_unavailable),
     ])));
   }
 }

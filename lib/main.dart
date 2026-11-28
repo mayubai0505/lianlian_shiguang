@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:lianlian_shiguang/l10n/app_l10n.dart';
+import 'package:flutter/material.dart';
 import 'package:lianlian_shiguang/screens/moment_detail_page.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -8,6 +9,9 @@ import 'package:cloud_functions/cloud_functions.dart';
 // ✨ 1. 導入 App Check 套件
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'services/purchase_service.dart';
+import 'services/auth_service.dart';
+import 'services/push_device_binding.dart';
+import 'screens/onboarding_page.dart';
 import 'screens/login_page.dart';
 import 'screens/main_page.dart';
 import 'screens/chat_page.dart';
@@ -41,6 +45,7 @@ final bool _worldEmulatorEnabled = kIsWeb && kDebugMode && _worldEmulatorRequest
 
 String? globalActiveCharacterId;
 RemoteMessage? _pendingRoleAgreementTap;
+RemoteMessage? _pendingRegularChatTap;
 String? _lastRoleAgreementTapId;
 StreamSubscription<dynamic>? _earlyRoleAgreementSubscription;
 final Map<String, Map<String, dynamic>> _pendingNativeAccepts = {};
@@ -158,8 +163,9 @@ void _flushNativeAccepts() {
       final entry = _pendingNativeAccepts.entries.first;
       _pendingNativeAccepts.remove(entry.key);
       if (_handledNativeAccepts.contains(entry.key)) return;
-      _nativeAcceptPageId = entry.key;
       final uid = FirebaseAuth.instance.currentUser!.uid;
+      if (!_notificationRecipientMatches(entry.value, uid)) return;
+      _nativeAcceptPageId = entry.key;
       final inApp = entry.value['inAppInvitation'] == true;
       final nativeEvent = entry.value['nativeAcceptEvent'] == true;
       final direct = !inApp && nativeEvent &&
@@ -229,7 +235,8 @@ void _queueWorldChatNotification(RemoteMessage message) {
   final key = message.messageId ?? '${worldId}_${sessionId}_${message.sentTime?.millisecondsSinceEpoch ?? 0}';
   if (_lastWorldChatTapKey == key) return;
   _lastWorldChatTapKey = key;
-  _pendingWorldChat = {'worldId': worldId, 'sessionId': sessionId};
+  _pendingWorldChat = {'worldId': worldId, 'sessionId': sessionId,
+    'recipientUid': (message.data['recipientUid'] ?? '').toString()};
   _tryOpenPendingWorldChat();
 }
 
@@ -250,7 +257,8 @@ void _tryOpenPendingWorldChat() {
       // Open the exact room. WorldChatPage checks its sessionId against the
       // callable result; the server enforces room ownership before loading.
       // Do not issue an extra client Firestore room read (rules may deny it).
-      if (FirebaseAuth.instance.currentUser?.uid != user.uid) return;
+      if (FirebaseAuth.instance.currentUser?.uid != user.uid ||
+          !_notificationRecipientMatches(target, user.uid)) return;
       nav.pushAndRemoveUntil(
         MaterialPageRoute<void>(builder: (_) => WorldChatPage(
           worldId: target['worldId']!, sessionId: target['sessionId']!,
@@ -278,7 +286,8 @@ void _queueWorldMemoNotification(RemoteMessage message) {
   final key = message.messageId ?? '${worldId}_${memoId}_${message.sentTime?.millisecondsSinceEpoch ?? 0}';
   if (_lastWorldMemoTapKey == key) return;
   _lastWorldMemoTapKey = key;
-  _pendingWorldMemo = {'worldId': worldId, 'memoId': memoId};
+  _pendingWorldMemo = {'worldId': worldId, 'memoId': memoId,
+    'recipientUid': (message.data['recipientUid'] ?? '').toString()};
   _tryOpenPendingWorldMemo();
 }
 
@@ -297,6 +306,8 @@ void _tryOpenPendingWorldMemo() {
       return;
     }
     try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null || !_notificationRecipientMatches(target, uid)) return;
       // The callable on this page checks the current player's world access.
       // Open the memo list only; keep the app's root page for Back navigation.
       // Remove intermediate chat/world routes if notification was tapped in-app.
@@ -329,6 +340,13 @@ final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterL
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   // ROLE_AGREEMENT_BACKGROUND_CALL_V1
+  // OS-rendered notification payloads cannot be retracted here. This guard
+  // protects app-handled data messages and prevents cross-account CallKit.
+  if (message.data['type'] == 'role_agreement_call') {
+    final user = FirebaseAuth.instance.currentUser ?? await FirebaseAuth.instance
+        .authStateChanges().first.timeout(const Duration(seconds: 4), onTimeout: () => null);
+    if (user == null || !await _verifyAgreementNotification(message.data, user.uid)) return;
+  }
   final roleAgreementType = (message.data['type'] ?? '').toString();
   if (roleAgreementType == 'role_agreement_call' &&
       !kIsWeb &&
@@ -564,6 +582,8 @@ class _StartupErrorPage extends StatelessWidget {
 }
 
 Future<void> _initializeBackgroundServices() async {
+  // Start App Check before unrelated notification initialization.
+  final appCheck = _activateAppCheck();
   try {
     await ReminderNotificationService.initialize().timeout(
       const Duration(seconds: 10),
@@ -575,6 +595,10 @@ Future<void> _initializeBackgroundServices() async {
     debugPrintStack(stackTrace: stackTrace);
   }
 
+  await appCheck;
+}
+
+Future<void> _activateAppCheck() async {
   if (kIsWeb && kDebugMode) {
     debugPrint('ℹ️ Web Debug 模式，略過 Firebase App Check');
     return;
@@ -595,15 +619,6 @@ Future<void> _initializeBackgroundServices() async {
       const Duration(seconds: 15),
     );
     debugPrint('✅ Firebase App Check 初始化成功');
-    try {
-      final token = await FirebaseAppCheck.instance.getToken(true);
-      debugPrint(
-        '🔐 App Check Token：'
-            '${token != null && token.isNotEmpty ? "取得成功" : "取得失敗"}',
-      );
-    } catch (e) {
-      debugPrint('❌ App Check Token 取得失敗：$e');
-    }
   } on TimeoutException {
     debugPrint('⚠️ Firebase App Check 初始化逾時');
   } catch (e, stackTrace) {
@@ -631,6 +646,46 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   AccountPreferencesSync? _accountSync;
   StreamSubscription<User?>? _accountAuthSubscription;
   bool _accountSyncInitialized = false;
+  String? _lastReadyUid;
+
+  void _onInteractiveLoginChanged() {
+    if (!AuthService.interactiveLogin.value && mounted) {
+      _onAccountAuthChanged(FirebaseAuth.instance.currentUser);
+    }
+  }
+
+  void _onAccountAuthChanged(User? user) {
+    if (AuthService.interactiveLogin.value) return;
+    _accountSync?.bindAccount(user?.uid);
+    if (user == null) {
+      PushDeviceBinding.clearReadyAccount();
+      _pendingRegularChatTap = null;
+      _pendingRoleAgreementTap = null;
+      _pendingWorldChat = null;
+      _pendingWorldMemo = null;
+      _pendingNativeAccepts.clear();
+      _pendingNativeDeclines.clear();
+      _lastReadyUid = null;
+      _lastSyncedNotificationLocale = null;
+      return;
+    }
+    if (_lastReadyUid == user.uid) return;
+    _lastReadyUid = user.uid;
+    _tryOpenPendingWorldMemo();
+    _tryOpenPendingWorldChat();
+    unawaited(RoleAgreementNativeCalls.registerIosVoipToken());
+    _flushRoleAgreementTap();
+    _flushRegularChatTap();
+    unawaited(_recoverNativeAccepts());
+    if (!_worldEmulatorEnabled) {
+      _updateUserStatus(true);
+      unawaited(_recordDailyAppActivity());
+      unawaited(_syncNotificationLocale(context.read<LocaleNotifier>().locale));
+      if (!kIsWeb) {
+        unawaited(_syncReadyFcmToken(user.uid));
+      }
+    }
+  }
 
   String _notificationLocaleCode(Locale locale) {
     if (locale.languageCode == 'zh') {
@@ -645,6 +700,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   }
 
   Future<void> _syncNotificationLocale(Locale locale) async {
+    if (AuthService.interactiveLogin.value) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
@@ -655,10 +711,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       await FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid)
-          .set({
+          .update({
         'notificationLocale': code,
         'notificationLocaleUpdatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      });
 
       _lastSyncedNotificationLocale = code;
       debugPrint('✅ 通知語系已同步：$code');
@@ -680,18 +736,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         context.read<ThemeNotifier>(),
         context.read<LocaleNotifier>(),
       );
-      _accountAuthSubscription = FirebaseAuth.instance.authStateChanges().listen(
-            (user) {
-          _accountSync?.bindAccount(user?.uid);
-          if (user != null) {
-            _tryOpenPendingWorldMemo();
-            _tryOpenPendingWorldChat();
-            unawaited(RoleAgreementNativeCalls.registerIosVoipToken());
-            _flushRoleAgreementTap();
-            unawaited(_recoverNativeAccepts());
-          }
-        },
-      );
+      _accountAuthSubscription = FirebaseAuth.instance.authStateChanges().listen(_onAccountAuthChanged);
     });
   }
 
@@ -701,6 +746,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
 
     WidgetsBinding.instance.addObserver(this);
+    AuthService.interactiveLogin.addListener(_onInteractiveLoginChanged);
     _roleAgreementNativeEventSubscription = _earlyRoleAgreementSubscription;
 
     _homeWidgetClickSubscription =
@@ -713,6 +759,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       unawaited(_checkInitialHomeWidgetLaunch());
       _tryOpenPendingWorldChat();
       _flushRoleAgreementTap();
+      _flushRegularChatTap();
       unawaited(_recoverNativeAccepts());
 
       unawaited(
@@ -726,12 +773,17 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    AuthService.interactiveLogin.removeListener(_onInteractiveLoginChanged);
     _accountAuthSubscription?.cancel();
     _accountSync?.dispose();
     _homeWidgetClickSubscription?.cancel();
     _roleAgreementNativeEventSubscription?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  Future<void> _syncReadyFcmToken(String uid) async {
+    await PushDeviceBinding.readyForAccount(uid);
   }
 
   Future<void> _checkInitialHomeWidgetLaunch() async {
@@ -865,10 +917,18 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(
       AppLifecycleState state,
       ) {
+    if (AuthService.interactiveLogin.value) return;
     if (state ==
         AppLifecycleState.resumed) {
       _updateUserStatus(true);
+      if (!_worldEmulatorEnabled) {
+        final uid = FirebaseAuth.instance.currentUser?.uid;
+        if (uid != null && uid == _lastReadyUid) {
+          unawaited(PushDeviceBinding.refresh());
+        }
+      }
       _flushRoleAgreementTap();
+      _flushRegularChatTap();
       _flushNativeAccepts();
       unawaited(_recoverNativeAccepts());
       // Native accept persistence may complete just after resume.
@@ -885,6 +945,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   }
 
   void _updateUserStatus(bool isOnline) {
+    if (AuthService.interactiveLogin.value) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
       FirebaseFirestore.instance.collection('users').doc(user.uid).update({
@@ -894,6 +955,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   }
 
   Future<void> _recordDailyAppActivity() async {
+    if (AuthService.interactiveLogin.value) return;
     final user =
         FirebaseAuth.instance.currentUser;
 
@@ -950,8 +1012,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   Future<void> _initializeAfterAppStarted() async {
     // 本機測試時不啟動推播、線上活動統計與登入狀態更新。
     if (_worldEmulatorEnabled) return;
-    // 啟動後工作彼此獨立，不要讓其中一項網路請求拖住下一項。
-    unawaited(_recordDailyAppActivity());
+    // Auth listener handles authenticated activity/status once per account.
+    // Push setup remains independent.
 
     unawaited(
       setupPushNotifications()
@@ -962,11 +1024,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       }),
     );
 
-    try {
-      _updateUserStatus(true);
-    } catch (e, stackTrace) {
-      debugPrintStack(stackTrace: stackTrace);
-    }
   }
 
   @override
@@ -1025,11 +1082,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               final Map<String, dynamic>? args = settings.arguments as Map<String, dynamic>?;
               final String charId = args?['characterId'] ?? "default_id";
               final String sessionId = args?['sessionId'] ?? "";
+              final bool existingRoomOnly = args?['existingRoomOnly'] == true;
 
               return MaterialPageRoute(
                 builder: (context) => ChatLoaderWrapper(
                   charId: charId,
-                  sessionId: sessionId.isNotEmpty ? sessionId : "session_$charId",
+                  sessionId: existingRoomOnly ? sessionId :
+                      (sessionId.isNotEmpty ? sessionId : "session_$charId"),
+                  existingRoomOnly: existingRoomOnly,
                 ),
               );
             }
@@ -1046,19 +1106,71 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   }
 }
 
-// Stable home route: login changes update its contents, not MaterialApp.home.
-class _AuthLandingPage extends StatelessWidget {
+// Keep one auth subscription and the same LoginPage mounted until the
+// interactive login has completed account checks and legal consent.
+class _AuthLandingPage extends StatefulWidget {
   const _AuthLandingPage();
+
+  @override
+  State<_AuthLandingPage> createState() => _AuthLandingPageState();
+}
+
+class _AuthLandingPageState extends State<_AuthLandingPage> {
+  late final Stream<User?> _authStream;
+  String? _approvedUid;
+  bool _onboarding = false;
+  bool _requiresInteractiveApproval = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _authStream = FirebaseAuth.instance.authStateChanges();
+    AuthService.interactiveLogin.addListener(_interactiveChanged);
+  }
+
+  void _interactiveChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (AuthService.interactiveLogin.value) {
+        _requiresInteractiveApproval = true;
+        _approvedUid = null;
+        _onboarding = false;
+      }
+    });
+  }
+
+  void _completeLogin(bool isNewUser) {
+    if (!mounted) return;
+    setState(() {
+      _approvedUid = FirebaseAuth.instance.currentUser?.uid;
+      _onboarding = isNewUser;
+    });
+  }
+
+  @override
+  void dispose() {
+    AuthService.interactiveLogin.removeListener(_interactiveChanged);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
-      initialData: FirebaseAuth.instance.currentUser,
+      stream: _authStream,
       builder: (context, snapshot) {
-        return snapshot.data == null
-            ? const LoginPage()
-            : const MainPage();
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !AuthService.interactiveLogin.value && _approvedUid == null) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        final user = snapshot.data;
+        if (AuthService.interactiveLogin.value || user == null ||
+            (_requiresInteractiveApproval && _approvedUid != user.uid)) {
+          return LoginPage(onLoginComplete: _completeLogin);
+        }
+        if (_approvedUid == user.uid && _onboarding) {
+          return const OnboardingPage();
+        }
+        return KeyedSubtree(key: ValueKey(user.uid), child: const MainPage());
       },
     );
   }
@@ -1069,7 +1181,10 @@ class ChatLoaderWrapper extends StatefulWidget {
   final String charId;
   final String sessionId;
 
-  const ChatLoaderWrapper({super.key, required this.charId, required this.sessionId});
+  final bool existingRoomOnly;
+
+  const ChatLoaderWrapper({super.key, required this.charId, required this.sessionId,
+    this.existingRoomOnly = false});
 
   @override
   State<ChatLoaderWrapper> createState() => _ChatLoaderWrapperState();
@@ -1088,17 +1203,41 @@ class _ChatLoaderWrapperState extends State<ChatLoaderWrapper> {
     final firestore = FirebaseFirestore.instance;
     final appId = const String.fromEnvironment('APP_ID', defaultValue: 'lianlianshiguang');
 
-    var doc = await firestore.collection('artifacts').doc(appId).collection('public_characters').doc(widget.charId).get();
-
-    if (!doc.exists) {
-      final userId = FirebaseAuth.instance.currentUser?.uid;
-      if (userId != null) {
-        doc = await firestore.collection('artifacts').doc(appId).collection('users').doc(userId).collection('private_characters').doc(widget.charId).get();
+    final root = firestore.collection('artifacts').doc(appId);
+    final userId = FirebaseAuth.instance.currentUser?.uid;
+    var characterId = widget.charId.trim();
+    if (widget.existingRoomOnly) {
+      final sessionId = widget.sessionId.trim();
+      if (userId == null || sessionId.isEmpty || sessionId.contains('/')) {
+        throw StateError('Notification has no authenticated room target');
       }
+      final room = await root.collection('chat_sessions').doc(sessionId).get();
+      if (!room.exists || room.data()?['userId'] != userId ||
+          FirebaseAuth.instance.currentUser?.uid != userId) {
+        throw StateError('Notification room unavailable for current account');
+      }
+      final actualCharacterId = (room.data()?['characterId'] ?? '').toString().trim();
+      if (actualCharacterId.isEmpty || actualCharacterId.contains('/')) {
+        throw StateError('Notification room has invalid character ID');
+      }
+      if (characterId != actualCharacterId) {
+        debugPrint('⚠️ chat notification character mismatch; using verified room character');
+      }
+      characterId = actualCharacterId;
+    }
+    var doc = await root.collection('public_characters').doc(characterId).get();
+
+    if (!doc.exists && userId != null) {
+      doc = await root.collection('users').doc(userId)
+          .collection('private_characters').doc(characterId).get();
     }
 
-    if (!doc.exists) throw Exception("真的找不到這個人😭");
-    return await Character.fromFirestoreAsync(doc);
+    if (!doc.exists) throw StateError('Chat character unavailable');
+    final character = await Character.fromFirestoreAsync(doc);
+    if (widget.existingRoomOnly && FirebaseAuth.instance.currentUser?.uid != userId) {
+      throw StateError('Account changed while opening notification');
+    }
+    return character;
   }
 
   @override
@@ -1114,7 +1253,16 @@ class _ChatLoaderWrapperState extends State<ChatLoaderWrapper> {
 
         if (snapshot.hasError || !snapshot.hasData) {
           return Scaffold(
-            body: Center(child: Text(AppLocalizations.of(context)!.chat_loader_error(snapshot.error.toString()))),
+            body: SafeArea(child: Center(child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(AppLocalizations.of(context)!.chat_loader_error(snapshot.error.toString())),
+                IconButton(icon: const Icon(Icons.refresh), onPressed: () {
+                  setState(() => _characterFuture = _fetchCharacter());
+                }),
+                BackButton(onPressed: () => Navigator.maybePop(context)),
+              ],
+            ))),
           );
         }
 
@@ -1122,7 +1270,8 @@ class _ChatLoaderWrapperState extends State<ChatLoaderWrapper> {
           character: snapshot.data!,
           chatMode: "daily",
           sessionId: widget.sessionId,
-          selectedLanguage: '繁體中文',
+          existingRoomOnly: widget.existingRoomOnly,
+          selectedLanguage: AppLocalizations.of(context)!.ai_chat_language,
           // ✨ 最後的補給：從 snapshot.data 裡面把鑰匙拿出來！
           // 如果你的資料模型裡 ID 欄位叫 .id，這樣寫就對了：
           characterId: snapshot.data!.id,
@@ -1138,14 +1287,68 @@ class _ChatLoaderWrapperState extends State<ChatLoaderWrapper> {
 void _flushRoleAgreementTap() {
   final message = _pendingRoleAgreementTap;
   if (message == null || navigatorKey.currentState == null ||
-      FirebaseAuth.instance.currentUser == null) return;
+      FirebaseAuth.instance.currentUser == null || AuthService.interactiveLogin.value) return;
   _pendingRoleAgreementTap = null;
   _handleNotificationClick(message);
 }
 
-void _handleNotificationClick(RemoteMessage message) {
+void _flushRegularChatTap() {
+  final message = _pendingRegularChatTap;
+  if (message == null || navigatorKey.currentState == null ||
+      FirebaseAuth.instance.currentUser == null || AuthService.interactiveLogin.value) return;
+  _pendingRegularChatTap = null;
+  _handleNotificationClick(message);
+}
+
+bool _notificationRecipientMatches(Map<String, dynamic> data, String uid) {
+  final recipient = (data['recipientUid'] ?? '').toString().trim();
+  return recipient.isEmpty || recipient == uid;
+}
+
+Future<bool> _verifyAgreementNotification(Map<String, dynamic> data, String uid) async {
+  if (!_notificationRecipientMatches(data, uid)) return false;
+  final recipient = (data['recipientUid'] ?? '').toString().trim();
+  if (recipient.isNotEmpty) return recipient == uid;
+  // Older Android scheduler does not yet add recipientUid. Confirm its exact
+  // agreement belongs to the current account before showing a native call.
+  final characterId = (data['characterId'] ?? '').toString();
+  final agreementId = (data['agreementId'] ?? '').toString();
+  if (!RegExp(r'^[A-Za-z0-9_-]{1,160}$').hasMatch(characterId) ||
+      !RegExp(r'^[a-f0-9]{64}$').hasMatch(agreementId)) return false;
+  try {
+    final snap = await FirebaseFirestore.instance.collection('role_agreements')
+        .doc(uid).collection('characters').doc(characterId)
+        .collection('items').doc(agreementId).get(const GetOptions(source: Source.server))
+        .timeout(const Duration(seconds: 5));
+    return snap.exists && FirebaseAuth.instance.currentUser?.uid == uid;
+  } catch (_) { return false; }
+}
+
+Future<void> _openVerifiedChatNotification(String sessionId, String charId, String uid) async {
+  try {
+    final room = await FirebaseFirestore.instance.collection('artifacts')
+        .doc('lianlianshiguang').collection('chat_sessions').doc(sessionId)
+        .get(const GetOptions(source: Source.server)).timeout(const Duration(seconds: 8));
+    if (!room.exists || room.data()?['userId'] != uid ||
+        FirebaseAuth.instance.currentUser?.uid != uid || AuthService.interactiveLogin.value) return;
+    final actualChar = (room.data()?['characterId'] ?? charId).toString();
+    if (actualChar.isEmpty || actualChar.contains('/')) return;
+    navigatorKey.currentState?.pushNamedAndRemoveUntil('/chat', (route) => route.isFirst,
+        arguments: {'characterId': actualChar, 'sessionId': sessionId, 'existingRoomOnly': true});
+  } catch (_) { debugPrint('[Push] chat notification room unavailable for current account'); }
+}
+
+Future<void> _handleNotificationClick(RemoteMessage message) async {
   final data = message.data;
   final type = (data['type'] ?? '').toString().trim();
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (uid != null && !_notificationRecipientMatches(data, uid)) {
+    debugPrint('[Push] ignored notification for another account');
+    return;
+  }
+  // Do not open private non-chat notifications on the signed-out screen.
+  if (uid == null && !const {'chat','world_chat','world_memo_reminder',
+      'role_agreement_call','role_agreement_reminder','global_announcement'}.contains(type)) return;
   // 相容較早版本的貼文通知欄位；以實際保存的 postId 為優先。
   final postId = [
     data['postId'],
@@ -1167,10 +1370,15 @@ void _handleNotificationClick(RemoteMessage message) {
 
   // 拾光約定：來電邀請需要明確點擊接聽，絕不可在推播抵達時扣款。
   if (type == 'role_agreement_call' || type == 'role_agreement_reminder') {
-    if (navigatorKey.currentState == null || FirebaseAuth.instance.currentUser == null) {
+    if (navigatorKey.currentState == null || FirebaseAuth.instance.currentUser == null ||
+        AuthService.interactiveLogin.value) {
       _pendingRoleAgreementTap = message;
       return;
     }
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUid == null || AuthService.interactiveLogin.value ||
+        !await _verifyAgreementNotification(data, currentUid) ||
+        FirebaseAuth.instance.currentUser?.uid != currentUid) return;
     final dedupeKey = message.messageId ?? '${data['agreementId']}_${data['type']}';
     if (_lastRoleAgreementTapId == dedupeKey) return;
     _lastRoleAgreementTapId = dedupeKey;
@@ -1181,9 +1389,10 @@ void _handleNotificationClick(RemoteMessage message) {
     if (type == 'role_agreement_call') {
       _queueNativeAccept({...data, 'nativeAcceptedWithPrice': false, 'nativeAcceptEvent': false, 'inAppInvitation': true});
     } else {
-      navigatorKey.currentState?.pushNamed('/chat',arguments:{
-        'characterId':characterId,'sessionId':(data['sessionId']??'').toString(),
-      });
+      final sessionId = (data['sessionId'] ?? '').toString();
+      if (sessionId.isNotEmpty && !sessionId.contains('/')) {
+        await _openVerifiedChatNotification(sessionId, characterId, currentUid);
+      }
     }
     return;
   }
@@ -1192,15 +1401,17 @@ void _handleNotificationClick(RemoteMessage message) {
   if (type == 'chat') {
     final charId = (data['characterId'] ?? '').toString().trim();
     final sessionId = (data['sessionId'] ?? '').toString().trim();
-    if (charId.isEmpty) {
-      debugPrint('❌ 聊天推播缺少 characterId');
+    if (sessionId.isEmpty || sessionId.contains('/')) {
+      debugPrint('❌ chat notification missing valid sessionId');
       return;
     }
-    navigatorKey.currentState?.pushNamedAndRemoveUntil(
-      '/chat',
-          (route) => route.isFirst,
-      arguments: {'characterId': charId, 'sessionId': sessionId},
-    );
+    if (navigatorKey.currentState == null || FirebaseAuth.instance.currentUser == null ||
+        AuthService.interactiveLogin.value) {
+      _pendingRegularChatTap = message;
+      return;
+    }
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUid != null) await _openVerifiedChatNotification(sessionId, charId, currentUid);
     return;
   }
 
@@ -1238,31 +1449,6 @@ void _handleNotificationClick(RemoteMessage message) {
   );
 }
 
-Future<void> _saveFcmTokenForCurrentUser(String token) async {
-  final user = FirebaseAuth.instance.currentUser;
-  if (user == null) {
-    debugPrint("⚠️ 尚未登入，略過 FCM token 儲存");
-    return;
-  }
-
-  final userRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
-
-  // 1. 保留舊欄位，避免舊版 Cloud Function 仍在讀 fcmToken
-  await userRef.set({
-    'fcmToken': token,
-    'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
-  }, SetOptions(merge: true));
-
-  // 2. 新增多裝置 token，每台手機 / 平板各一筆
-  await userRef.collection('fcmTokens').doc(token).set({
-    'token': token,
-    'platform': defaultTargetPlatform.name,
-    'updatedAt': FieldValue.serverTimestamp(),
-  }, SetOptions(merge: true));
-
-  debugPrint("✅ FCM token 已儲存：${defaultTargetPlatform.name}");
-}
-
 Future<void> setupPushNotifications() async {
   if (kIsWeb) {
     debugPrint("🌐 網頁版：暫不初始化推播（避免 Service Worker 錯誤）");
@@ -1287,43 +1473,27 @@ Future<void> setupPushNotifications() async {
     // ROLE_AGREEMENT_ANDROID_PERMISSION_V1
     await RoleAgreementNativeCalls.prepareAndroidIncomingPermissions();
 
-    String? token;
-
-    try {
-      token = await messaging.getToken().timeout(
-        const Duration(seconds: 10),
-      );
-    } on TimeoutException {
-      debugPrint('⚠️ 取得 FCM token 逾時，本次略過');
-    }
-
-    if (token != null) {
-      try {
-        await _saveFcmTokenForCurrentUser(token).timeout(
-          const Duration(seconds: 10),
-        );
-      } on TimeoutException {
-        debugPrint('⚠️ 儲存 FCM token 逾時，本次略過');
-      } catch (e) {
-        debugPrint('❌ 儲存 FCM token 失敗：$e');
-      }
-    }
-
-// Token 有時候會被 Firebase 更新，這裡也要同步存回去
-    FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
-      await _saveFcmTokenForCurrentUser(newToken);
+    // Token refresh is serialized with account binding and logout. Do not
+    // register the event's possibly stale token for a newly signed-in account.
+    FirebaseMessaging.instance.onTokenRefresh.listen((_) {
+      unawaited(PushDeviceBinding.refresh());
     });
+    unawaited(PushDeviceBinding.refresh());
 
     FirebaseMessaging.instance.getInitialMessage().then((msg) {
       if (msg != null) _handleNotificationClick(msg);
     });
     FirebaseMessaging.onMessageOpenedApp.listen(_handleNotificationClick);
 
-    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       // Foreground FCM notification display is disabled above. Show an in-app
       // invitation instead of silently swallowing scheduled calls/reminders.
       final type=(message.data['type']??'').toString();
       if (type!='role_agreement_call' && type!='role_agreement_reminder') return;
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null || AuthService.interactiveLogin.value ||
+          !await _verifyAgreementNotification(message.data, uid) ||
+          FirebaseAuth.instance.currentUser?.uid != uid) return;
       if (type == 'role_agreement_call' && RoleAgreementNativeCalls.supported) {
         if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
             navigatorKey.currentState != null && FirebaseAuth.instance.currentUser != null) {
@@ -1341,16 +1511,16 @@ Future<void> setupPushNotifications() async {
       }
       final context=navigatorKey.currentContext;
       if (context==null) return;
-      final title=type=='role_agreement_call'?'拾光約定・角色來電':'拾光約定提醒';
+      final title=type=='role_agreement_call'?appL10n.role_agreement_notice_call:appL10n.role_agreement_notice_reminder;
       showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(
         title:Text(title),
-        content:Text(message.notification?.body??'約定時間到了'),
+        content:Text(message.notification?.body??appL10n.role_agreement_notice_due),
         actions:[
-          TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('稍後')),
+          TextButton(onPressed:()=>Navigator.pop(dialogContext),child:Text(appL10n.later)),
           FilledButton(onPressed:(){
             Navigator.pop(dialogContext);
             _handleNotificationClick(message);
-          },child:Text(type=='role_agreement_call'?'查看來電':'查看提醒')),
+          },child:Text(type=='role_agreement_call'?appL10n.role_agreement_notice_view_call:appL10n.role_agreement_notice_view_reminder)),
         ],
       ));
     });

@@ -58,7 +58,7 @@ class _WorldSecretChapterEditorPageState
     final theme = Theme.of(context);
 
     String? requiredText(String? value) =>
-        value == null || value.trim().isEmpty ? '此欄位不可留白' : null;
+        value == null || value.trim().isEmpty ? l10n.world_secret_required_field : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -78,7 +78,7 @@ class _WorldSecretChapterEditorPageState
                   padding: const EdgeInsets.fromLTRB(18, 20, 18, 26),
                   children: [
                     Text(
-                      '請撰寫秘密篇章正文。AI 優先比對玩家已發生的劇情；也可以選填「備援解鎖條件」，供正文判斷未通過時再審核。兩者都需要真實的劇情證據。',
+                      l10n.world_secret_editor_explanation,
                       style: theme.textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 20),
@@ -103,8 +103,8 @@ class _WorldSecretChapterEditorPageState
                       textInputAction: TextInputAction.newline,
                       decoration: InputDecoration(
                         border: const OutlineInputBorder(),
-                        labelText: '${l10n.world_edit_unlock_condition1}（選填備援）',
-                        helperText: '只有實際劇情達成才會解鎖；不能只填數字或關鍵字。',
+                        labelText: l10n.world_secret_backup_condition,
+                        helperText: l10n.world_secret_condition_hint,
                         helperMaxLines: 2,
                         alignLabelWithHint: true,
                       ),

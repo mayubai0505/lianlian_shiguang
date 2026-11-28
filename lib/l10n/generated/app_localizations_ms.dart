@@ -3481,7 +3481,7 @@ class AppLocalizationsMs extends AppLocalizations {
   String get shop_unknown_item => 'Item tidak diketahui';
 
   @override
-  String get shop_first_purchase_bonus => 'Bonus 20% Pembelian Pertama!';
+  String get shop_first_purchase_bonus => 'Pertama +100%';
 
   @override
   String get story_summary_title => 'Kisah Kita';
@@ -3561,7 +3561,7 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String shop_log_top_up_double(int points) {
-    return 'Tambah nilai: $points mata (termasuk bonus 20% untuk pembelian pertama)';
+    return 'Tambah nilai: $points mata (termasuk bonus 100% untuk pembelian pertama)';
   }
 
   @override
@@ -3579,7 +3579,7 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get shop_purchase_success_double_bonus =>
-      'Tahniah! Anda telah menerima bonus 20% untuk pembelian pertama!';
+      'Tahniah! Anda telah menerima bonus 100% untuk pembelian pertama!';
 
   @override
   String get shop_purchase_awesome => 'Hebat';
@@ -3837,7 +3837,7 @@ class AppLocalizationsMs extends AppLocalizations {
   }
 
   @override
-  String get passGuideTitle => 'Panduan Eksklusif Kad Bulanan Lianlian';
+  String get passGuideTitle => 'Mengapa memerlukan Kad Bulanan?';
 
   @override
   String get passGuideRegenerateTitle =>
@@ -3855,7 +3855,7 @@ class AppLocalizationsMs extends AppLocalizations {
       'Dalam permainan ini, kejelekitan (affection) adalah satu-satunya kunci untuk membuka \'rahsia tersembunyi\' dan \'foto peribadi intim\' karakter. Bonus 20% membolehkan awak melangkah masuk ke dalam lubuk hatinya dengan lebih cepat daripada orang lain.';
 
   @override
-  String get passGuideUnlockButton => 'Saya faham, buka kunci sekarang!';
+  String get passGuideUnlockButton => 'Tutup';
 
   @override
   String get pleaseWait => 'Sila tunggu';
@@ -8676,17 +8676,17 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String character_edit_message_character_settings(Object value1) {
-    return '【角色性格與設定】\n$value1';
+    return '[Personaliti dan tetapan watak]\n$value1';
   }
 
   @override
   String character_edit_message(Object value1) {
-    return '【說話語氣與風格】\n$value1';
+    return '[Nada dan gaya pertuturan]\n$value1';
   }
 
   @override
   String character_edit_message_variant_b(Object value1) {
-    return '【社交與環境互動】\n$value1';
+    return '[Interaksi sosial dan persekitaran]\n$value1';
   }
 
   @override
@@ -8696,92 +8696,95 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String character_edit_message_back(Object result) {
-    return '🚪 返回原本的 ProfilePage：$result';
+    return '🚪 Kembali ke ProfilePage asal: $result';
   }
 
   @override
   String character_edit_save_character_message(Object value1) {
-    return '📦 準備搬移 $value1 則記憶碎片：';
+    return '📦 Bersedia memindahkan $value1 serpihan memori:';
   }
 
   @override
   String character_edit_message_complete(Object value1) {
-    return '✅ 已完成搬移 $value1 則記憶碎片';
+    return '✅ Pemindahan $value1 serpihan memori selesai';
   }
 
   @override
   String character_edit_preload_first_voice_sample_message_background_start(
       Object voiceId) {
-    return '⏳ 開始背景預載第一個 Voice：$voiceId';
+    return '⏳ Memulakan pramuat Voice pertama di latar belakang: $voiceId';
   }
 
   @override
   String get character_edit_preload_first_voice_sample_message_update =>
-      '⚠️ Voice 清單已更新，略過舊的預載結果';
+      '⚠️ Senarai Voice dikemas kini; hasil pramuat lama dilangkau';
 
   @override
   String
       get character_edit_preload_first_voice_sample_message_background_complete =>
-          '✅ 第一個 Voice 已背景預載完成';
+          '✅ Pramuat Voice pertama di latar belakang selesai';
 
   @override
   String get character_edit_preload_first_voice_sample_message_failed =>
-      '⚠️ 第一個 Voice 預載失敗：';
+      '⚠️ Gagal mempramuat Voice pertama:';
 
   @override
   String character_edit_preload_first_voice_sample_message(Object value1) {
-    return '✅ matchVoiceFromBank 回傳：$value1';
+    return '✅ matchVoiceFromBank mengembalikan: $value1';
   }
 
   @override
-  String get character_edit_error_voice => '語音服務回傳格式錯誤';
+  String get character_edit_error_voice =>
+      'Format respons perkhidmatan suara tidak sah';
 
   @override
-  String get character_edit_error_voice_variant_b => '語音服務沒有回傳 previews';
+  String get character_edit_error_voice_variant_b =>
+      'Perkhidmatan suara tidak mengembalikan previews';
 
   @override
   String character_edit_message_success_voice_match(Object value1) {
-    return '✅ 成功配對 $value1 個 Voice Bank 聲音';
+    return '✅ Berjaya memadankan $value1 suara Voice Bank';
   }
 
   @override
   String get character_edit_message_failed_match =>
-      '========== Voice Bank 配對失敗 ==========';
+      '========== Pemadanan Voice Bank gagal ==========';
 
   @override
   String get character_edit_message_error_match =>
-      '========== Voice Bank 配對未知錯誤 ==========';
+      '========== Ralat pemadanan Voice Bank yang tidak diketahui ==========';
 
   @override
-  String get character_edit_preview_voice_sample_error_preview => '試聽服務回傳格式錯誤';
+  String get character_edit_preview_voice_sample_error_preview =>
+      'Format respons perkhidmatan pratonton tidak sah';
 
   @override
   String get character_edit_preview_voice_sample_error_preview_variant_b =>
-      '試聽音訊資料為空';
+      'Data audio pratonton kosong';
 
   @override
   String get character_edit_preview_voice_sample_error_failed_preview =>
-      '試聽音訊解析失敗';
+      'Gagal menghuraikan audio pratonton';
 
   @override
   String get character_edit_test_voice_settings_message_failed =>
-      '========== testVoiceSettings 失敗 ==========';
+      '========== testVoiceSettings gagal ==========';
 
   @override
   String character_edit_confirm_voice_selection_message_selected(
       Object realVoiceId) {
-    return '✅ Voice選定正式 Voice ID：$realVoiceId';
+    return '✅ Voice ID sebenar dipilih: $realVoiceId';
   }
 
   @override
   String
       get character_edit_confirm_voice_selection_message_save_failed_select =>
-          '========== 儲存 Voice Bank 選擇失敗 ==========';
+          '========== Gagal menyimpan pilihan Voice Bank ==========';
 
   @override
   String
       get character_edit_confirm_voice_selection_message_failed_voice_selected =>
-          '========== 選定 Voice Bank 聲音失敗 ==========';
+          '========== Gagal memilih suara Voice Bank ==========';
 
   @override
   String get character_to_map_message_creator => 'Pencipta Misteri';
@@ -13661,4 +13664,913 @@ class AppLocalizationsMs extends AppLocalizations {
   @override
   String get characterEditWorldLoreHint =>
       'Contoh: latar belakang dunia, puak dan organisasi, peraturan khas, peristiwa penting…';
+
+  @override
+  String get shop_monthly_v2_name => 'Janji Bulan';
+
+  @override
+  String get shop_monthly_v2_renewal =>
+      'Sah selama 30 hari. Pembaharuan manual, tanpa caj automatik.';
+
+  @override
+  String get monthly_v2_daily_title => 'Hadiah harian';
+
+  @override
+  String get monthly_v2_daily_desc =>
+      'Tuntut 30 Bunga setiap hari di Diari Debaran Hati selama 30 hari kad aktif.';
+
+  @override
+  String get monthly_v2_topup_title => 'Bonus tambah nilai ahli';
+
+  @override
+  String get monthly_v2_topup_desc =>
+      'Dapatkan tambahan 5% pada setiap pakej Bunga semasa kad aktif, tanpa had pembelian. Boleh digabungkan dengan bonus pembelian pertama setiap pakej.';
+
+  @override
+  String get monthly_v2_collection_title => 'Koleksi eksklusif';
+
+  @override
+  String get monthly_v2_collection_desc =>
+      'Bingkai avatar, 8 pelekat dan latar sembang. Tuntut dari peti surat untuk simpan selama-lamanya. Setiap set hanya boleh dituntut sekali.';
+
+  @override
+  String get monthly_v2_badge_title => 'Lencana Janji Bulan';
+
+  @override
+  String get monthly_v2_badge_desc =>
+      'Dipaparkan semasa kad aktif dan disembunyikan apabila tamat tempoh.';
+
+  @override
+  String get monthly_v2_max_total =>
+      'Sehingga 1,150 Bunga jika dituntut setiap hari';
+
+  @override
+  String get shop_v2_preview =>
+      'Pratonton ujian 1 Disember · Gunakan pembayaran ujian platform';
+
+  @override
+  String shop_first_bonus_percent(int percent) {
+    return 'Pertama +$percent%';
+  }
+
+  @override
+  String shop_member_bonus_percent(int percent) {
+    return 'Ahli +$percent%';
+  }
+
+  @override
+  String get monthly_v2_task_locked =>
+      'Aktifkan Janji Bulan untuk membuka tugas ini.';
+
+  @override
+  String get heartbeat_tasks_load_failed =>
+      'Gagal memuatkan tugas. Kembali dan cuba lagi.';
+
+  @override
+  String get passGuideV2Title => 'Untuk siapa kad ini?';
+
+  @override
+  String get passGuideV2Content =>
+      'Jika anda berbual setiap hari, kerap menambah nilai atau suka mengumpul, kad ini membantu merancang bajet sembang. Jika ganjaran percuma sudah mencukupi, anda tidak perlu membelinya.';
+
+  @override
+  String get monthly_v2_collection_claim =>
+      'Tuntut koleksi eksklusif dari peti surat.';
+
+  @override
+  String reward_claim_named(String name) {
+    return 'Dituntut: $name';
+  }
+
+  @override
+  String get comment_photo_reload => 'Muat semula';
+
+  @override
+  String get limited_memory_permission =>
+      'Kenangan ini tidak dapat dijana sekarang. Semak syarat acara dan watak.';
+
+  @override
+  String get limited_memory_conditions =>
+      'Acara, kos atau baki bunga mungkin berubah. Semak dan cuba lagi.';
+
+  @override
+  String get limited_memory_data_changed =>
+      'Data telah berubah. Semak semula gambar watak dan tetapan acara.';
+
+  @override
+  String get limited_memory_status_unknown =>
+      'Hasil belum dapat disahkan. Semak status sekali lagi.';
+
+  @override
+  String get limited_memory_refunded =>
+      'Penjanaan terakhir gagal. Bayaran balik telah selesai.';
+
+  @override
+  String get limited_memory_generate_again => 'Jana lagi kenangan eksklusif';
+
+  @override
+  String get limited_memory_generate => 'Jana kenangan eksklusif';
+
+  @override
+  String limited_memory_confirm_cost(int cost) {
+    return 'Kos $cost bunga. Setiap kad mungkin berbeza. Kad tersimpan tidak ditindih; kegagalan dibayar balik secara automatik. Jana sekarang?';
+  }
+
+  @override
+  String get limited_memory_confirm_generate => 'Sahkan penjanaan';
+
+  @override
+  String get limited_memory_pending_short =>
+      'Kenangan sedang diproses. Semak kemudian.';
+
+  @override
+  String get limited_memory_weaving => 'Menenun kenangan istimewa anda…';
+
+  @override
+  String limited_memory_count(int count) {
+    return 'Kenangan eksklusif dikumpul: $count';
+  }
+
+  @override
+  String get limited_memory_latest => 'Lihat kenangan terkini';
+
+  @override
+  String get limited_memory_all_collection => 'Lihat semua koleksi';
+
+  @override
+  String get limited_memory_pending =>
+      'Kenangan sedang diproses dalam akaun anda. Semak kemudian. Jangan bayar dua kali.';
+
+  @override
+  String get limited_memory_refresh => 'Semak status semula';
+
+  @override
+  String get limited_memory_reference => 'Pilih gambar rujukan watak';
+
+  @override
+  String get limited_memory_no_image =>
+      'Watak ini belum mempunyai gambar yang boleh digunakan.';
+
+  @override
+  String limited_memory_cost(int cost) {
+    return 'Setiap penjanaan: $cost bunga';
+  }
+
+  @override
+  String limited_memory_generate_again_cost(int cost) {
+    return 'Jana lagi · $cost bunga';
+  }
+
+  @override
+  String limited_memory_generate_cost(int cost) {
+    return 'Jana kenangan eksklusif · $cost bunga';
+  }
+
+  @override
+  String get limited_memory_regenerate_note =>
+      'Jana lagi sepanjang acara atau padam kad yang tidak diingini daripada koleksi.';
+
+  @override
+  String get limited_memory_unavailable =>
+      'Penjanaan tidak tersedia untuk acara atau bab ini. Koleksi sedia ada masih boleh dilihat.';
+
+  @override
+  String get limited_memory_image_retry =>
+      'Gambar tidak tersedia. Cuba lagi daripada koleksi.';
+
+  @override
+  String get limited_memory_saved =>
+      'Disimpan secara kekal dalam arkib Shiguang';
+
+  @override
+  String get limited_memory_view_collection => 'Lihat koleksi';
+
+  @override
+  String get limited_memory_delete_title => 'Padam kenangan eksklusif?';
+
+  @override
+  String get limited_memory_delete_notice =>
+      'Pemadaman kekal dan bunga yang digunakan tidak dikembalikan. Anda boleh membayar untuk menjana lagi sepanjang acara. Koleksi lain tidak terjejas.';
+
+  @override
+  String get limited_memory_delete => 'Padam kenangan eksklusif';
+
+  @override
+  String get role_agreement_call_loading => 'Panggilan watak · Memuatkan…';
+
+  @override
+  String get role_agreement_call_decline => 'Tolak';
+
+  @override
+  String get role_agreement_call_answer => 'Jawab';
+
+  @override
+  String get role_agreement_call_connecting => 'Menyambung…';
+
+  @override
+  String get role_agreement_call_title => 'Janji Shiguang · Panggilan watak';
+
+  @override
+  String get role_agreement_call_ringing => 'Sedang menghubungi anda…';
+
+  @override
+  String get role_agreement_call_cost => '20 bunga ditolak apabila tersambung';
+
+  @override
+  String role_agreement_call_decline_error(String error) {
+    return 'Gagal menolak: $error';
+  }
+
+  @override
+  String role_agreement_call_answer_error(String error) {
+    return 'Gagal menjawab: $error';
+  }
+
+  @override
+  String role_agreement_call_open_error(String error) {
+    return 'Panggilan berjadual tidak dapat dibuka: $error';
+  }
+
+  @override
+  String get role_agreement_call_missing =>
+      'Panggilan berjadual tidak ditemui. Buat janji semula.';
+
+  @override
+  String get role_agreement_call_unavailable =>
+      'Tidak dapat menjawab sekarang. Cuba lagi kemudian.';
+
+  @override
+  String get role_agreement_call_already_answered =>
+      'Panggilan ini sudah dijawab.';
+
+  @override
+  String get role_agreement_call_closed => 'Skrin panggilan ditutup';
+
+  @override
+  String get role_agreement_missing => 'Janji watak tidak ditemui';
+
+  @override
+  String get role_agreement_call_ended_or_early =>
+      'Panggilan berjadual tamat atau belum tiba masanya';
+
+  @override
+  String get role_agreement_call_character_missing =>
+      'Watak pemanggil tidak ditemui';
+
+  @override
+  String get role_agreement_modify_confirm => 'Ubah janji Shiguang?';
+
+  @override
+  String role_agreement_original_time(String time) {
+    return 'Asal: $time';
+  }
+
+  @override
+  String role_agreement_new_time(String time) {
+    return 'Ubah kepada: $time';
+  }
+
+  @override
+  String get role_agreement_keep_call => 'Kekalkan kaedah panggilan asal';
+
+  @override
+  String get role_agreement_keep_notification =>
+      'Kekalkan peringatan mesej percuma asal';
+
+  @override
+  String get role_agreement_modify_note =>
+      'Sebelum pengesahan, janji asal tidak berubah dan tiada panggilan kedua dibuat.';
+
+  @override
+  String get role_agreement_keep_original => 'Kekalkan janji asal';
+
+  @override
+  String get role_agreement_future_time => 'Pilih masa janji pada masa hadapan';
+
+  @override
+  String role_agreement_modify_error(String error) {
+    return 'Gagal mengubah. Janji asal kekal: $error';
+  }
+
+  @override
+  String get role_agreement_updating => 'Mengemas kini…';
+
+  @override
+  String get role_agreement_create => 'Buat janji Shiguang?';
+
+  @override
+  String get role_agreement_confirm_datetime => 'Sahkan tarikh dan masa';
+
+  @override
+  String get role_agreement_free_notification =>
+      'Peringatan mesej watak (percuma)';
+
+  @override
+  String get role_agreement_paid_call =>
+      'Panggilan watak (20 bunga apabila dijawab)';
+
+  @override
+  String get role_agreement_schedule_note =>
+      'Pemberitahuan dijadualkan selepas pengesahan. Panggilan hanya menolak 20 bunga selepas anda mengesahkan jawapan.';
+
+  @override
+  String role_agreement_save_error(String error) {
+    return 'Gagal menyimpan janji: $error';
+  }
+
+  @override
+  String get role_agreement_confirm => 'Sahkan janji';
+
+  @override
+  String get role_agreement_modified =>
+      'Janji dikemas kini. Tiada peringatan pada masa asal.';
+
+  @override
+  String get role_agreement_created =>
+      'Janji dibuat! Lihat Janji Watak dalam memo watak.';
+
+  @override
+  String get role_agreement_dnd_on => 'Jangan ganggu aktif (23:00–08:00)';
+
+  @override
+  String get role_agreement_dnd_settings => 'Tetapan jangan ganggu';
+
+  @override
+  String get role_agreement_dnd_title => 'Jangan ganggu untuk janji';
+
+  @override
+  String get role_agreement_dnd_disable_note =>
+      'Jangan ganggu aktif 23:00–08:00. Janji dalam tempoh itu tidak menghantar peringatan atau panggilan dan tidak diulang kemudian. Matikan?';
+
+  @override
+  String get role_agreement_dnd_enable_note =>
+      'Aktifkan jangan ganggu 23:00–08:00? Janji akan ditanda tidak dihantar dan panggilan tidak diulang.';
+
+  @override
+  String get role_agreement_dnd_disable => 'Matikan jangan ganggu';
+
+  @override
+  String get role_agreement_dnd_enable => 'Hidupkan jangan ganggu';
+
+  @override
+  String role_agreement_dnd_error(String error) {
+    return 'Gagal menetapkan jangan ganggu: $error';
+  }
+
+  @override
+  String get role_agreement_cancel_title => 'Batalkan janji watak?';
+
+  @override
+  String get role_agreement_cancel_note =>
+      'Selepas dibatalkan, janji tidak akan dilaksanakan.';
+
+  @override
+  String get role_agreement_confirm_cancel => 'Sahkan pembatalan';
+
+  @override
+  String get role_agreement_cancelled => 'Janji watak dibatalkan';
+
+  @override
+  String get role_agreement_cannot_edit =>
+      'Janji sudah bermula atau tidak boleh diubah';
+
+  @override
+  String get role_agreement_chat_missing =>
+      'Maklumat sembang janji tidak ditemui';
+
+  @override
+  String get role_agreement_edit => 'Ubah janji watak';
+
+  @override
+  String get role_agreement_edit_datetime =>
+      'Ketik untuk mengubah tarikh dan masa';
+
+  @override
+  String get role_agreement_keep_time => 'Kekalkan masa asal';
+
+  @override
+  String get role_agreement_time_updated => 'Masa janji dikemas kini';
+
+  @override
+  String get role_agreement_delete_title => 'Padam janji watak?';
+
+  @override
+  String get role_agreement_delete_note =>
+      'Peringatan yang belum dihantar turut dibatalkan. Pemadaman tidak boleh dipulihkan.';
+
+  @override
+  String get role_agreement_deleted => 'Janji watak dipadam';
+
+  @override
+  String get role_agreement_sign_in => 'Log masuk untuk melihat janji watak';
+
+  @override
+  String role_agreement_load_error(String error) {
+    return 'Gagal memuatkan janji: $error';
+  }
+
+  @override
+  String get role_agreement_empty => 'Belum ada janji watak';
+
+  @override
+  String get role_agreement_empty_note =>
+      'Tetapkan dan sahkan masa peringatan dalam sembang santai watak. Janji akan dipaparkan di sini.';
+
+  @override
+  String get role_agreement_incoming => 'Panggilan watak';
+
+  @override
+  String get role_agreement_reminder => 'Peringatan mesej';
+
+  @override
+  String get role_agreement_no_content => 'Tiada butiran janji';
+
+  @override
+  String get role_agreement_charge_note =>
+      'Sahkan potongan 20 bunga sebelum menjawab; tiada caj jika tidak dijawab.';
+
+  @override
+  String get role_agreement_time_pending => 'Masa menunggu pengesahan';
+
+  @override
+  String get role_agreement_status_scheduled => 'Dijadualkan';
+
+  @override
+  String get role_agreement_status_pending => 'Peringatan menunggu pengaktifan';
+
+  @override
+  String get role_agreement_status_missed => 'Tidak dijawab';
+
+  @override
+  String get role_agreement_status_ringing => 'Menunggu jawapan';
+
+  @override
+  String get role_agreement_status_accepted => 'Dalam panggilan';
+
+  @override
+  String get role_agreement_status_refunded =>
+      'Sambungan gagal (bunga dikembalikan)';
+
+  @override
+  String get role_agreement_status_delivery_failed =>
+      'Pemberitahuan gagal dihantar';
+
+  @override
+  String get role_agreement_status_dnd => 'Tidak dihantar semasa jangan ganggu';
+
+  @override
+  String role_agreement_status_unknown(String status) {
+    return 'Status: $status';
+  }
+
+  @override
+  String get role_agreement_status_completed => 'Selesai';
+
+  @override
+  String get role_agreement_status_cancelled => 'Dibatalkan';
+
+  @override
+  String get ui_sign_in_again => 'Log masuk semula dan cuba lagi.';
+
+  @override
+  String world_regenerate_insufficient(int price) {
+    return 'Bunga tidak mencukupi. Penjanaan semula memerlukan $price bunga.';
+  }
+
+  @override
+  String world_regenerate_paid_confirm(int price) {
+    return '3 penjanaan semula percuma hari ini habis. Mod balasan asal berharga $price bunga. Teruskan?';
+  }
+
+  @override
+  String world_mode_cost_success(int price) {
+    return '$price bunga setiap balasan berjaya';
+  }
+
+  @override
+  String get world_photo_unavailable =>
+      'AI dunia belum menyokong muat naik atau pengecaman foto. Foto tidak dihantar dan bunga tidak ditolak sehingga API media siap.';
+
+  @override
+  String world_character_state(String name) {
+    return '$name · Status watak';
+  }
+
+  @override
+  String world_delete_segment_confirm(String speaker) {
+    return 'Padam bahagian “$speaker” ini sahaja? Watak lain dan naratif kekal. Tidak boleh dipulihkan.';
+  }
+
+  @override
+  String world_delete_selected_confirm(int count) {
+    return 'Padam $count bahagian dialog terpilih? Watak dan naratif yang tidak dipilih kekal. Tidak boleh dipulihkan.';
+  }
+
+  @override
+  String world_screenshot_title(String name) {
+    return 'Detik istimewa bersama $name';
+  }
+
+  @override
+  String world_selected_count(int count) {
+    return '$count bahagian dipilih (ketik untuk tambah)';
+  }
+
+  @override
+  String get world_regenerate_tooltip =>
+      'Jana semula (3 kali percuma sehari, kemudian mengikut mod)';
+
+  @override
+  String get world_continue_tooltip =>
+      'Teruskan balasan (caj mengikut mod semasa)';
+
+  @override
+  String world_retry_after_back(String error) {
+    return '$error\nKembali dan cuba lagi.';
+  }
+
+  @override
+  String get world_brand_footer => 'Lianlian Shiguang · Dunia Terbuka';
+
+  @override
+  String get activity_daily_checkin => 'Daftar masuk acara harian';
+
+  @override
+  String get activity_daily_note =>
+      'Daftar masuk setiap hari untuk ganjaran acara (tetapan semula 00:00 waktu Taiwan).';
+
+  @override
+  String activity_checkin_success(int amount, String reward) {
+    return 'Daftar masuk berjaya! Menerima $amount $reward!';
+  }
+
+  @override
+  String get activity_checkin_failed =>
+      'Daftar masuk gagal. Cuba lagi kemudian.';
+
+  @override
+  String get activity_checkin_closed => 'Daftar masuk acara belum tersedia';
+
+  @override
+  String get activity_checkin_login =>
+      'Log masuk untuk menuntut ganjaran daftar masuk';
+
+  @override
+  String get activity_checkin_load_failed =>
+      'Gagal memuatkan sejarah daftar masuk';
+
+  @override
+  String activity_today_reward(String reward) {
+    return 'Ganjaran hari ini: $reward';
+  }
+
+  @override
+  String activity_checkin_days(int days) {
+    return 'Jumlah hari daftar masuk acara: $days';
+  }
+
+  @override
+  String get activity_checkin_claim => 'Tuntut ganjaran hari ini';
+
+  @override
+  String get creator_monthly_combined_note =>
+      'Terbitkan sejumlah 3 watak atau dunia untuk menuntut 300 bunga.';
+
+  @override
+  String creator_monthly_breakdown(int characters, int worlds) {
+    return 'Watak awam: $characters · Dunia awam: $worlds';
+  }
+
+  @override
+  String creator_monthly_progress(int count) {
+    return 'Karya awam bulan ini: $count / 3';
+  }
+
+  @override
+  String get creator_monthly_claim => 'Tuntut 300 bunga';
+
+  @override
+  String get creator_monthly_count_rule =>
+      'Watak dan dunia awam dikira bersama. Setiap karya dikira sekali; karya peribadi atau belum diterbitkan tidak dikira.';
+
+  @override
+  String get creator_monthly_verify_note =>
+      'Selepas 3 karya awam, tuntut 300 bunga; status tuntutan disahkan oleh pelayan.';
+
+  @override
+  String get role_agreement_tab_memo => 'Nota saya';
+
+  @override
+  String get role_agreement_tab_appointments => 'Janji watak';
+
+  @override
+  String get role_agreement_notice_call => 'Janji Shiguang · Panggilan watak';
+
+  @override
+  String get role_agreement_notice_reminder => 'Peringatan janji Shiguang';
+
+  @override
+  String get role_agreement_notice_due => 'Sudah tiba masa janji';
+
+  @override
+  String get role_agreement_notice_view_call => 'Lihat panggilan';
+
+  @override
+  String get role_agreement_notice_view_reminder => 'Lihat peringatan';
+
+  @override
+  String creator_monthly_remaining(int count) {
+    return 'Baki $count karya awam';
+  }
+
+  @override
+  String get limited_memory_character_partial_failure =>
+      'Sesetengah watak gagal dimuatkan. Tarik ke bawah untuk menyegar semula.';
+
+  @override
+  String get limited_memory_character_prompt =>
+      'Pilih watak yang pernah diajak berbual untuk mencipta kenangan acara.';
+
+  @override
+  String limited_memory_character_searching(int checked, int total) {
+    return 'Mencari watak yang pernah diajak berbual… $checked / $total';
+  }
+
+  @override
+  String get limited_memory_character_public_chatted =>
+      'Watak awam yang pernah diajak berbual';
+
+  @override
+  String get limited_memory_character_chat_first =>
+      'Berbual dahulu dengan watak kegemaran anda, kemudian jana kenangan eksklusif.';
+
+  @override
+  String get limited_memory_character_chatted =>
+      'Watak yang pernah diajak berbual';
+
+  @override
+  String get social_promotion_invite_title =>
+      'Tahniah, karya anda telah diterbitkan!';
+
+  @override
+  String get social_promotion_invite_body =>
+      'Mahu lebih ramai pemain mengenali karya anda? Kami sedia mempromosikannya secara percuma!';
+
+  @override
+  String get social_promotion_invite_later => 'Nanti dahulu';
+
+  @override
+  String get social_promotion_invite_accept => 'Mohon promosi';
+
+  @override
+  String get social_promotion_unsupported_format =>
+      'Format tidak disokong. Pilih JPG, PNG, WEBP, MP4 atau MOV.';
+
+  @override
+  String get social_promotion_media_limit =>
+      'Imej: maks. 10 MB; video: maks. 50 MB.';
+
+  @override
+  String get social_promotion_media_size_invalid => 'Saiz fail di luar had.';
+
+  @override
+  String get social_promotion_incomplete =>
+      'Lengkapkan kapsyen, media, nama dan ID pencipta serta tandakan persetujuan.';
+
+  @override
+  String get social_promotion_submitted =>
+      'Permohonan promosi dihantar. Terima kasih atas karya anda!';
+
+  @override
+  String get social_promotion_title => 'Program promosi rasmi';
+
+  @override
+  String get social_promotion_hero_title =>
+      'Biarkan lebih ramai orang menemui karya anda';
+
+  @override
+  String get social_promotion_hero_subtitle =>
+      'Setiap karya layak dilihat lebih ramai orang.';
+
+  @override
+  String get social_promotion_intro =>
+      'Terima kasih kerana mencipta kisah unik di Lianlian Shiguang! Untuk promosi rasmi percuma, hantar kapsyen dan satu fail media. Nama dan ID pencipta anda akan ditambah secara automatik di akhir.';
+
+  @override
+  String get social_promotion_no_works =>
+      'Tiada karya umum yang layak. Terbitkan watak atau dunia dahulu.';
+
+  @override
+  String get social_promotion_work => 'Karya untuk dipromosikan';
+
+  @override
+  String get social_promotion_world => 'Dunia';
+
+  @override
+  String get social_promotion_published => 'Promosi selesai';
+
+  @override
+  String get social_promotion_pending => 'Dihantar · Menunggu semakan';
+
+  @override
+  String get social_promotion_return_reason => 'Sebab dipulangkan: ';
+
+  @override
+  String get social_promotion_incomplete_previous =>
+      'Permohonan sebelum ini belum selesai. Pilih media semula dan hantar.';
+
+  @override
+  String get social_promotion_caption => 'Kapsyen promosi';
+
+  @override
+  String get social_promotion_caption_hint =>
+      'Perkenalkan watak atau dunia anda kepada pemain.';
+
+  @override
+  String get social_promotion_not_set => 'Belum ditetapkan';
+
+  @override
+  String get social_promotion_creator_id => 'ID pencipta';
+
+  @override
+  String get social_promotion_appended =>
+      'Ditambah secara automatik di akhir kapsyen, tidak perlu taip semula.';
+
+  @override
+  String get social_promotion_identity_required =>
+      'Tetapkan nama panggilan dan ID pemain dalam profil dahulu.';
+
+  @override
+  String get social_promotion_media => 'Media promosi';
+
+  @override
+  String get social_promotion_video => 'Video';
+
+  @override
+  String get social_promotion_image => 'Imej';
+
+  @override
+  String get social_promotion_preview => 'Pratonton media';
+
+  @override
+  String get social_promotion_preview_unavailable =>
+      'Peranti ini tidak dapat memaparkan pratonton, tetapi fail asal masih boleh dimuat naik.';
+
+  @override
+  String get social_promotion_preview_original => 'Pratonton fail asal';
+
+  @override
+  String get social_promotion_upload => 'Muat naik satu imej atau video';
+
+  @override
+  String get social_promotion_replace => 'Ganti media';
+
+  @override
+  String get social_promotion_format_limits =>
+      'JPG / PNG / WEBP: 10 MB · MP4 / MOV: 50 MB';
+
+  @override
+  String get social_promotion_media_use => 'Cara kami menggunakan media anda';
+
+  @override
+  String get social_promotion_images_use =>
+      'Imej: kami akan menambah tajuk Lianlian Shiguang, pengumuman watak atau dunia baharu dan nama pencipta anda.';
+
+  @override
+  String get social_promotion_videos_use =>
+      'Video: karya asal dikekalkan tanpa perubahan. Media akan digunakan untuk promosi di Instagram dan Threads rasmi.';
+
+  @override
+  String get social_promotion_consent =>
+      'Saya mengesahkan mempunyai hak penggunaan media dan bersetuju teks serta media yang dihantar digunakan untuk promosi media sosial rasmi seperti di atas.';
+
+  @override
+  String get social_promotion_sending =>
+      'Menghantar… Jangan tinggalkan halaman ini';
+
+  @override
+  String get social_promotion_submit => 'Hantar permohonan promosi';
+
+  @override
+  String get social_promotion_footer =>
+      'Percuma · Sukarela · Diterbitkan selepas semakan rasmi';
+
+  @override
+  String get social_promotion_studio_entry => 'Mohon promosi rasmi percuma';
+
+  @override
+  String social_promotion_load_failed(String error) {
+    return 'Gagal memuatkan karya: $error';
+  }
+
+  @override
+  String social_promotion_status_failed(String error) {
+    return 'Gagal memuatkan status permohonan: $error';
+  }
+
+  @override
+  String social_promotion_select_failed(String error) {
+    return 'Gagal memilih media: $error';
+  }
+
+  @override
+  String social_promotion_submit_failed(String error) {
+    return 'Permohonan gagal: $error';
+  }
+
+  @override
+  String get social_promotion_file_type => 'Imej / video';
+
+  @override
+  String get world_secret_required_field => 'Ruangan ini wajib diisi';
+
+  @override
+  String get world_secret_editor_explanation =>
+      'Tulis kandungan bab rahsia. AI akan membandingkannya dahulu dengan peristiwa yang benar-benar berlaku dalam cerita. Anda boleh menambah syarat buka kunci sandaran untuk dinilai jika kandungan tidak memenuhi kriteria. Kedua-duanya memerlukan bukti sebenar dalam cerita.';
+
+  @override
+  String get world_secret_backup_condition =>
+      'Syarat buka kunci sandaran (pilihan)';
+
+  @override
+  String get world_secret_condition_hint =>
+      'Hanya dibuka apabila syarat benar-benar dipenuhi dalam cerita; nombor atau kata kunci sahaja tidak mencukupi.';
+
+  @override
+  String get world_secret_locked_toast => 'Cerita belum dibuka';
+
+  @override
+  String get world_secret_untitled => 'Bab tanpa tajuk';
+
+  @override
+  String world_secret_chapter_label(String number, String title) {
+    return 'Bab $number · $title';
+  }
+
+  @override
+  String world_secret_unlock_count(int unlocked, int total) {
+    return 'Dibuka: $unlocked / $total';
+  }
+
+  @override
+  String get call_realtime_status => 'Panggilan langsung sedang berlangsung';
+
+  @override
+  String call_realtime_speaking(String name) {
+    return '$name sedang bercakap';
+  }
+
+  @override
+  String call_realtime_unavailable(String name) {
+    return '$name tidak dapat menjawab buat masa ini.';
+  }
+
+  @override
+  String get role_agreement_no_reschedule_target =>
+      'Tiada janji akan datang untuk diubah. Buat janji dahulu.';
+
+  @override
+  String get role_agreement_multiple_reschedule_targets =>
+      'Terdapat beberapa janji. Pilih janji yang ingin diubah dalam senarai.';
+
+  @override
+  String get role_agreement_reschedule_time_unknown =>
+      'Masa baharu tidak dapat ditentukan secara automatik. Pilih tarikh dan masa dalam dialog seterusnya.';
+
+  @override
+  String get role_agreement_lookup_failed =>
+      'Gagal memuatkan janji. Cuba lagi kemudian.';
+
+  @override
+  String get mail_reward_limited_frame => 'Bingkai avatar eksklusif';
+
+  @override
+  String get mail_reward_limited_sticker => 'Pelekat eksklusif';
+
+  @override
+  String get character_public_intro_description =>
+      'Dipaparkan pada kad profil awam watak. Tulis pengenalan untuk pemain.';
+
+  @override
+  String get character_public_intro_hint =>
+      'Perkenalkan latar belakang, kisah watak dan maklumat untuk pemain…';
+
+  @override
+  String get desktop_chat_select_room => 'Pilih bilik sembang!';
+
+  @override
+  String get world_new_story_failed =>
+      'Tidak dapat memulakan cerita baharu. Cuba lagi.';
+
+  @override
+  String creator_support_case_load_error(String error) {
+    return 'Gagal memuatkan kes sokongan pencipta: $error';
+  }
+
+  @override
+  String get legal_web_document_hint =>
+      'Buka dokumen rasmi dalam tab baharu untuk membaca kandungan penuh.';
+
+  @override
+  String get legal_web_open_document => 'Buka dokumen rasmi';
 }

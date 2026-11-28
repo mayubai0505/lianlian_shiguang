@@ -1989,7 +1989,7 @@
   "shop_tab_history": "收支明細",
   "shop_empty_history": "目前還沒有花花紀錄喔！",
   "shop_unknown_item": "未知項目",
-  "shop_first_purchase_bonus": "首購20%！",
+  "shop_first_purchase_bonus": "首購雙倍！",
   "story_summary_title": "我們的故事",
   "story_summary_empty_content": "摘要內容為空。",
   "story_summary_deleted_toast": "已移除這段回憶",
@@ -2039,7 +2039,7 @@
     }
   },
   "shop_log_monthly_card": "啟動：星光契約 (月卡立即贈點)",
-  "shop_log_top_up_double": "儲值：{points} 點 (含首購20%)",
+  "shop_log_top_up_double": "儲值：{points} 點（含首購加贈100%）",
   "@shop_log_top_up_double": {
     "placeholders": {
       "points": {
@@ -2064,7 +2064,7 @@
       }
     }
   },
-  "shop_purchase_success_double_bonus": "恭喜觸發首購20%獎勵！",
+  "shop_purchase_success_double_bonus": "恭喜觸發首購雙倍獎勵！",
   "shop_purchase_awesome": "太棒了",
   "shop_purchase_failed_title": "購買取消或失敗",
   "shop_purchase_failed_body": "尚未扣款。\n\n(錯誤碼: {errorCode})",
@@ -2240,12 +2240,12 @@
       }
     }
   },
-  "passGuideTitle": "戀戀月卡專屬指南",
+  "passGuideTitle": "為什麼需要月卡？",
   "passGuideRegenerateTitle": "為什麼需要「重新生成」？",
   "passGuideRegenerateContent": "AI 有時候會像個笨蛋木頭，不解風情。遇到不滿意的回覆時，只要按下重新生成，就像時光倒流！妳可以讓他重新思考，直到他說出讓妳心跳加速的那句完美台詞。",
   "passGuideAffectionTitle": "好感度加速有什麼用？",
   "passGuideAffectionContent": "在遊戲中，好感度是解鎖角色「深層秘密」與「親密私照」的唯一鑰匙。20% 的加成讓妳比別人更快走進他的內心深處。",
-  "passGuideUnlockButton": "我明白了，立即解鎖！",
+  "passGuideUnlockButton": "關閉",
   "pleaseWait": "請稍候",
   "createNewProfileTitle": "建立新拾光檔案",
   "editProfileTitle": "編輯拾光檔案",
@@ -7144,5 +7144,564 @@
   "store_pack_1290_name1": "摯愛禮包",
   "store_pack_1314_name1": "一生一世包",
   "store_pack_1930_name1": "誓約禮包",
-  "store_pack_2990_name1": "永恆戀人包"
+  "store_pack_2990_name1": "永恆戀人包",
+  "shop_monthly_v2_name": "拾光月契",
+  "shop_monthly_v2_renewal": "有效期30天，手動續購，不會自動扣款",
+  "monthly_v2_daily_title": "每日專屬贈禮",
+  "monthly_v2_daily_desc": "月卡有效期間，每日可在心動日記領取30朵花花，持續30天。",
+  "monthly_v2_topup_title": "會員儲值禮遇",
+  "monthly_v2_topup_desc": "有效期間每個花花禮包額外加贈5%，不限次數，可與各禮包首購優惠疊加。",
+  "monthly_v2_collection_title": "月契限定收藏",
+  "monthly_v2_collection_desc": "頭像框、8張貼圖及聊天室背景，至信箱領取後永久收藏，同一套收藏僅可領取一次。",
+  "monthly_v2_badge_title": "月契會員徽章",
+  "monthly_v2_badge_desc": "會員有效期間顯示，到期自動隱藏。",
+  "monthly_v2_max_total": "全勤最高可獲1,150朵花花",
+  "shop_v2_preview": "12/1 測試預覽・請使用平台測試付款",
+  "shop_first_bonus_percent": "首購 +{percent}%",
+  "@shop_first_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "shop_member_bonus_percent": "月契 +{percent}%",
+  "@shop_member_bonus_percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "monthly_v2_task_locked": "開通拾光月契即可解鎖此任務",
+  "heartbeat_tasks_load_failed": "任務資料讀取失敗，請返回後重試。",
+  "passGuideV2Title": "適合怎樣的拾光旅人？",
+  "passGuideV2Content": "如果你每天都想和角色聊聊天，或平常就有儲值、收藏的習慣，月卡能讓你更從容地安排聊天預算。如果免費福利已經足夠，也不必急著購買。",
+  "monthly_v2_collection_claim": "月契限定收藏請至信箱領取",
+  "reward_claim_named": "已領取：{name}",
+  "@reward_claim_named": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "comment_photo_reload": "重新載入",
+  "limited_memory_permission": "目前無法生成此回憶，請確認活動及角色資格。",
+  "limited_memory_conditions": "活動、費用或花花餘額可能已變更，請確認後重試。",
+  "limited_memory_data_changed": "資料已變更，請重新確認角色圖片及活動設定。",
+  "limited_memory_status_unknown": "暫時無法確認生成結果，請重新查詢狀態。",
+  "limited_memory_refunded": "上次生成未成功，已完成退款處理。",
+  "limited_memory_generate_again": "再次生成限定回憶",
+  "limited_memory_generate": "生成限定回憶",
+  "limited_memory_confirm_cost": "本次消耗 {cost} 花花。每次生成的卡面可能不同，已收藏的卡片不會被覆蓋；失敗自動退款。確定生成？",
+  "@limited_memory_confirm_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_confirm_generate": "確認生成",
+  "limited_memory_pending_short": "已有一張回憶正在處理中，請稍後查詢。",
+  "limited_memory_weaving": "正在編織專屬回憶…",
+  "limited_memory_count": "已收藏 {count} 張專屬限定回憶",
+  "@limited_memory_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_latest": "查看最近一張回憶",
+  "limited_memory_all_collection": "查看所有拾光收藏",
+  "limited_memory_pending": "帳號已有一張回憶正在處理中，請稍後重新查詢。請勿重複付款。",
+  "limited_memory_refresh": "重新查詢狀態",
+  "limited_memory_reference": "選擇角色參考圖片",
+  "limited_memory_no_image": "這位角色目前沒有可使用的圖片。",
+  "limited_memory_cost": "每次生成：{cost} 花花",
+  "@limited_memory_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_again_cost": "再次生成・{cost} 花花",
+  "@limited_memory_generate_again_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_generate_cost": "生成限定回憶・{cost} 花花",
+  "@limited_memory_generate_cost": {
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_regenerate_note": "活動期間可再次生成，也可於拾光收藏刪除不想保留的卡片。",
+  "limited_memory_unavailable": "活動或篇章目前未開放生成，既有收藏仍可查看。",
+  "limited_memory_image_retry": "圖片暫時無法載入，請至收藏重試",
+  "limited_memory_saved": "已永久收藏至拾光檔案",
+  "limited_memory_view_collection": "查看收藏",
+  "limited_memory_delete_title": "刪除限定回憶？",
+  "limited_memory_delete_notice": "刪除後將無法復原，已消耗的花花不會退還。活動期間仍可重新付費生成，其他收藏不受影響。",
+  "limited_memory_delete": "刪除限定回憶",
+  "role_agreement_call_loading": "角色來電・載入中…",
+  "role_agreement_call_decline": "拒接",
+  "role_agreement_call_answer": "接聽",
+  "role_agreement_call_connecting": "正在連線中…",
+  "role_agreement_call_title": "拾光約定・角色主動來電",
+  "role_agreement_call_ringing": "正在撥打電話給你…",
+  "role_agreement_call_cost": "接通後將扣除20朵花花",
+  "role_agreement_call_decline_error": "拒接失敗：{error}",
+  "@role_agreement_call_decline_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_answer_error": "接聽失敗：{error}",
+  "@role_agreement_call_answer_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_open_error": "無法開啟約定來電：{error}",
+  "@role_agreement_call_open_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_call_missing": "找不到這通約定來電，請重新建立約定。",
+  "role_agreement_call_unavailable": "目前無法接聽，請稍後再試。",
+  "role_agreement_call_already_answered": "這通電話已被接聽。",
+  "role_agreement_call_closed": "來電頁面已關閉",
+  "role_agreement_missing": "找不到這筆角色約定",
+  "role_agreement_call_ended_or_early": "這通約定來電已結束或尚未到時間",
+  "role_agreement_call_character_missing": "無法找到來電角色",
+  "role_agreement_modify_confirm": "修改拾光約定？",
+  "role_agreement_original_time": "原訂：{time}",
+  "@role_agreement_original_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_new_time": "改為：{time}",
+  "@role_agreement_new_time": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_keep_call": "保留原本的角色來電方式",
+  "role_agreement_keep_notification": "保留原本的免費訊息提醒",
+  "role_agreement_modify_note": "按下確認前，不會變更原本的約定，也不會新增第二通來電。",
+  "role_agreement_keep_original": "保留原約定",
+  "role_agreement_future_time": "請選擇未來的約定時間",
+  "role_agreement_modify_error": "修改失敗，原約定維持不變：{error}",
+  "@role_agreement_modify_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_updating": "更新中…",
+  "role_agreement_create": "建立拾光約定？",
+  "role_agreement_confirm_datetime": "請確認日期和時間",
+  "role_agreement_free_notification": "角色訊息提醒（免費）",
+  "role_agreement_paid_call": "角色主動來電（接聽 20 花花）",
+  "role_agreement_schedule_note": "確認後將安排通知；主動來電只有玩家確認接聽後才扣除 20 花花。",
+  "role_agreement_save_error": "約定儲存失敗：{error}",
+  "@role_agreement_save_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_confirm": "確認約定",
+  "role_agreement_modified": "約定時間已修改，原時段不會再通知。",
+  "role_agreement_created": "約定已建立！可至角色備忘錄的「角色約定」查看。",
+  "role_agreement_dnd_on": "約定勿擾已開啟（23:00–08:00）",
+  "role_agreement_dnd_settings": "約定勿擾設定",
+  "role_agreement_dnd_title": "角色約定勿擾",
+  "role_agreement_dnd_disable_note": "目前已啟用 23:00–08:00 勿擾。此時段到期的約定不會發送提醒或來電；不會延後補打。要關閉嗎？",
+  "role_agreement_dnd_enable_note": "是否啟用 23:00–08:00 勿擾？此時段到期的約定會標示「勿擾時段未發送」，不會補打電話。",
+  "role_agreement_dnd_disable": "關閉勿擾",
+  "role_agreement_dnd_enable": "啟用勿擾",
+  "role_agreement_dnd_error": "設定勿擾失敗：{error}",
+  "@role_agreement_dnd_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_cancel_title": "取消角色約定？",
+  "role_agreement_cancel_note": "取消後，這項約定將不再執行。",
+  "role_agreement_confirm_cancel": "確認取消",
+  "role_agreement_cancelled": "已取消角色約定",
+  "role_agreement_cannot_edit": "此約定已開始執行或不允許修改",
+  "role_agreement_chat_missing": "找不到約定聊天室資訊",
+  "role_agreement_edit": "修改角色約定",
+  "role_agreement_edit_datetime": "點選修改日期與時間",
+  "role_agreement_keep_time": "保留原時間",
+  "role_agreement_time_updated": "約定時間已更新",
+  "role_agreement_delete_title": "刪除角色約定？",
+  "role_agreement_delete_note": "尚未送出的提醒會同步取消，刪除後將無法復原。",
+  "role_agreement_deleted": "角色約定已刪除",
+  "role_agreement_sign_in": "請先登入後查看角色約定",
+  "role_agreement_load_error": "角色約定載入失敗：{error}",
+  "@role_agreement_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_empty": "還沒有角色約定",
+  "role_agreement_empty_note": "在角色的閒聊模式中，約好提醒時間並完成確認後，約定就會顯示在這裡。",
+  "role_agreement_incoming": "角色主動來電",
+  "role_agreement_reminder": "訊息提醒",
+  "role_agreement_no_content": "未填寫約定內容",
+  "role_agreement_charge_note": "接聽前確認扣除 20 花花；未接聽不扣費",
+  "role_agreement_time_pending": "時間待確認",
+  "role_agreement_status_scheduled": "已約定",
+  "role_agreement_status_pending": "待啟用提醒",
+  "role_agreement_status_missed": "未接聽",
+  "role_agreement_status_ringing": "等待接聽",
+  "role_agreement_status_accepted": "通話中",
+  "role_agreement_status_refunded": "連線失敗（已退花）",
+  "role_agreement_status_delivery_failed": "通知發送失敗",
+  "role_agreement_status_dnd": "勿擾時段未發送",
+  "role_agreement_status_unknown": "狀態：{status}",
+  "@role_agreement_status_unknown": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_status_completed": "已完成",
+  "role_agreement_status_cancelled": "已取消",
+  "ui_sign_in_again": "請重新登入後再試。",
+  "world_regenerate_insufficient": "花花不足，重新生成需要 {price} 朵",
+  "@world_regenerate_insufficient": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_paid_confirm": "今日 3 次免費額度已用完，依原回覆模式收取 {price} 朵花花。是否繼續？",
+  "@world_regenerate_paid_confirm": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_mode_cost_success": "{price} 朵花花／成功回覆",
+  "@world_mode_cost_success": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "world_photo_unavailable": "目前世界觀 AI 尚未串接照片上傳與辨識。照片不會傳送，也不會扣花花；待世界觀媒體 API 完成後才能正式送出。",
+  "world_character_state": "{name} · 角色狀態",
+  "@world_character_state": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_segment_confirm": "確定只刪除「{speaker}」的這一段嗎？其他角色與旁白會保留。刪除後無法復原。",
+  "@world_delete_segment_confirm": {
+    "placeholders": {
+      "speaker": {
+        "type": "String"
+      }
+    }
+  },
+  "world_delete_selected_confirm": "確定刪除選取的 {count} 段對話？其他未選取的角色與旁白會保留。刪除後無法還原。",
+  "@world_delete_selected_confirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_screenshot_title": "與{name}的專屬時光",
+  "@world_screenshot_title": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "world_selected_count": "已選 {count} 段（可繼續點選）",
+  "@world_selected_count": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "world_regenerate_tooltip": "重新生成（每日前 3 次免費，之後依模式扣花花）",
+  "world_continue_tooltip": "繼續回覆（依目前模式扣花花）",
+  "world_retry_after_back": "{error}\n可返回後重試",
+  "@world_retry_after_back": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "world_brand_footer": "戀戀拾光 · 開放世界",
+  "activity_daily_checkin": "每日活動簽到",
+  "activity_daily_note": "每天簽到領取活動專屬獎勵（台灣時間 00:00 重置）",
+  "activity_checkin_success": "簽到成功，獲得 {amount} {reward}！",
+  "@activity_checkin_success": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      },
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_failed": "簽到失敗，請稍後再試",
+  "activity_checkin_closed": "活動簽到目前未開放",
+  "activity_checkin_login": "請先登入才能領取活動簽到獎勵",
+  "activity_checkin_load_failed": "簽到紀錄讀取失敗",
+  "activity_today_reward": "今日獎勵：{reward}",
+  "@activity_today_reward": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "activity_checkin_days": "本活動累計簽到 {days} 天",
+  "@activity_checkin_days": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "activity_checkin_claim": "領取今日簽到獎勵",
+  "creator_monthly_combined_note": "公開角色與公開世界合計完成 3 個，即可領取 300 朵花花。",
+  "creator_monthly_breakdown": "公開角色 {characters} 個・公開世界 {worlds} 個",
+  "@creator_monthly_breakdown": {
+    "placeholders": {
+      "characters": {
+        "type": "int"
+      },
+      "worlds": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_progress": "本月公開作品進度：{count} / 3",
+  "@creator_monthly_progress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "creator_monthly_claim": "領取 300 朵花花",
+  "creator_monthly_count_rule": "計算方式：公開角色與公開世界合併計算；同一作品只計一次，私人或未公開作品不計入。",
+  "creator_monthly_verify_note": "達成 3 個公開作品後可領取 300 朵花花；獎勵領取狀態仍由伺服器驗證。",
+  "role_agreement_tab_memo": "我的備忘",
+  "role_agreement_tab_appointments": "角色約定",
+  "role_agreement_notice_call": "拾光約定・角色來電",
+  "role_agreement_notice_reminder": "拾光約定提醒",
+  "role_agreement_notice_due": "約定時間到了",
+  "role_agreement_notice_view_call": "查看來電",
+  "role_agreement_notice_view_reminder": "查看提醒",
+  "creator_monthly_remaining": "尚差 {count} 個公開作品",
+  "@creator_monthly_remaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_partial_failure": "部分角色讀取失敗，可下拉重新整理。",
+  "limited_memory_character_prompt": "選擇曾經聊過的角色，留下本次活動的專屬回憶。",
+  "limited_memory_character_searching": "正在尋找聊過的角色… {checked} / {total}",
+  "@limited_memory_character_searching": {
+    "placeholders": {
+      "checked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "limited_memory_character_public_chatted": "聊過的公開角色",
+  "limited_memory_character_chat_first": "先與喜歡的角色聊聊天，再來生成限定回憶吧。",
+  "limited_memory_character_chatted": "聊過的角色",
+  "social_promotion_invite_title": "恭喜您成功公開作品！",
+  "social_promotion_invite_body": "想讓更多玩家認識您的創作嗎？戀戀拾光官方很樂意免費協助您宣傳！",
+  "social_promotion_invite_later": "下次再說",
+  "social_promotion_invite_accept": "我想讓官方幫忙宣傳！",
+  "social_promotion_unsupported_format": "不支援此格式，請選擇 JPG、PNG、WEBP、MP4 或 MOV。",
+  "social_promotion_media_limit": "圖片最多 10 MB，影片最多 50 MB。",
+  "social_promotion_media_size_invalid": "素材大小不符合限制。",
+  "social_promotion_incomplete": "請完成文案、素材、創作者名稱與 ID，並勾選授權同意。",
+  "social_promotion_submitted": "已送出宣傳申請，謝謝您的創作！",
+  "social_promotion_title": "官方宣傳計畫",
+  "social_promotion_hero_title": "讓更多人遇見您的作品",
+  "social_promotion_hero_subtitle": "每一份創作，都值得被更多人看見。",
+  "social_promotion_intro": "感謝您在戀戀拾光創造了獨一無二的故事！如果您願意讓官方免費協助宣傳作品，歡迎填寫以下宣傳內文並上傳素材。文末將自動附上您的創作者名稱及 ID。",
+  "social_promotion_no_works": "目前沒有可投稿的公開作品。請先公開角色或世界。",
+  "social_promotion_work": "宣傳作品",
+  "social_promotion_world": "世界",
+  "social_promotion_published": "已完成宣傳",
+  "social_promotion_pending": "已送出，等待官方處理",
+  "social_promotion_return_reason": "退回原因：",
+  "social_promotion_incomplete_previous": "上次投稿尚未完成，請重新選擇素材並送出。",
+  "social_promotion_caption": "宣傳內文",
+  "social_promotion_caption_hint": "在這裡介紹您的角色或世界，讓更多玩家認識您的創作吧！",
+  "social_promotion_not_set": "未設定",
+  "social_promotion_creator_id": "創作者 ID",
+  "social_promotion_appended": "將自動附於宣傳文末，無須重複輸入。",
+  "social_promotion_identity_required": "請先至個人主頁設定暱稱與 ID。",
+  "social_promotion_media": "宣傳素材",
+  "social_promotion_video": "影片",
+  "social_promotion_image": "圖片",
+  "social_promotion_preview": "素材預覽",
+  "social_promotion_preview_unavailable": "此裝置無法預覽這個檔案，但仍可上傳原始素材。",
+  "social_promotion_preview_original": "預覽原始素材",
+  "social_promotion_upload": "上傳一張圖片或一部影片",
+  "social_promotion_replace": "更換素材",
+  "social_promotion_format_limits": "JPG / PNG / WEBP：10 MB｜MP4 / MOV：50 MB",
+  "social_promotion_media_use": "宣傳素材處理說明",
+  "social_promotion_images_use": "圖片：官方將加上「戀戀拾光」、「新角色公開／新世界公開」及您的創作者名稱。",
+  "social_promotion_videos_use": "影片：保留您的原始創作，不進行額外修改。素材將用於官方 IG 與 Threads 宣傳。",
+  "social_promotion_consent": "我確認擁有素材的使用權利，並同意戀戀拾光官方依上述方式使用本次提交的文案及素材進行社群宣傳。",
+  "social_promotion_sending": "投稿處理中，請勿離開",
+  "social_promotion_submit": "送出宣傳申請",
+  "social_promotion_footer": "免費宣傳・自願參加・由官方審核後安排發布",
+  "social_promotion_studio_entry": "申請官方免費宣傳",
+  "social_promotion_load_failed": "讀取作品失敗：{error}",
+  "@social_promotion_load_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_status_failed": "讀取投稿狀態失敗：{error}",
+  "@social_promotion_status_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_select_failed": "無法選取素材：{error}",
+  "@social_promotion_select_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_submit_failed": "投稿未完成：{error}",
+  "@social_promotion_submit_failed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "social_promotion_file_type": "圖片 / 影片",
+  "world_secret_required_field": "此欄位不可留白",
+  "world_secret_editor_explanation": "請撰寫秘密篇章正文。AI 優先比對玩家已發生的劇情；也可以選填「備援解鎖條件」，供正文判斷未通過時再審核。兩者都需要真實的劇情證據。",
+  "world_secret_backup_condition": "備援解鎖條件（選填）",
+  "world_secret_condition_hint": "只有實際劇情達成才會解鎖；不能只填數字或關鍵字。",
+  "world_secret_locked_toast": "劇情還未解鎖喔~",
+  "world_secret_untitled": "未命名篇章",
+  "world_secret_chapter_label": "第{number}篇章　{title}",
+  "@world_secret_chapter_label": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "world_secret_unlock_count": "已解鎖 {unlocked} / {total}",
+  "@world_secret_unlock_count": {
+    "placeholders": {
+      "unlocked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "call_realtime_status": "即時通話中",
+  "call_realtime_speaking": "{name} 正在說話",
+  "@call_realtime_speaking": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "call_realtime_unavailable": "{name} 暫時無法接聽。",
+  "@call_realtime_unavailable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "role_agreement_no_reschedule_target": "沒有找到可修改的未來約定，請先建立約定。",
+  "role_agreement_multiple_reschedule_targets": "找到多筆約定，請到拾光約定列表選擇要修改的那一筆。",
+  "role_agreement_reschedule_time_unknown": "新時間無法自動判定，請在接下來的視窗手動選擇日期與時間。",
+  "role_agreement_lookup_failed": "查詢約定失敗，請稍後再試。",
+  "mail_reward_limited_frame": "限定頭像框",
+  "mail_reward_limited_sticker": "限定貼圖",
+  "character_public_intro_description": "將顯示於前台角色介紹卡，請填寫提供給玩家閱讀的角色介紹。",
+  "character_public_intro_hint": "介紹角色背景、人物故事，以及想讓玩家了解的資訊……",
+  "desktop_chat_select_room": "選擇一個聊天室吧！",
+  "world_new_story_failed": "無法建立新故事，請重試",
+  "creator_support_case_load_error": "創作者案件載入失敗：{error}",
+  "@creator_support_case_load_error": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "legal_web_document_hint": "網頁版將在新分頁開啟正式文件，方便完整閱讀。",
+  "legal_web_open_document": "開啟正式文件"
 }

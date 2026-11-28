@@ -1,23 +1,8 @@
 'use strict';
-// 台灣 2026-12-01 00:00 = UTC 2026-11-30 16:00。
-// 使用商店驗證的購買時間，不用入帳時間，避免延遲補單損失原優惠。
-const FIRST_PURCHASE_BONUS_CHANGE_AT = Date.parse('2026-11-30T16:00:00.000Z');
-function verifiedPurchaseTimeMs(value, fallbackNow) {
-  const milliseconds = typeof value === 'number' ? value :
-    (typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : Date.parse(value));
-  if (Number.isFinite(milliseconds) && milliseconds > 0 && milliseconds <= fallbackNow.getTime() + 86400000) {
-    return milliseconds;
-  }
-  // 非預期無購買時間時，使用伺服器時間；不信任前端自報日期。
-  return fallbackNow.getTime();
-}
-function firstPurchaseBonus(base, first, monthly, purchaseTimeMs, preview = false) {
-  const bonusPercent = monthly || !first ? 0 :
-    (purchaseTimeMs < FIRST_PURCHASE_BONUS_CHANGE_AT && !preview ? 100 : 20);
-  // 花花為整數，優惠加贈採向下取整。
-  const bonusPoints = Math.floor(base * bonusPercent / 100);
-  return {bonusPercent, bonusPoints, amount: base + bonusPoints};
-}
+const {prepareMonthlyGift} = require('../notifications/collectible_gifts');
+const {previewFlags} = require('./monthly_preview');
+const {monthlyV2Active} = require('./purchase_benefits');
+const {FIRST_PURCHASE_BONUS_CHANGE_AT, verifiedPurchaseTimeMs, purchaseBenefits, purchaseLogTitle, extendMembership} = require('./purchase_benefits');
 const crypto = require('node:crypto');
 const {productInfo} = require('./google_play');
 const hash = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -37,7 +22,7 @@ function createAppleFulfillHandler({db, FieldValue, HttpsError, verifyTransactio
     }
     const v=await verifyTransaction(jws);
     const info=productInfo(v.productId);
-    if (!info || !/^\d+$/.test(String(v.transactionId)) || v.revocationDate != null ||
+    if (!info || !/^\d+$/.test(String(v.transactionId)) ||
         v.type!=='Consumable' || v.quantity!==1 || v.inAppOwnershipType==='FAMILY_SHARED') {
       throw new HttpsError('failed-precondition','此 Apple 交易無法自動發放。');
     }
@@ -50,9 +35,26 @@ function createAppleFulfillHandler({db, FieldValue, HttpsError, verifyTransactio
     const approvalRef=db.collection('apple_iap_legacy_approvals').doc(`${environment}_${id}`);
     const userRef=db.collection('users').doc(uid);
     const testerRef=db.collection('iap_sandbox_testers').doc(uid);
+    if (v.revocationDate != null) {
+      await db.runTransaction(async tx => {
+        const [receipt, tester] = await Promise.all([tx.get(receiptRef),tx.get(testerRef)]);
+        if (environment==='Sandbox' && !(tester.exists && tester.data().enabled===true)) return;
+        const row=receipt.data();
+        if (!row || row.uid!==uid || row.productId!==v.productId) return;
+        const review=db.collection('iap_payment_review').doc(`refund_apple_${key}`);
+        const old=await tx.get(review);
+        if (!old.exists) tx.create(review,{provider:'apple_iap',reason:'verified_revocation',status:'pending',uid,
+          productId:v.productId,transactionId:id,environment,points:row.points||0,membershipGrant:row.membershipGrant||null,
+          revocationDate:v.revocationDate,createdAt:FieldValue.serverTimestamp()});
+      });
+      throw new HttpsError('failed-precondition','此 Apple 交易已撤銷，請客服核對。');
+    }
+
     return db.runTransaction(async tx=>{
-      const [receipt, approval, tester, userSnap]=await Promise.all([
-        tx.get(receiptRef),tx.get(approvalRef),tx.get(testerRef),tx.get(userRef)]);
+      const [receipt, approval, tester, userSnap, refundReview]=await Promise.all([
+        tx.get(receiptRef),tx.get(approvalRef),tx.get(testerRef),tx.get(userRef),
+        tx.get(db.collection('iap_payment_review').doc(`refund_apple_${key}`))]);
+      if (refundReview.exists) throw new HttpsError('failed-precondition','此交易有退款核對紀錄，請聯絡客服。');
       if (environment==='Sandbox' && !(tester.exists && tester.data().enabled===true)) {
         throw new HttpsError('permission-denied','測試訂單僅開放指定測試帳號。');
       }
@@ -79,33 +81,37 @@ function createAppleFulfillHandler({db, FieldValue, HttpsError, verifyTransactio
       }
       if (!userSnap.exists) throw new HttpsError('failed-precondition','玩家資料尚未建立。');
       const user=userSnap.data();
+      const fulfilledAt = now();
        // Only verified Apple Sandbox orders may use the early preview.
-       const preview=environment==='Sandbox' && tester.exists &&
-         tester.data().enabled===true && tester.data().firstPurchasePreview===true &&
-         now().getTime()<FIRST_PURCHASE_BONUS_CHANGE_AT;
-      const first=!(Array.isArray(user.purchaseHistory) && user.purchaseHistory.includes(v.productId));
-      const purchaseTimeMs=verifiedPurchaseTimeMs(v.purchaseDate, now());
-      const {amount, bonusPercent, bonusPoints}=firstPurchaseBonus(info.base, first, info.monthly, purchaseTimeMs, preview);
+      const flags = previewFlags(environment==='Sandbox' && tester?.exists ? tester.data() : null, fulfilledAt);
+      const preview = flags.firstPurchase;
+      const monthlyPreview = flags.monthly;
+      const purchaseTimeMs = verifiedPurchaseTimeMs(v.purchaseDate, fulfilledAt);
+      const {first, amount, bonusType, bonusPercent, bonusPoints, firstPurchasePercent,
+        memberBonusPercent, firstPurchaseBonusPoints, memberBonusPoints, memberBonusReview} = purchaseBenefits({
+        base:info.base, monthly:info.monthly, productId:v.productId, user, purchaseTimeMs, current:fulfilledAt, preview, monthlyPreview});
       const update={flowerPoints:FieldValue.increment(amount),totalSpent:FieldValue.increment(info.price),
         purchaseHistory:FieldValue.arrayUnion(v.productId)};
+      const issueGift = info.monthly ? await prepareMonthlyGift({db,tx,userRef,user,FieldValue,purchased:true,now:fulfilledAt,preview:monthlyPreview}) : null;
+      let membershipGrant = null;
       if (info.monthly) {
-        const current=now(), raw=user.monthlySubEndDate;
-        const end=typeof raw?.toDate==='function' ? raw.toDate() : new Date(raw||0);
-        const active=Number.isFinite(end.getTime()) && end>current;
-        Object.assign(update,{isMonthlySubscribed:true,monthlyCardStatus:'active',maxRegenerateCount:20,
-          monthlySubEndDate:new Date(Math.min((active?end:current).getTime()+30*86400000,
-            current.getTime()+180*86400000)).toISOString()});
-        if (!active) update.regenerateCount=20;
+        const plan = extendMembership(user, fulfilledAt);
+        membershipGrant = {start:plan.start,end:plan.end};
+        Object.assign(update,{isMonthlySubscribed:true, monthlySubEndDate:new Date(plan.end).toISOString(),
+          monthlyMembershipPeriods:plan.periods, monthlyCardStatus:'active', maxRegenerateCount:20});
+        if (!plan.active) update.regenerateCount=20;
       }
+      if (issueGift) issueGift();
+      if (memberBonusReview) tx.set(db.collection('iap_payment_review').doc(`apple_${key}`), {provider:'apple_iap',uid,productId:v.productId,transactionId:id,environment, reason:'historical_membership_unverified',status:'pending',purchaseTimeMs,potentialBonusPoints:Math.floor(info.base*5/100),createdAt:stamp}, {merge:true});
       tx.set(userRef,update,{merge:true});
       tx.set(userRef.collection('flower_logs').doc(`apple_${key}`),{
-        title:info.monthly?'啟動：星光契約（月卡立即贈點）':`儲值：${amount} 點${bonusPercent?`（含首購加贈${bonusPercent}%）`:''}`,
+        title:purchaseLogTitle(info.monthly, amount, bonusType, bonusPercent),
         amount,type:'purchase',provider:'apple_iap',productId:v.productId,purchaseId:id,
-        bonusPercent,bonusPoints,purchaseTimeMs,firstPurchasePreview:preview,
+        bonusType,bonusPercent,bonusPoints,firstPurchasePercent,memberBonusPercent,firstPurchaseBonusPoints,memberBonusPoints,memberBonusReview,membershipGrant,purchaseTimeMs,firstPurchasePreview:preview,monthlyV2Preview:monthlyPreview,
         environment,price:info.price,currency:'TWD',priceSource:'catalog',createdAt:stamp});
-      tx.set(receiptRef,{...record,status:'fulfilled',points:amount});
+      tx.set(receiptRef,{...record,status:'fulfilled',points:amount,bonusType,bonusPercent,bonusPoints,firstPurchasePercent,memberBonusPercent,firstPurchaseBonusPoints,memberBonusPoints,memberBonusReview,purchaseTimeMs,membershipGrant});
       return {fulfilled:true,alreadyFulfilled:false,points:amount,
-        isFirstTime:first && !info.monthly,bonusPercent,bonusPoints};
+        monthlyV2:monthlyV2Active(fulfilledAt,monthlyPreview),isFirstTime:first,bonusType,bonusPercent,bonusPoints,firstPurchasePercent,memberBonusPercent,firstPurchaseBonusPoints,memberBonusPoints};
     });
   };
 }

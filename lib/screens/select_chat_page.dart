@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:card_swiper/card_swiper.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'dart:math';
 import 'character_model.dart';
 import 'character_profile_page.dart';
@@ -17,7 +19,7 @@ import '../services/app_constants.dart';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, listEquals;
+import 'package:flutter/foundation.dart' show kIsWeb, setEquals;
 
 import 'dart:async';
 
@@ -26,89 +28,173 @@ import 'dart:async';
 // 同一個 URL + 解碼寬度會重用同一個 ImageProvider。
 // 從角色頁返回、切分類、Swiper rebuild 時，都盡量沿用已載入圖片。
 // =========================================================
-final Map<String, ImageProvider> _encounterImageProviderCache =
-<String, ImageProvider>{};
-
-ImageProvider _encounterImageProvider(
-    String imageUrl, {
-      required int cacheWidth,
-    }) {
-  final String normalizedUrl = imageUrl.trim();
-  final String cacheKey = '$cacheWidth::$normalizedUrl';
-
-  return _encounterImageProviderCache.putIfAbsent(cacheKey, () {
-    // 明確指定共用型別，避免 Web / 手機不同 ImageProvider 類別被推斷成 Object。
-    final ImageProvider provider;
-    if (kIsWeb) {
-      // Web：避免快取 Provider 的額外尺寸解碼。
-      provider = NetworkImage(normalizedUrl);
-    } else {
-      // Android / iOS：保留原本的快取與縮圖行為。
-      provider = ResizeImage(
-        CachedNetworkImageProvider(normalizedUrl),
-        width: cacheWidth,
-      );
-    }
-    return provider;
-  });
+// ImageProvider 本身已有穩定的 equality；使用 Flutter 有界 ImageCache，
+// 不另建永久保存所有 URL 的 Map。圖片僅由可見卡片及 viewport 預取。
+Widget _buildEncounterCachedImage(
+  BuildContext context, {
+  required String imageUrl,
+  required BoxFit fit,
+  required AlignmentGeometry alignment,
+  required int cacheWidth,
+  Widget? placeholder,
+  Widget? errorWidget,
+}) {
+  return _EncounterImage(
+    key: ValueKey('$cacheWidth::${imageUrl.trim()}'),
+    imageUrl: imageUrl.trim(), fit: fit, alignment: alignment,
+    cacheWidth: cacheWidth, placeholder: placeholder, errorWidget: errorWidget,
+  );
 }
 
-Widget _buildEncounterCachedImage(
-    BuildContext context, {
-      required String imageUrl,
-      required BoxFit fit,
-      required AlignmentGeometry alignment,
-      required int cacheWidth,
-      Widget? placeholder,
-      Widget? errorWidget,
-    }) {
-  final String normalizedUrl = imageUrl.trim();
+class _EncounterImage extends StatefulWidget {
+  const _EncounterImage({super.key, required this.imageUrl, required this.fit,
+    required this.alignment, required this.cacheWidth, this.placeholder,
+    this.errorWidget});
+  final String imageUrl;
+  final BoxFit fit;
+  final AlignmentGeometry alignment;
+  final int cacheWidth;
+  final Widget? placeholder, errorWidget;
+  @override
+  State<_EncounterImage> createState() => _EncounterImageState();
+}
 
-  final Widget fallback = errorWidget ??
-      Image.asset(
-        'assets/images/blank_avatar.webp',
-        fit: fit,
-        alignment: alignment,
-      );
+class _EncounterImageState extends State<_EncounterImage> {
+  // Only mounted image states are registered; no offscreen image tree is kept alive.
+  static final Set<_EncounterImageState> _mountedImages = {};
+  static final Map<String, String> _resolvedStorageUrls = {};
+  Future<String>? _storageUrl;
+  String? _cachedStorageUrl;
+  String? _storageCacheKey;
+  ImageProvider? _paintedProvider;
+  bool _hasFrame = false;
+  ImageProvider? _retentionScheduledFor;
 
-  if (normalizedUrl.isEmpty) {
-    return fallback;
+  // Once a real frame is painted, retain its decoded stream in the page's
+  // bounded recent-image cache. Do not keep the offscreen card widgets alive.
+  void _rememberPaintedFrame(ImageProvider provider) {
+    if (_retentionScheduledFor == provider) return;
+    _retentionScheduledFor = provider;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_hasFrame || _paintedProvider != provider) return;
+      final owner = context.findAncestorStateOfType<_LatestTabState>();
+      owner?._rememberDecodedImage(provider, createLocalImageConfiguration(context));
+    });
   }
 
-  final provider = _encounterImageProvider(
-    normalizedUrl,
-    cacheWidth: cacheWidth,
-  );
+  @override
+  void initState() {
+    super.initState();
+    _mountedImages.add(this);
+    if (widget.imageUrl.startsWith('gs://')) {
+      final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      _storageCacheKey = '$uid::${widget.imageUrl}';
+      _cachedStorageUrl = _resolvedStorageUrls[_storageCacheKey];
+      if (_cachedStorageUrl == null) _storageUrl = _resolveStorageUrl();
+    }
+  }
 
-  return Image(
-    key: ValueKey<String>('encounter_img_${cacheWidth}_$normalizedUrl'),
-    image: provider,
-    fit: fit,
-    alignment: alignment,
-    filterQuality: FilterQuality.medium,
-    gaplessPlayback: true,
-    frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-      if (wasSynchronouslyLoaded || frame != null) {
-        return child;
-      }
+  @override
+  void dispose() {
+    _mountedImages.remove(this);
+    super.dispose();
+  }
 
-      // 第一次真正尚未載入時只顯示靜態底圖，不顯示轉圈圈。
-      return placeholder ??
-          Image.asset(
-            'assets/images/blank_avatar.webp',
-            fit: fit,
-            alignment: alignment,
-          );
-    },
-    errorBuilder: (context, error, stackTrace) {
-      if (kIsWeb) {
-        debugPrint('❌ [ENCOUNTER_IMAGE] 網頁圖片載入失敗：$error；URL=$normalizedUrl');
+  Future<String> _resolveStorageUrl() async {
+    final ref = FirebaseStorage.instance.refFromURL(widget.imageUrl);
+    String url;
+    try {
+      url = await ref.getDownloadURL();
+    } catch (_) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      if (!mounted) return '';
+      url = await ref.getDownloadURL();
+    }
+    final key = _storageCacheKey;
+    if (key != null && url.isNotEmpty) {
+      _resolvedStorageUrls.remove(key);
+      _resolvedStorageUrls[key] = url;
+      while (_resolvedStorageUrls.length > 128) {
+        _resolvedStorageUrls.remove(_resolvedStorageUrls.keys.first);
       }
+    }
+    return url;
+  }
+
+  // Hold only already-decoded, visible images while another route is open.
+  // The listener retains the live ImageStream, not an unbounded list of bitmaps.
+  VoidCallback? _retainVisibleImage(Rect viewport) {
+    final provider = _paintedProvider;
+    if (!mounted || !_hasFrame || provider == null) return null;
+    final render = context.findRenderObject();
+    if (render is! RenderBox || !render.attached || !render.hasSize) return null;
+    final rect = render.localToGlobal(Offset.zero) & render.size;
+    if (!rect.overlaps(viewport)) return null;
+    final stream = provider.resolve(createLocalImageConfiguration(context));
+    final listener = ImageStreamListener((info, _) => info.dispose(),
+        onError: (Object error, StackTrace? stack) {});
+    stream.addListener(listener);
+    return () => stream.removeListener(listener);
+  }
+
+  Widget _image(String url, Widget fallback) {
+    if (url.isEmpty) return fallback;
+    if (url.startsWith('assets/')) {
+      return Image.asset(url, fit: widget.fit, alignment: widget.alignment,
+        errorBuilder: (_, __, ___) => fallback);
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
       return fallback;
-    },
-  );
-}
+    }
+    final ImageProvider provider;
+    if (kIsWeb) {
+      provider = NetworkImage(url);
+    } else {
+      provider = ResizeImage(
+        CachedNetworkImageProvider(url),
+        width: widget.cacheWidth,
+      );
+    }
+    if (_paintedProvider != provider) {
+      _paintedProvider = provider;
+      _hasFrame = false;
+      _retentionScheduledFor = null;
+    }
+    return Image(
+      image: provider, fit: widget.fit, alignment: widget.alignment,
+      filterQuality: FilterQuality.low, gaplessPlayback: true,
+      frameBuilder: (_, child, frame, sync) {
+        if (sync || frame != null) {
+          _hasFrame = true;
+          _rememberPaintedFrame(provider);
+          return child;
+        }
+        return widget.placeholder ?? fallback;
+      },
+      errorBuilder: (_, error, __) {
+        _hasFrame = false;
+        _retentionScheduledFor = null;
+        if (_storageCacheKey != null) _resolvedStorageUrls.remove(_storageCacheKey);
+        debugPrint('⚠️ [ENCOUNTER_IMAGE] ${error.runtimeType}');
+        return fallback;
+      },
+    );
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final fallback = widget.errorWidget ?? Image.asset(
+      'assets/images/blank_avatar.webp', fit: widget.fit, alignment: widget.alignment);
+    if (_cachedStorageUrl != null) return _image(_cachedStorageUrl!, fallback);
+    if (_storageUrl == null) return _image(widget.imageUrl, fallback);
+    return FutureBuilder<String>(future: _storageUrl, builder: (_, snapshot) {
+      if (snapshot.hasError) return fallback;
+      if (!snapshot.hasData) return widget.placeholder ?? fallback;
+      return _image(snapshot.data!, fallback);
+    });
+  }
+}
 
 /// 世界遊玩次數：僅顯示後端確實提供的數值，不自行推估。
 String _worldPlayCountLabel(Object? raw) {
@@ -175,7 +261,8 @@ class _DiscoveryCategory {
 
 // 邂逅頁面
 class SelectChatPage extends StatefulWidget {
-  const SelectChatPage({super.key});
+  const SelectChatPage({super.key, this.isActive = true});
+  final bool isActive;
 
   @override
   SelectChatPageState createState() => SelectChatPageState();
@@ -185,11 +272,17 @@ class SelectChatPageState extends State<SelectChatPage> {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final String APP_ID = AppConfig.appId;
   String? _userId;
-  Future<List<Character>>? _charactersFuture;
+  List<Character>? _characters;
+  Future<void>? _refreshInFlight;
+  DateTime? _lastRefreshAttempt;
+  bool _loadFailed = false;
+  int _accountGeneration = 0;
+  int _refreshRevision = 0;
+  int _shuffleRevision = 0;
+  static const _refreshInterval = Duration(minutes: 2);
   String? _lastFirstCharacterId;
   Set<String> _blockedCharacterIds = {};
   Set<String> _blockedCreatorIds = {};
-  final Set<String> _preloadedImageUrls = {};
   StreamSubscription<User?>? _authStateSub;
   static const String _savedWorksGuideId = 'seen_encounter_saved_works_v1';
   final GlobalKey _savedWorksGuideKey = GlobalKey();
@@ -274,274 +367,129 @@ class SelectChatPageState extends State<SelectChatPage> {
   @override
   void initState() {
     super.initState();
-
     _userId = FirebaseAuth.instance.currentUser?.uid;
-    _charactersFuture = _prepareCharacters();
+    unawaited(_refreshCharacters(shuffle: true));
+    _authStateSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (!mounted || user?.uid == _userId) return;
+      setState(() {
+        _accountGeneration++;
+        _userId = user?.uid;
+        _characters = null;
+        _blockedCharacterIds = {};
+        _blockedCreatorIds = {};
+        _lastFirstCharacterId = null;
+        _lastRefreshAttempt = null;
+        _loadFailed = false;
+        _refreshInFlight = null;
+        _refreshRevision = 0;
+        _shuffleRevision = 0;
+      });
+      unawaited(_refreshCharacters(shuffle: true));
+    });
+  }
 
-    _authStateSub =
-        FirebaseAuth.instance.authStateChanges().listen((User? user) {
-          final nextUserId = user?.uid;
+  // Before IndexedStack/TickerMode changes, hold the decoded visible images.
+  void retainVisibleImagesForTabSwitch() {
+    if (!mounted) return;
+    for (final image in _EncounterImageState._mountedImages.toList()) {
+      if (!image.mounted || image.context.findAncestorStateOfType<SelectChatPageState>() != this) continue;
+      final owner = image.context.findAncestorStateOfType<_LatestTabState>();
+      if (owner != null) { owner._retainTabViewport(); break; }
+    }
+  }
 
-          // Firebase 啟動時常會再次送出目前使用者；
-          // UID 沒變就不要重新載入，避免 loading 閃兩次。
-          if (nextUserId == _userId) return;
-          if (!mounted) return;
-
-          setState(() {
-            _userId = nextUserId;
-            _charactersFuture = _prepareCharacters();
-          });
-        });
+  // 切回邂逅只做有節流的背景更新；再次點選仍保留原本換一批功能。
+  void onTabVisible() {
+    if (!mounted || _refreshInFlight != null) return;
+    final last = _lastRefreshAttempt;
+    if (last != null && DateTime.now().difference(last) < _refreshInterval) return;
+    unawaited(_refreshCharacters(shuffle: false));
   }
 
   void refreshEncounters() {
-    if (!mounted) return;
-
-    setState(() {
-      _charactersFuture = _prepareCharacters();
-    });
-  }
-
-  Future<List<Character>> _prepareCharacters() async {
-    final stopwatch = Stopwatch()..start();
-
-    try {
-      if (_userId == null) {
-        _blockedCharacterIds.clear();
-        _blockedCreatorIds.clear();
-
-        final characters = await _loadCharacters();
-
-        debugPrint(
-          '⚡ 邂逅頁載入完成：${stopwatch.elapsedMilliseconds} ms，'
-              '角色數：${characters.length}',
-        );
-
-        await _warmInitialEncounterImages(characters);
-        return characters;
-      }
-
-      // 好友／封鎖資料彼此無相依，維持平行讀取。
-      await Future.wait([
-        _loadBlockedCharacterIds(),
-        _loadBlockedCreatorIds(),
-      ]);
-
-      final characters = await _loadCharacters();
-
-      debugPrint(
-        '⚡ 邂逅頁載入完成：${stopwatch.elapsedMilliseconds} ms，'
-            '角色數：${characters.length}',
-      );
-
-      await _warmInitialEncounterImages(characters);
-      return characters;
-    } finally {
-      stopwatch.stop();
-    }
+    if (!mounted || _refreshInFlight != null) return;
+    unawaited(_refreshCharacters(shuffle: true));
   }
 
   Future<void> _refreshAllData() async {
-    if (!mounted) return;
-
-    final future = _prepareCharacters();
-
-    setState(() {
-      _charactersFuture = future;
-    });
-
-    await future;
+    // 封鎖後即使背景讀取仍在進行，也要再讀一次最新封鎖資料。
+    final generation = _accountGeneration;
+    final pending = _refreshInFlight;
+    if (pending != null) await pending;
+    if (!mounted || generation != _accountGeneration) return;
+    await _refreshCharacters(shuffle: true);
   }
 
-  String _profileHeaderImageUrl(Character character) {
-    final gallery = character.gallery;
-
-    if (gallery != null && gallery.isNotEmpty) {
-      final url = gallery.first.imageUrl.trim();
-      if (url.isNotEmpty) return url;
-    }
-
-    if (character.galleryPaths.isNotEmpty) {
-      final url = character.galleryPaths.first.trim();
-      if (url.isNotEmpty) return url;
-    }
-
-    return (character.avatarPath ?? '').trim();
-  }
-
-  // 邂逅清單先預載首屏圖片，其餘圖片以小批次在背景暖機。
-  // 已成功下載的圖片沿用 CachedNetworkImageProvider 的磁碟快取；
-  // 不強制把所有角色圖片永久鎖進 RAM，避免大量角色造成記憶體不足。
-  int _imageWarmupGeneration = 0;
-  String? _lastWarmupSignature;
-  final Set<String> _loadingImageUrls = <String>{};
-
-  List<String> _encounterImageUrls(List<Character> characters) {
-    final urls = <String>{};
-    for (final character in characters) {
-      final galleryUrl = _profileHeaderImageUrl(character);
-      if (galleryUrl.isNotEmpty) urls.add(galleryUrl);
-      final bannerUrl = character.bannerImagePath.trim().isNotEmpty
-          ? character.bannerImagePath.trim()
-          : galleryUrl;
-      if (bannerUrl.isNotEmpty) urls.add(bannerUrl);
-    }
-    return urls.toList();
-  }
-
-  Future<void> _warmEncounterImage(String imageUrl) async {
-    // 網頁及行動端沿用卡片實際使用的 provider／解碼尺寸。
-    const cacheWidth = 720;
-    final cacheKey = '$cacheWidth::$imageUrl';
-    if (_preloadedImageUrls.contains(cacheKey) ||
-        !_loadingImageUrls.add(cacheKey)) return;
+  Future<void> _refreshCharacters({required bool shuffle}) async {
+    final pending = _refreshInFlight;
+    if (pending != null) return pending;
+    final generation = _accountGeneration;
+    final uid = _userId;
+    _lastRefreshAttempt = DateTime.now();
+    final task = _fetchCharacters(uid, generation, shuffle: shuffle);
+    _refreshInFlight = task;
     try {
-      if (!mounted) return;
-      var failed = false;
-      await precacheImage(
-        _encounterImageProvider(imageUrl, cacheWidth: cacheWidth),
-        context,
-        onError: (error, stackTrace) {
-          failed = true;
-          debugPrint('⚠️ 預載邂逅角色圖片失敗：$error');
-        },
-      );
-      if (!failed) _preloadedImageUrls.add(cacheKey);
-    } catch (error) {
-      debugPrint('⚠️ 預載邂逅角色圖片失敗：$error');
+      await task;
     } finally {
-      _loadingImageUrls.remove(cacheKey);
+      if (identical(_refreshInFlight, task)) _refreshInFlight = null;
     }
   }
 
-  Future<void> _warmInitialEncounterImages(List<Character> characters) async {
-    final mostRecent = List<Character>.from(characters)
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    final initialUrls = _encounterImageUrls(<Character>[
-      ...characters.take(8),
-      ...mostRecent.take(4),
-    ]);
-    // 平行數量有上限，避免首次進入時同時開太多下載。
-    for (var i = 0; i < initialUrls.length; i += 4) {
-      if (!mounted) return;
-      final batch = initialUrls.skip(i).take(4).toList();
-      await Future.wait(batch.map(_warmEncounterImage));
-    }
-  }
-
-  void _precacheCharacterImages(List<Character> characters) {
-    final urls = _encounterImageUrls(characters);
-    final signature = urls.join('\u0001');
-    if (_lastWarmupSignature == signature) return;
-    _lastWarmupSignature = signature;
-    final generation = ++_imageWarmupGeneration;
-    // 首屏已在資料 Future 完成前處理，剩餘圖片背景分批預載。
-    Future<void>(() async {
-      for (var i = 0; i < urls.length; i += 4) {
-        if (!mounted || generation != _imageWarmupGeneration) return;
-        await Future.wait(urls.skip(i).take(4).map(_warmEncounterImage));
-        // 讓出事件迴圈，避免大量圖片預載阻塞滑動與頁面繪製。
-        await Future<void>.delayed(const Duration(milliseconds: 40));
-      }
-    });
-  }
-
-  Future<void> _loadBlockedCharacterIds() async {
-    if (_userId == null) return;
+  Future<void> _fetchCharacters(String? uid, int generation,
+      {required bool shuffle}) async {
+    final watch = Stopwatch()..start();
+    bool isCurrent() => mounted && generation == _accountGeneration &&
+        uid == FirebaseAuth.instance.currentUser?.uid;
     try {
-      final snapshot = await _db.collection('users').doc(_userId!).collection(
-          'blockedCharacters').get();
-      if (mounted) {
-        setState(() {
-          _blockedCharacterIds = snapshot.docs.map((doc) => doc.id).toSet();
-        });
+      // 三個查詢平行執行，但封鎖資料完成以前不提交角色清單。
+      Future<Set<String>> blocked(String name) async {
+        if (uid == null) return <String>{};
+        final result = await _db.collection('users').doc(uid).collection(name).get();
+        return result.docs.map((doc) => doc.id).toSet();
       }
-    } catch (e) {
-      print("❌ 讀取封鎖列表失敗: $e");
-    }
-  }
-
-  Future<void> _loadBlockedCreatorIds() async {
-    if (_userId == null) return;
-
-    try {
-      final snapshot = await _db
-          .collection('users')
-          .doc(_userId!)
-          .collection('blockedCreators')
-          .get();
-
-      if (mounted) {
-        setState(() {
-          _blockedCreatorIds =
-              snapshot.docs.map((doc) => doc.id).toSet();
-        });
-      }
-    } catch (e) {
-      debugPrint('❌ 讀取封鎖創作者列表失敗: $e');
-    }
-  }
-
-
-  Future<List<Character>> _loadCharacters() async {
-    try {
-      // 邂逅頁需要完整公開角色池來隨機洗牌與分類，
-      // 所以保留完整 query；真正昂貴的 N+1 photos 查詢已由 Lite parser 移除。
-      final querySnapshot = await _db
-          .collection('artifacts')
-          .doc(AppConfig.appId)
-          .collection('public_characters')
-          .where('isPublic', isEqualTo: true)
-          .where('status', isEqualTo: 'published')
-          .get();
-
-      // 邂逅首頁只需要主文件上的角色資料。
-      // 不要在這裡對每一隻角色再查 photos 子集合／Storage，
-      // 否則會形成 N+1 查詢，角色越多首頁越慢。
-      final List<Character> characters = querySnapshot.docs
-          .map(
-            (doc) => Character.fromFirestoreLite(doc),
-      )
-          .toList();
-
-      // 排除「單獨封鎖的角色」以及「被封鎖創作者建立的角色」。
-      // 因為檢查 createdBy，所以創作者日後新增角色也不會重新出現。
-      characters.removeWhere(
-            (character) =>
-        _blockedCharacterIds.contains(character.id) ||
-            _blockedCreatorIds.contains(character.createdBy),
-      );
-
-      if (characters.isEmpty) {
-        return [];
-      }
-
-      // 每次重新進入邂逅頁時，重新打亂角色順序。
-      characters.shuffle();
-
-      // 若有兩位以上角色，避免刷新後第一位
-      // 又剛好是上一輪的第一位。
-      if (characters.length > 1 &&
-          characters.first.id == _lastFirstCharacterId) {
-        final differentIndex = characters.indexWhere(
-              (character) =>
-          character.id != _lastFirstCharacterId,
-        );
-
-        if (differentIndex > 0) {
-          final firstCharacter = characters.first;
-
-          characters[0] = characters[differentIndex];
-          characters[differentIndex] = firstCharacter;
+      final results = await Future.wait<Object>([
+        _db.collection('artifacts').doc(AppConfig.appId)
+            .collection('public_characters').where('isPublic', isEqualTo: true)
+            .where('status', isEqualTo: 'published').get(),
+        blocked('blockedCharacters'),
+        blocked('blockedCreators'),
+      ]);
+      if (!isCurrent()) return;
+      final snapshot = results[0] as QuerySnapshot<Map<String, dynamic>>;
+      final blockedCharacters = results[1] as Set<String>;
+      final blockedCreators = results[2] as Set<String>;
+      final characters = snapshot.docs.map(Character.fromFirestoreLite)
+          .where((c) => !blockedCharacters.contains(c.id) &&
+              !blockedCreators.contains(c.createdBy)).toList();
+      if (shuffle || _characters == null) {
+        characters.shuffle();
+        if (characters.length > 1 && characters.first.id == _lastFirstCharacterId) {
+          final first = characters.removeAt(0);
+          characters.add(first);
         }
+      } else {
+        final byId = {for (final c in characters) c.id: c};
+        final ordered = <Character>[
+          for (final old in _characters!)
+            if (byId.containsKey(old.id)) byId.remove(old.id)!,
+          ...byId.values,
+        ];
+        characters..clear()..addAll(ordered);
       }
-
-      _lastFirstCharacterId = characters.first.id;
-
-      return characters;
+      setState(() {
+        _characters = characters;
+        _blockedCharacterIds = blockedCharacters;
+        _blockedCreatorIds = blockedCreators;
+        _lastFirstCharacterId = characters.isEmpty ? null : characters.first.id;
+        _loadFailed = false;
+        _refreshRevision++;
+        if (shuffle) _shuffleRevision++;
+      });
+      debugPrint('⚡ 邂逅資料完成：${watch.elapsedMilliseconds} ms，角色數：${characters.length}');
     } catch (e) {
-      debugPrint('❌ 讀取邂逅角色失敗：$e');
-      return [];
+      debugPrint('❌ 邂逅資料更新失敗：$e');
+      if (isCurrent()) setState(() => _loadFailed = true);
+      // 有舊資料時保留畫面，不因短暫網路失敗清空所有角色。
     }
   }
 
@@ -609,42 +557,21 @@ class SelectChatPageState extends State<SelectChatPage> {
               ),
             ],
           ),
-          body: FutureBuilder<List<Character>>(
-            future: _charactersFuture,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(
-                  child: CircularProgressIndicator(),
-                );
-              }
-
-              if (snapshot.hasError) {
-                return Center(
-                  child: Text(
-                    l10n.encounter_load_failed,
-                    style: GoogleFonts.notoSerifTc(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
-                      fontSize: 14,
-                    ),
-                  ),
-                );
-              }
-
-              final characters = snapshot.data ?? const <Character>[];
-
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!mounted) return;
-                _precacheCharacterImages(characters);
-              });
-
-              return _DiscoveryHallView(
-                allCharacters: characters,
-                blockedCharacterIds: _blockedCharacterIds,
-                blockedCreatorIds: _blockedCreatorIds,
-                onRefresh: _refreshAllData,
-              );
-            },
-          ),
+          body: _characters == null
+              ? Center(child: _loadFailed
+                  ? TextButton(onPressed: refreshEncounters,
+                      child: Text(l10n.encounter_load_failed))
+                  : const CircularProgressIndicator())
+              : _DiscoveryHallView(
+                  key: ValueKey(_accountGeneration),
+                  allCharacters: _characters!,
+                  blockedCharacterIds: _blockedCharacterIds,
+                  blockedCreatorIds: _blockedCreatorIds,
+                  revision: _refreshRevision,
+                  shuffleRevision: _shuffleRevision,
+                  isActive: widget.isActive,
+                  onRefresh: _refreshAllData,
+                ),
         );
       },
     );
@@ -684,21 +611,12 @@ Widget buildCachedCharacterAvatar(
     );
   }
 
-  return CircleAvatar(
-    radius: radius,
-    backgroundColor: Theme.of(context)
-        .colorScheme
-        .secondaryContainer,
-    backgroundImage:
-    CachedNetworkImageProvider(imageUrl),
-    onBackgroundImageError: (
-        error,
-        stackTrace,
-        ) {
-      debugPrint(
-        '人氣榜角色頭像載入失敗：$error',
-      );
-    },
+  return SizedBox.square(
+    dimension: radius * 2,
+    child: ClipOval(child: _buildEncounterCachedImage(context,
+      imageUrl: imageUrl, fit: BoxFit.cover, alignment: Alignment.center,
+      cacheWidth: (radius * 2 * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(96, 320).toInt(),
+    )),
   );
 }
 
@@ -706,6 +624,9 @@ Widget buildCachedCharacterAvatar(
 // 🏛️ 探索大廳：單頁式探索首頁
 // ==========================================
 class _DiscoveryHallView extends StatelessWidget {
+  final int revision;
+  final int shuffleRevision;
+  final bool isActive;
   final List<Character> allCharacters;
   final Future<void> Function() onRefresh;
   // ⭐ 新增
@@ -713,6 +634,10 @@ class _DiscoveryHallView extends StatelessWidget {
   final Set<String> blockedCreatorIds;
 
   const _DiscoveryHallView({
+    super.key,
+    required this.revision,
+    required this.shuffleRevision,
+    required this.isActive,
     required this.allCharacters,
     required this.onRefresh,
     // ⭐ 新增
@@ -723,6 +648,9 @@ class _DiscoveryHallView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _LatestTab(
+      revision: revision,
+      shuffleRevision: shuffleRevision,
+      isActive: isActive,
       allCharacters: allCharacters,
       blockedCharacterIds: blockedCharacterIds,
       blockedCreatorIds: blockedCreatorIds,
@@ -733,6 +661,9 @@ class _DiscoveryHallView extends StatelessWidget {
 
 // 🌟 分頁一：最新推薦 (保持完美比例 + 呈現時尚的高低交錯感)
 class _LatestTab extends StatefulWidget {
+  final int revision;
+  final int shuffleRevision;
+  final bool isActive;
   final List<Character> allCharacters;
   final Future<void> Function() onRefresh;
   // ⭐ 新增
@@ -741,6 +672,9 @@ class _LatestTab extends StatefulWidget {
 
 
   const _LatestTab({
+    required this.revision,
+    required this.shuffleRevision,
+    required this.isActive,
     required this.allCharacters,
     required this.onRefresh,
     // ⭐ 新增
@@ -754,20 +688,159 @@ class _LatestTab extends StatefulWidget {
       _LatestTabState();
 }
 
-class _LatestTabState extends State<_LatestTab> {
+// A retained listener keeps the decoded image available via Flutter's live
+// ImageCache even if its ordinary LRU entry is evicted during fast scrolling.
+class _EncounterDecodedPin {
+  _EncounterDecodedPin(this.stream);
+  final ImageStream stream;
+  late final ImageStreamListener listener;
+  int bytes = 0;
+  void release() => stream.removeListener(listener);
+}
+
+class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
+  final ScrollController _verticalController = ScrollController(keepScrollOffset: false);
+  final ScrollController _categoryController = ScrollController(keepScrollOffset: false);
+  bool _bannerNearTop = true;
+  bool _routeCovered = false;
+  final List<VoidCallback> _imagePins = [];
+  final List<VoidCallback> _tabImagePins = [];
+
+  void _releaseTabViewport() {
+    for (final release in _tabImagePins) { release(); }
+    _tabImagePins.clear();
+  }
+
+  void _retainTabViewport() {
+    _releaseTabViewport();
+    final viewport = Offset.zero & MediaQuery.sizeOf(context);
+    for (final image in _EncounterImageState._mountedImages.toList()) {
+      if (_tabImagePins.length >= 10) break;
+      if (!image.mounted || image.context.findAncestorStateOfType<_LatestTabState>() != this) continue;
+      final release = image._retainVisibleImage(viewport);
+      if (release != null) _tabImagePins.add(release);
+    }
+  }
+
+  // Page-scoped LRU, so switching accounts / destroying this page releases
+  // all retained images. Bound by actual decoded RGBA bytes and entry count.
+  static const int _decodedBudget = 48 * 1024 * 1024;
+  static const int _decodedEntryLimit = 48;
+  final Map<ImageProvider, _EncounterDecodedPin> _decodedPins = {};
+  int _decodedBytes = 0;
+
+  void _dropDecodedPin(ImageProvider provider) {
+    final pin = _decodedPins.remove(provider);
+    if (pin == null) return;
+    _decodedBytes -= pin.bytes;
+    pin.release();
+  }
+
+  void _trimDecodedPins() {
+    while (_decodedPins.isNotEmpty &&
+        (_decodedBytes > _decodedBudget ||
+            _decodedPins.length > _decodedEntryLimit)) {
+      _dropDecodedPin(_decodedPins.keys.first);
+    }
+  }
+
+  void _clearDecodedPins() {
+    for (final provider in _decodedPins.keys.toList()) {
+      _dropDecodedPin(provider);
+    }
+  }
+
+  void _rememberDecodedImage(ImageProvider provider, ImageConfiguration config) {
+    if (!mounted) return;
+    final old = _decodedPins.remove(provider);
+    if (old != null) {
+      _decodedPins[provider] = old; // LRU: recently viewed goes last.
+      return;
+    }
+    final pin = _EncounterDecodedPin(provider.resolve(config));
+    pin.listener = ImageStreamListener((info, _) {
+      try {
+        if (!identical(_decodedPins[provider], pin)) return;
+        final bytes = info.image.width * info.image.height * 4;
+        _decodedBytes += bytes - pin.bytes;
+        pin.bytes = bytes;
+        _trimDecodedPins();
+      } finally {
+        info.dispose();
+      }
+    }, onError: (Object error, StackTrace? stack) {
+      if (identical(_decodedPins[provider], pin)) _dropDecodedPin(provider);
+    });
+    _decodedPins[provider] = pin;
+    pin.stream.addListener(pin.listener);
+    _trimDecodedPins();
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    // Let the OS / Flutter recover memory immediately on low-memory devices.
+    _releaseImagePins();
+    _releaseTabViewport();
+    _clearDecodedPins();
+  }
+
+  void _onVerticalScroll() {
+    if (!_verticalController.hasClients || !mounted) return;
+    final nearTop = _verticalController.offset < 340;
+    if (nearTop != _bannerNearTop) setState(() => _bannerNearTop = nearTop);
+  }
+
+  void _releaseImagePins() {
+    for (final release in _imagePins) { release(); }
+    _imagePins.clear();
+  }
+
+  Future<T?> _pushKeepingEncounterImages<T>(MaterialPageRoute<T> route) async {
+    if (!mounted || _routeCovered) return null;
+    _releaseImagePins();
+    final viewport = Offset.zero & MediaQuery.sizeOf(context);
+    for (final image in _EncounterImageState._mountedImages.toList()) {
+      if (_imagePins.length >= 10) break;
+      if (!image.mounted || image.context.findAncestorStateOfType<_LatestTabState>() != this) continue;
+      final release = image._retainVisibleImage(viewport);
+      if (release != null) _imagePins.add(release);
+    }
+    setState(() => _routeCovered = true);
+    try {
+      final result = await Navigator.of(context).push<T>(route);
+      // A popped route completes its reverse animation after the push future.
+      await route.completed;
+      return result;
+    } finally {
+      _releaseImagePins();
+      if (mounted) setState(() => _routeCovered = false);
+    }
+  }
+
+  int _mobileCardDecodeWidth(BuildContext context) {
+    final logicalWidth = (MediaQuery.sizeOf(context).width - 44) / 2;
+    final pixels = logicalWidth * MediaQuery.devicePixelRatioOf(context);
+    // Stable size buckets prevent tiny layout changes from creating new cache keys.
+    if (pixels <= 360) return 360;
+    if (pixels <= 480) return 480;
+    return 600;
+  }
+
   String _selectedCategory = '全部';
   List<_DiscoveryWorld> _worlds = [];
   List<_DiscoveryCategory> _dynamicCategories = [];
   bool _worldsLoading = true;
+  int _catalogGeneration = 0;
 
   // 世界與分類是兩個獨立的讀取來源：其中一個沒有權限，不應清掉另一個的結果。
   // 此處不變更 Firestore Rules，也不嘗試繞過權限。
   Future<void> _loadWorldsAndCategories() async {
+    final generation = ++_catalogGeneration;
     final root = FirebaseFirestore.instance.collection('artifacts')
         .doc(AppConfig.appId);
 
     // 獨立查詢，分類被拒絕時公開世界仍能正常顯示。
-    Future<List<_DiscoveryWorld>> loadWorlds() async {
+    Future<List<_DiscoveryWorld>?> loadWorlds() async {
       // 公開目錄由可信任後端投影，只提供展示必要欄位；
       // 不直接列舉含內部 NPC / 完整劇情設定的 worlds 集合。
       try {
@@ -777,7 +850,7 @@ class _LatestTabState extends State<_LatestTab> {
         final response = await callable.call(<String, dynamic>{});
         final payload = response.data;
         final rawWorlds = payload is Map ? payload['worlds'] : null;
-        if (rawWorlds is! List) return <_DiscoveryWorld>[];
+        if (rawWorlds is! List) return null;
 
         final worlds = <_DiscoveryWorld>[];
         for (final item in rawWorlds) {
@@ -786,7 +859,6 @@ class _LatestTabState extends State<_LatestTab> {
           final worldId = (data['id'] ?? '').toString();
           if (worldId.isEmpty) continue;
           final creatorId = (data['creatorId'] ?? '').toString();
-          if (widget.blockedCreatorIds.contains(creatorId)) continue;
           worlds.add(_DiscoveryWorld(worldId, {
             ...data,
             'createdBy': creatorId,
@@ -796,14 +868,14 @@ class _LatestTabState extends State<_LatestTab> {
         return worlds;
       } on FirebaseFunctionsException catch (e) {
         debugPrint('⚠️ 公開世界目錄 API 讀取失敗：${e.code} / ${e.message}');
-        return <_DiscoveryWorld>[];
+        return null;
       } catch (e) {
         debugPrint('⚠️ 公開世界目錄 API 讀取失敗：$e');
-        return <_DiscoveryWorld>[];
+        return null;
       }
     }
 
-    Future<List<_DiscoveryCategory>> loadCategories() async {
+    Future<List<_DiscoveryCategory>?> loadCategories() async {
       try {
         final snapshot = await root.collection('discovery_categories').get();
         final now = DateTime.now();
@@ -836,10 +908,10 @@ class _LatestTabState extends State<_LatestTab> {
         if (e.code != 'permission-denied') {
           debugPrint('⚠️ 遠端分類讀取失敗：${e.code}，改用原有分類');
         }
-        return <_DiscoveryCategory>[];
+        return null;
       } catch (e) {
         debugPrint('⚠️ 遠端分類讀取失敗：$e，改用原有分類');
-        return <_DiscoveryCategory>[];
+        return null;
       }
     }
 
@@ -847,10 +919,14 @@ class _LatestTabState extends State<_LatestTab> {
     final categoriesFuture = loadCategories();
     final worlds = await worldsFuture;
     final categories = await categoriesFuture;
-    if (!mounted) return;
+    if (!mounted || generation != _catalogGeneration) return;
     setState(() {
-      _worlds = worlds;
-      _dynamicCategories = categories;
+      if (worlds != null) {
+        final byId = {for (final w in worlds) w.id: w};
+        _worlds = [for (final old in _worlds)
+          if (byId.containsKey(old.id)) byId.remove(old.id)!, ...byId.values];
+      }
+      if (categories != null) _dynamicCategories = categories;
       _worldsLoading = false;
     });
   }
@@ -956,9 +1032,8 @@ class _LatestTabState extends State<_LatestTab> {
     return widget.allCharacters
         .where(
           (character) =>
-      !widget.blockedCharacterIds.contains(
-        character.id,
-      ),
+      !widget.blockedCharacterIds.contains(character.id) &&
+      !widget.blockedCreatorIds.contains(character.createdBy),
     )
         .toList();
   }
@@ -1036,9 +1111,22 @@ class _LatestTabState extends State<_LatestTab> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _verticalController.addListener(_onVerticalScroll);
     _rebuildGridCharacters();
     _rebuildBannerCharacters();
     _loadWorldsAndCategories();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _releaseImagePins();
+    _releaseTabViewport();
+    _clearDecodedPins();
+    _verticalController.dispose();
+    _categoryController.dispose();
+    super.dispose();
   }
 
   @override
@@ -1046,16 +1134,34 @@ class _LatestTabState extends State<_LatestTab> {
       covariant _LatestTab oldWidget,
       ) {
     super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isActive && widget.isActive) {
+      // Wait until Image widgets have reattached after the tab becomes visible.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.isActive) _releaseTabViewport();
+      });
+    }
 
-    // 父層因 Theme、Navigator 返回等原因 rebuild 時，
-    // 不重新洗牌。只有角色清單真的改變時才重新產生隨機順序。
-    final oldIds = oldWidget.allCharacters.map((e) => e.id).toList();
-    final newIds = widget.allCharacters.map((e) => e.id).toList();
-
-    if (!listEquals(oldIds, newIds)) {
-      _rebuildGridCharacters();
-      _rebuildBannerCharacters();
-      _loadWorldsAndCategories();
+    // 背景資料更新使用新物件，但保留既有角色排列與 Banner 順序。
+    if (oldWidget.revision != widget.revision ||
+        !setEquals(oldWidget.blockedCharacterIds, widget.blockedCharacterIds) ||
+        !setEquals(oldWidget.blockedCreatorIds, widget.blockedCreatorIds)) {
+      if (oldWidget.shuffleRevision != widget.shuffleRevision) {
+        _rebuildGridCharacters();
+        _rebuildBannerCharacters();
+        unawaited(_loadWorldsAndCategories());
+        return;
+      }
+      final visible = _visibleAllCharacters;
+      final byId = {for (final c in visible) c.id: c};
+      final ordered = Map<String, Character>.from(byId);
+      _shuffledGridCharacters = [for (final old in _shuffledGridCharacters)
+        if (ordered.containsKey(old.id)) ordered.remove(old.id)!, ...ordered.values];
+      final recent = List<Character>.from(visible)
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      final banner = {for (final c in recent.take(10)) c.id: c};
+      _shuffledBannerCharacters = [for (final old in _shuffledBannerCharacters)
+        if (banner.containsKey(old.id)) banner.remove(old.id)!, ...banner.values];
+      unawaited(_loadWorldsAndCategories());
     }
   }
 
@@ -1126,6 +1232,7 @@ class _LatestTabState extends State<_LatestTab> {
   List<Object> get _filteredEntries {
     final characterItems = _filteredCharacters;
     final worlds = _worlds.where((world) {
+      if (widget.blockedCreatorIds.contains(world.createdBy)) return false;
       if (_selectedCategory == '全部' || _selectedCategory == '開放世界') return true;
       for (final cat in _dynamicCategories) {
         if (cat.id != _selectedCategory) continue;
@@ -1149,7 +1256,7 @@ class _LatestTabState extends State<_LatestTab> {
     final world = entry as _DiscoveryWorld;
     final theme = Theme.of(context);
     return GestureDetector(
-      onTap: () => Navigator.push(context, MaterialPageRoute(
+      onTap: () => _pushKeepingEncounterImages<void>(MaterialPageRoute<void>(
           builder: (_) => WorldDiscoveryPage(worldId:world.id))),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(isDesktop ? 18 : 16),
@@ -1157,7 +1264,7 @@ class _LatestTabState extends State<_LatestTab> {
           fit: StackFit.expand, children: [
           _buildEncounterCachedImage(context, imageUrl:world.cover,
               fit:BoxFit.cover, alignment:Alignment.topCenter,
-              cacheWidth:isDesktop ? 900 : 720),
+              cacheWidth:isDesktop ? 900 : _mobileCardDecodeWidth(context)),
           const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(
               begin:Alignment.topCenter,end:Alignment.bottomCenter,
               colors:[Colors.transparent,Colors.black87], stops:[0.4,1]))),
@@ -1187,17 +1294,21 @@ class _LatestTabState extends State<_LatestTab> {
       ) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final categories = _availableCategories;
     return SizedBox(
       height: useDesktopLayout ? 46 : 40,
       child: ListView.separated(
+        key: const ValueKey('encounter_horizontal_categories'),
+        controller: _categoryController,
+        primary: false,
         scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: _availableCategories.length,
+        physics: const ClampingScrollPhysics(),
+        itemCount: categories.length,
         separatorBuilder: (_, __) => SizedBox(
           width: useDesktopLayout ? 10 : 8,
         ),
         itemBuilder: (context, index) {
-          final category = _availableCategories[index];
+          final category = categories[index];
           final isSelected = category.id == _selectedCategory;
 
           return Material(
@@ -1293,14 +1404,23 @@ class _LatestTabState extends State<_LatestTab> {
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxContentWidth),
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            pageHorizontalPadding,
-            useDesktopLayout ? 20 : 10,
-            pageHorizontalPadding,
-            useDesktopLayout ? 40 : 28,
-          ),
-          children: [
+        child: RefreshIndicator(
+          onRefresh: widget.onRefresh,
+          child: CustomScrollView(
+            key: const ValueKey<String>('encounter_discovery_scroll'),
+            controller: _verticalController,
+            primary: false,
+            physics: const AlwaysScrollableScrollPhysics(),
+            // Keep a small area above and below the viewport prepared, without
+            // eagerly building/downloading the whole character catalog.
+            cacheExtent: 480,
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(pageHorizontalPadding,
+                    useDesktopLayout ? 20 : 10, pageHorizontalPadding, 0),
+                sliver: SliverToBoxAdapter(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
             // 活動橫幅之後改由後端活動系統控制。
             // 七夕活動已結束，因此本次邂逅改版不再固定顯示 Qixi banner。
 
@@ -1327,8 +1447,8 @@ class _LatestTabState extends State<_LatestTab> {
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(20),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PublicWorldsPage()),
+                onTap: () => _pushKeepingEncounterImages<void>(
+                  MaterialPageRoute<void>(builder: (_) => const PublicWorldsPage()),
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),
@@ -1418,25 +1538,25 @@ class _LatestTabState extends State<_LatestTab> {
             ),
             SizedBox(height: useDesktopLayout ? 26 : 20),
 
-            if (filteredEntries.isEmpty)
-              _buildEmptyCategory(context)
-            else if (useDesktopLayout)
-              _buildDesktopCharacterGrid(
-                context,
-                filteredEntries,
-              )
-            else
-              _buildMobileStaggeredGrid(
-                context,
-                filteredEntries,
+                ])),
               ),
-
-            SizedBox(height: useDesktopLayout ? 40 : 28),
-          ],
+              if (filteredEntries.isEmpty)
+                SliverToBoxAdapter(child: _buildEmptyCategory(context))
+              else
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: pageHorizontalPadding),
+                  sliver: _buildLazyEntryRows(filteredEntries,
+                    isDesktop: useDesktopLayout,
+                    contentWidth: min(screenWidth, maxContentWidth) - 2 * pageHorizontalPadding),
+                ),
+              SliverToBoxAdapter(child: SizedBox(height: useDesktopLayout ? 40 : 58)),
+            ],
+          ),
         ),
       ),
     );
   }
+
 
   Widget _buildSectionTitle(
       String title,
@@ -1828,7 +1948,7 @@ class _LatestTabState extends State<_LatestTab> {
         // 原生 Android/iOS 維持既有循環行為。
         loop: !kIsWeb,
         itemCount: bannerList.length,
-        autoplay: bannerList.length > 1,
+        autoplay: widget.isActive && !_routeCovered && _bannerNearTop && bannerList.length > 1,
         autoplayDelay: 4500,
         pagination: SwiperPagination(
           margin: const EdgeInsets.only(bottom: 8),
@@ -1863,16 +1983,13 @@ class _LatestTabState extends State<_LatestTab> {
                 );
 
                 final result =
-                await Navigator.push<bool>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        CharacterProfilePage(
-                          character: char,
-                          characterId: char.id,
-                          analyticsSource:
-                          'recommendation_banner',
-                        ),
+                await _pushKeepingEncounterImages<bool>(
+                  MaterialPageRoute<bool>(
+                    builder: (_) => CharacterProfilePage(
+                      character: char,
+                      characterId: char.id,
+                      analyticsSource: 'recommendation_banner',
+                    ),
                   ),
                 );
 
@@ -2024,105 +2141,38 @@ class _LatestTabState extends State<_LatestTab> {
   // =========================================================
   // 手機版：兩欄高低交錯
   // =========================================================
-  Widget _buildMobileStaggeredGrid(
-      BuildContext context,
-      List<Object> sortedList,
-      ) {
-    final List<Object> leftCol = [];
-    final List<Object> rightCol = [];
-
-    for (int i = 0; i < sortedList.length; i++) {
-      if (i.isEven) {
-        leftCol.add(sortedList[i]);
-      } else {
-        rightCol.add(sortedList[i]);
-      }
+  // 每次只建立 viewport 及附近的卡片，不再建立整個角色池。
+  Widget _buildLazyEntryRows(List<Object> entries, {
+    required bool isDesktop, required double contentWidth,
+  }) {
+    final columns = !isDesktop ? 2 : contentWidth >= 1000 ? 4 : contentWidth >= 760 ? 3 : 2;
+    final spacing = isDesktop ? 16.0 : 12.0;
+    if (!isDesktop) {
+      return SliverMasonryGrid.count(
+        crossAxisCount: 2, mainAxisSpacing: spacing, crossAxisSpacing: spacing,
+        childCount: entries.length,
+        itemBuilder: (context, index) => Padding(
+          key: ValueKey(entries[index] is Character
+              ? 'character:${(entries[index] as Character).id}'
+              : 'world:${(entries[index] as _DiscoveryWorld).id}'),
+          padding: EdgeInsets.only(top: index == 1 ? 30 : 0),
+          child: _buildEntryCard(context, entries[index], isDesktop: false),
+        ),
+      );
     }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            children: leftCol.map((char) {
-              return Padding(
-                padding:
-                const EdgeInsets.only(bottom: 12),
-                child: _buildEntryCard(
-                  context,
-                  char,
-                  isDesktop: false,
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Padding(
-            padding:
-            const EdgeInsets.only(top: 30),
-            child: Column(
-              children: rightCol.map((char) {
-                return Padding(
-                  padding:
-                  const EdgeInsets.only(bottom: 12),
-                  child: _buildEntryCard(
-                    context,
-                    char,
-                    isDesktop: false,
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // =========================================================
-  // 網頁版：四欄整齊排列
-  // =========================================================
-  Widget _buildDesktopCharacterGrid(
-      BuildContext context,
-      List<Object> sortedList,
-      ) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final int columnCount;
-
-        if (constraints.maxWidth >= 1000) {
-          columnCount = 4;
-        } else if (constraints.maxWidth >= 760) {
-          columnCount = 3;
-        } else {
-          columnCount = 2;
-        }
-
-        const double spacing = 16;
-
-        final double cardWidth =
-            (constraints.maxWidth -
-                spacing * (columnCount - 1)) /
-                columnCount;
-
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: sortedList.map((char) {
-            return SizedBox(
-              width: cardWidth,
-              child: _buildEntryCard(
-                context,
-                char,
-                isDesktop: true,
-              ),
-            );
-          }).toList(),
-        );
-      },
-    );
+    return SliverList(delegate: SliverChildBuilderDelegate((context, row) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: spacing),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (var column = 0; column < columns; column++) ...[
+            if (column > 0) SizedBox(width: spacing),
+            Expanded(child: row * columns + column >= entries.length
+                ? const SizedBox.shrink()
+                : _buildEntryCard(context, entries[row * columns + column], isDesktop: true)),
+          ],
+        ]),
+      );
+    }, childCount: (entries.length + columns - 1) ~/ columns));
   }
 
   // 邂逅角色卡右上角遊玩次數：沿用角色既有 playCount，不新增查詢。
@@ -2170,6 +2220,18 @@ class _LatestTabState extends State<_LatestTab> {
   // =========================================================
   // 共用角色卡片
   // =========================================================
+  Future<void> _openCharacterCard(BuildContext context, Character char) async {
+    final result = await _pushKeepingEncounterImages<bool>(
+      MaterialPageRoute<bool>(builder: (_) => CharacterProfilePage(
+        character: char, characterId: char.id)));
+    if (!mounted || result != true) return;
+    setState(() {
+      _shuffledGridCharacters.removeWhere((c) => c.id == char.id);
+      _shuffledBannerCharacters.removeWhere((c) => c.id == char.id);
+    });
+    await widget.onRefresh();
+  }
+
   Widget _buildCharacterCard(
       BuildContext context,
       Character char, {
@@ -2186,12 +2248,7 @@ class _LatestTabState extends State<_LatestTab> {
         cursor: SystemMouseCursors.click,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => CharacterProfilePage(
-              character: char, characterId: char.id,
-            )),
-          ),
+          onTap: () => _openCharacterCard(context, char),
           child: Container(
             decoration: BoxDecoration(
               color: theme.colorScheme.surface.withValues(alpha: 0.92),
@@ -2242,18 +2299,7 @@ class _LatestTabState extends State<_LatestTab> {
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  CharacterProfilePage(
-                    character: char,
-                    characterId: char.id,
-                  ),
-            ),
-          );
-        },
+        onTap: () => _openCharacterCard(context, char),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(
             isDesktop ? 18 : 16,
@@ -2270,7 +2316,7 @@ class _LatestTabState extends State<_LatestTab> {
                     imageUrl: imageUrl,
                     fit: BoxFit.cover,
                     alignment: Alignment.topCenter,
-                    cacheWidth: isDesktop ? 900 : 720,
+                    cacheWidth: isDesktop ? 900 : _mobileCardDecodeWidth(context),
                     placeholder: Container(
                       color: Colors.grey.shade200,
                     ),

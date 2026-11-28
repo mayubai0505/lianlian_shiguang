@@ -196,8 +196,8 @@ class _EventMemoryCharacterSelectPageState
         }
       });
       if (failed > 0 && _error == null && current()) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('部分角色讀取失敗，可下拉重新整理。'),
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(appL10n.limited_memory_character_partial_failure),
         ));
       }
     } catch (e) {
@@ -301,7 +301,7 @@ class _EventMemoryCharacterSelectPageState
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              '選擇曾經聊過的角色，留下本次活動的專屬回憶。',
+                              appL10n.limited_memory_character_prompt,
                               style: GoogleFonts.notoSerifTc(
                                 fontSize: 12,
                                 height: 1.55,
@@ -342,7 +342,7 @@ class _EventMemoryCharacterSelectPageState
                           child: Column(children: [
                             LinearProgressIndicator(value: _totalCount == 0 ? null : _checkedCount / _totalCount),
                             const SizedBox(height: 8),
-                            Text('正在尋找聊過的角色… $_checkedCount / $_totalCount'),
+                            Text(appL10n.limited_memory_character_searching(_checkedCount, _totalCount)),
                           ]),
                         ),
                       ),
@@ -363,7 +363,7 @@ class _EventMemoryCharacterSelectPageState
                     ],
                     if (_friendCharacters.isNotEmpty) ...[
                       _SectionHeader(
-                        title: '聊過的公開角色',
+                        title: appL10n.limited_memory_character_public_chatted,
                         count: _friendCharacters.length,
                         visual: visual,
                       ),
@@ -396,7 +396,7 @@ class _EventMemoryCharacterSelectPageState
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  '先與喜歡的角色聊聊天，再來生成限定回憶吧。',
+                                  appL10n.limited_memory_character_chat_first,
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.notoSerifTc(
                                     fontSize: 12,
@@ -705,7 +705,7 @@ class _CharacterCard extends StatelessWidget {
                 ),
                 child: Text(
                   character.source == _CharacterSource.friend
-                      ? '聊過的角色'
+                      ? appL10n.limited_memory_character_chatted
                       : character.isPrivate
                       ? appL10n.event_memory_character_card_message_private
                       : l10n.event_memory_my_characters1,
