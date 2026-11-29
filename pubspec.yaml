@@ -1,7 +1,7 @@
 name: lianlian_shiguang
 description: A new Flutter project.
 publish_to: 'none'
-version: 1.0.15+92
+version: 1.0.15+93
 
 environment:
   sdk: '>=3.2.3 <4.0.0'
@@ -155,6 +155,7 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true # 這是對的！避免 Apple 因為透明圖層退件
   image_path: "assets/images/logo.jpg" # 這裡統一用妳清單裡的 logo.jpg
+  image_path_ios: "assets/images/brand/winter_app_icon_ios.png"
   adaptive_icon_background: "#FFFFFF"
   adaptive_icon_foreground: "assets/images/logo.jpg"
 
