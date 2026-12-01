@@ -20,6 +20,7 @@ import 'package:http/http.dart' as http;
 import 'package:google_fonts/google_fonts.dart';
 
 import '../services/toast_utils.dart';
+import '../services/account_birthday.dart';
 import '../services/app_constants.dart';
 import '../utils/image_utils.dart';
 import 'welcome_guide_page.dart';
@@ -250,17 +251,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
               _bioController.text =
                   data['bio']?.toString() ?? '';
               _setProfileLinks(data['profileLinks']);
-              final bool isAgeSetCloud = data['isAgeSet'] ?? false;
-              _isAgeEditable = !isAgeSetCloud;
-
-              String? birthdayStr = data['birthday'];
-              if (birthdayStr != null && birthdayStr != l10n.authMethodUnknown) {
-                try {
-                  _birthDate = DateTime.parse(birthdayStr);
-                } catch (e) {
-                  print("日期解析錯誤");
-                }
-              }
+              // Read the same civil date as birthday billing. A valid legacy
+              // date is also locked, even if the old client omitted isAgeSet.
+              final birthdayDay = AccountBirthday.fromAccount(data);
+              _birthDate = birthdayDay == null ? null : DateTime.tryParse(birthdayDay);
+              _isAgeEditable = data['isAgeSet'] != true && _birthDate == null;
 
               _originalID = cloudPlayerID.isNotEmpty
                   ? cloudPlayerID
@@ -681,6 +676,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (_isSaving) return;
 
     FocusScope.of(context).unfocus();
+    if (_birthDate != null && _isAgeEditable &&
+        !_isSameDate(_birthDate, _originalBirthDate)) {
+      if (!await _showBirthdayConfirmDialog() || !mounted) return;
+    }
 
     // =========================
     // 首次建立：允許空白，系統自動補預設值
@@ -883,12 +882,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
       _nicknameController.text.trim();
       final String bio =
       _bioController.text.trim();
-      // 生日資料
-      final String birthdayStr = _birthDate != null
-          ? '${_birthDate!.year}-'
-          '${_birthDate!.month.toString().padLeft(2, '0')}-'
-          '${_birthDate!.day.toString().padLeft(2, '0')}'
-          : l10n.authMethodUnknown;
+      // Only the initial birthday selection may write the birthday fields.
+      final selectedBirthday = _birthDate;
+      final settingBirthday = selectedBirthday != null && _isAgeEditable &&
+          !_isSameDate(selectedBirthday, _originalBirthDate);
 
       // 先寫 Firestore。
       // 雲端成功後，再更新本機快取，避免本機與雲端不一致。
@@ -902,8 +899,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
           'updatedAt': FieldValue.serverTimestamp(),
         };
 
-        if (_birthDate != null && _isAgeEditable) {
-          cloudData['birthday'] = birthdayStr;
+        if (settingBirthday && selectedBirthday != null) {
+          cloudData.addAll(AccountBirthday.writeFields(selectedBirthday));
           cloudData['isAgeSet'] = true;
         }
 
@@ -919,19 +916,28 @@ class _EditProfilePageState extends State<EditProfilePage> {
             .collection('users')
             .doc(user.uid);
 
-        debugPrint('🔥 準備儲存個人檔案');
-        debugPrint('🔥 uid = ${user.uid}');
-        debugPrint('🔥 cloudData = $cloudData');
-
-        final beforeSave = await userRef.get();
-
-        debugPrint('🔥 users 文件存在 = ${beforeSave.exists}');
-        debugPrint('🔥 原始資料 = ${beforeSave.data()}');
-
-        await userRef.set(
-          cloudData,
-          SetOptions(merge: true),
-        );
+        if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+          throw StateError(l10n.editProfileSignedInUserNotFound);
+        }
+        if (settingBirthday) {
+          // Read the latest account in the transaction. Two devices cannot
+          // both set a first birthday using stale editor state.
+          await _db.runTransaction<void>((transaction) async {
+            final latest = await transaction.get(userRef);
+            final latestData = latest.data() ?? <String, dynamic>{};
+            if (latestData['isAgeSet'] == true ||
+                AccountBirthday.fromAccount(latestData) != null) {
+              throw StateError(l10n.error_birthdate_locked);
+            }
+            if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+              throw StateError(l10n.editProfileSignedInUserNotFound);
+            }
+            transaction.set(userRef, cloudData, SetOptions(merge: true));
+          });
+          _isAgeEditable = false;
+        } else {
+          await userRef.set(cloudData, SetOptions(merge: true));
+        }
 
         debugPrint('✅ 個人檔案 Firestore 儲存成功');
       }
@@ -976,10 +982,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
         );
       }
 
-      if (_birthDate != null && _isAgeEditable) {
+      if (settingBirthday && selectedBirthday != null && user != null) {
         await prefs.setString(
           'birthDate',
-          _birthDate!.toIso8601String(),
+          selectedBirthday.toIso8601String(),
         );
 
         await prefs.setBool(
@@ -1462,9 +1468,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     return Container(
       decoration: themeNotifier.currentBackground,
-      child: widget.isCreating
-          ? _buildPageContent()
-          : FutureBuilder<void>(
+      child: FutureBuilder<void>(
         future: _loadProfileFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {

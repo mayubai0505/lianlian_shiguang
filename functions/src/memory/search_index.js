@@ -27,7 +27,8 @@ function indexPayload(data) {
 }
 async function loadIndexedCandidates({db, memoriesRef, query, recentLimit=40, backfillLimit=25}) {
  const terms=buildSearchTerms(query,30);
- const recent=await memoriesRef.orderBy('timestamp','desc').limit(recentLimit).get();
+ let recent={docs:[]}, recentError=null;
+ try {recent=await memoriesRef.orderBy('timestamp','desc').limit(recentLimit).get();} catch(error) {recentError=error;console.warn('Memory recent lookup deferred:',error?.code||error?.message);}
  // A small page is indexed per call, including old records outside the recent window.
  // The cursor is deterministic document-ID order, independent of fact timestamps.
  const stateRef=memoriesRef.parent.collection('memory_search_state').doc('v1');
@@ -50,8 +51,9 @@ async function loadIndexedCandidates({db, memoriesRef, query, recentLimit=40, ba
   if(writes || !state.complete || rescan)await batch.commit();
  } catch(error) {console.warn('Memory index backfill deferred:',error?.code||error?.message);}
 
- let matching=[];
- if(terms.length)try{matching=(await memoriesRef.where('retrievalTerms','array-contains-any',terms).limit(120).get()).docs;}catch(error){console.warn('Memory indexed lookup deferred:',error?.code||error?.message);}
+ let matching=[], indexedSucceeded=false;
+ if(terms.length)try{matching=(await memoriesRef.where('retrievalTerms','array-contains-any',terms).limit(120).get()).docs;indexedSucceeded=true;}catch(error){console.warn('Memory indexed lookup deferred:',error?.code||error?.message);}
+ if(recentError && !indexedSucceeded)throw recentError;
  const byId=new Map();for(const doc of [...recent.docs,...matching])byId.set(doc.id,doc);
  return {docs:[...byId.values()],forEach(fn){this.docs.forEach(fn);}};
 }
@@ -66,7 +68,13 @@ async function filterValidMemoryEvidence({db, items}) {
   }
  }
  if(!refs.size)return items;
- const snapshots=await db.getAll(...refs.values());
+ let snapshots;
+ try { snapshots=await db.getAll(...refs.values()); }
+ catch(error) {
+  console.warn('Memory evidence batch lookup deferred:',error?.code||error?.message);
+  const results=await Promise.allSettled([...refs.values()].map(ref=>ref.get()));
+  snapshots=results.filter(result=>result.status==='fulfilled').map(result=>result.value);
+ }
  const live=new Map(snapshots.map(doc=>[doc.ref.path,doc]));
  return items.filter(item=>{
   if(!item.sourceMessageId || !item.sourceSessionId || !item.sourceAppId)return true;

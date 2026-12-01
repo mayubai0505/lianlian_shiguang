@@ -49,6 +49,7 @@ import 'moment_detail_page.dart';
 import 'creator_profile_page.dart';
 import 'profile_connections_page.dart';
 import '../services/profile_cache_service.dart';
+import '../services/account_birthday.dart';
 import 'edit_moment_page.dart';
 import 'create_moment_page.dart';
 import '../services/daily_task_service.dart';
@@ -110,6 +111,15 @@ class _ProfilePageState extends State<ProfilePage>
   String? _userId;
   final TextEditingController _inviteCodeController = TextEditingController();
   bool _isBinding = false; // 控制綁定按鈕的載入狀態
+  String? _referralReconciledUid;
+  Future<void> _reconcileReferral(String uid) async {
+    if (_referralReconciledUid == uid) return;
+    _referralReconciledUid = uid;
+    try {
+      await FirebaseFunctions.instanceFor(region:'asia-east1').httpsCallable('claimReferralReward').call();
+    } catch (e) { debugPrint('Referral reconciliation failed: $e'); }
+  }
+
 // 🌟 改成這樣：直接對齊妳在 AppConfig 裡設定的 appId
   final String _appId = AppConfig.appId;
   bool _hasCheckedInToday = false;
@@ -120,7 +130,8 @@ class _ProfilePageState extends State<ProfilePage>
   bool _isStoryChatClaimed = false;
   bool _isLikeClaimed = false;
   bool _isClaimingCheckIn = false;
-  bool _isBirthdayToday = false; // ✨ 新進一個狀態變數來記錄今天是否生日
+  bool _isBirthdayToday = false;
+  String? _accountBirthdayDay;
   bool _isVerifiedCreator = false; // 官方合作創作者認證徽章
   DateTime? _monthlyBadgeExpiry;
   bool _monthlyPreview = false;
@@ -197,6 +208,10 @@ class _ProfilePageState extends State<ProfilePage>
     // Only rebuild when the visible dot changes; no network polling.
     _heartbeatBadgeTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _refreshHeartbeatBadge();
+      final birthdayNow = AccountBirthday.isToday(_accountBirthdayDay);
+      if (mounted && birthdayNow != _isBirthdayToday) {
+        setState(() => _isBirthdayToday = birthdayNow);
+      }
     });
     _profileTabController = TabController(
       length: 4,
@@ -212,6 +227,8 @@ class _ProfilePageState extends State<ProfilePage>
         if (mounted && _userId != user.uid) {
           setState(() {
             _userId = user.uid;
+            _accountBirthdayDay = null;
+            _isBirthdayToday = false;
             _clearHeartbeatBadge();
             _monthlyBadgeExpiry = null;
             _monthlyPreview = false;
@@ -234,7 +251,6 @@ class _ProfilePageState extends State<ProfilePage>
           _loadDailyTaskProgress();
           _listenToUserDocument();
           _listenToProfileMoments();
-          _checkIfBirthday();
 
           // 👇 🔥 第四步：在這裡加上 FB 大頭貼更新器！
           // 我們直接把 user 傳給函數，這樣就不用再抓一次 currentUser 了
@@ -254,6 +270,8 @@ class _ProfilePageState extends State<ProfilePage>
 
         setState(() {
           _userId = null;
+          _accountBirthdayDay = null;
+          _isBirthdayToday = false;
           _clearHeartbeatBadge();
           _momentsViewer = null;
           _ownWorldsStream = null;
@@ -460,23 +478,6 @@ class _ProfilePageState extends State<ProfilePage>
     }
   }
 
-  Future<void> _checkIfBirthday() async {
-    final prefs = await SharedPreferences.getInstance();
-    final birthDateString = prefs.getString('birthDate');
-    if (birthDateString == null) return;
-
-    final birthDate = DateTime.parse(birthDateString);
-    final today = DateTime.now();
-
-    if (birthDate.month == today.month && birthDate.day == today.day) {
-      if (mounted) {
-        setState(() {
-          _isBirthdayToday = true;
-        });
-      }
-    }
-  }
-
   void _listenToUserDocument() {
     _userDocSubscription?.cancel();
     if (_userId == null) return;
@@ -486,7 +487,9 @@ class _ProfilePageState extends State<ProfilePage>
       if (!snapshot.exists || !mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
 
       final data = snapshot.data()!;
-
+      if ((data['invitedBy']?.toString().isNotEmpty ?? false) && data['referralRewardClaimed'] != true) {
+        unawaited(_reconcileReferral(uid));
+      }
       unawaited(_syncEquippedAvatarFrame(data));
 
       setState(() {
@@ -526,13 +529,9 @@ class _ProfilePageState extends State<ProfilePage>
             .toList()
             : <Map<String, String>>[];
 
-        // 🌟 3. 生日偵測：直接從資料庫的時間戳記判斷
-        if (data['userBirthday'] != null) {
-          final birthDate = (data['userBirthday'] as Timestamp).toDate();
-          final today = DateTime.now();
-          // 判斷月與日是否相同
-          _isBirthdayToday = (birthDate.month == today.month && birthDate.day == today.day);
-        }
+        // Only the signed-in account's cloud birthday controls the decoration.
+        _accountBirthdayDay = AccountBirthday.fromAccount(data);
+        _isBirthdayToday = AccountBirthday.isToday(_accountBirthdayDay);
       });
 
       // ✨ 同步回本地快取，下次打開 App 速度會更快
@@ -1443,10 +1442,7 @@ class _ProfilePageState extends State<ProfilePage>
     final creationTime =
         user.metadata.creationTime ?? DateTime.now();
 
-    final int hoursSinceCreation =
-        DateTime.now().difference(creationTime).inHours;
-
-    if (hoursSinceCreation > 72) {
+    if (DateTime.now().difference(creationTime) > const Duration(hours: 72)) {
       if (!mounted) return;
 
       ToastUtils.showCenterToast(
@@ -1644,10 +1640,7 @@ class _ProfilePageState extends State<ProfilePage>
     final creationTime =
         user.metadata.creationTime ?? DateTime.now();
 
-    final int hoursSinceCreation =
-        DateTime.now().difference(creationTime).inHours;
-
-    final bool isNewbie = hoursSinceCreation <= 72;
+    final bool isNewbie = DateTime.now().difference(creationTime) <= const Duration(hours: 72);
 
     // 沒綁定，而且已經超過 72 小時，才隱藏整欄
     if (!hasInviter && !isNewbie) {

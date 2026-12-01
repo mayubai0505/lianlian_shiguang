@@ -31,9 +31,15 @@ function createDeletePlayerProfileHandler({db, APP_ID, FieldValue, HttpsError}) 
       ]);
       const changes = [];
       for (const doc of normal.docs) {
-        if (idOf(doc.data()?.playerProfileId) === profileId) {
-          changes.push([doc.ref,{playerProfileId:'default'}]);
-          if (!Object.hasOwn(rooms,doc.id)) rooms[doc.id] = 'default';
+        const mirror = idOf(doc.data()?.playerProfileId);
+        const selected = idOf(originalRooms[doc.id]);
+        if (mirror === profileId || selected === profileId) {
+          // Keep a newer, still-valid explicit selection, otherwise reset both bindings.
+          const next = selected && selected !== profileId &&
+            (selected === 'default' || profiles.some(p => idOf(p?.id) === selected))
+            ? selected : 'default';
+          rooms[doc.id] = next;
+          if (mirror !== next) changes.push([doc.ref,{playerProfileId:next}]);
         }
       }
       let ambiguousLegacyRooms = 0;

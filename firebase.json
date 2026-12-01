@@ -3,13 +3,39 @@
     "public": "build/web",
     "ignore": [
       "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
+      "**/.!(well-known)",
+      "**/node_modules/**",
+      "**/.well-known/.*"
     ],
     "rewrites": [
       {
+        "source": "/character/**",
+        "function": {
+          "functionId": "publicWorkShare",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/world/**",
+        "function": {
+          "functionId": "publicWorkShare",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "**",
         "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "/.well-known/assetlinks.json",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
       }
     ]
   },

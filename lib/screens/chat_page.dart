@@ -1,3 +1,5 @@
+import '../widgets/latest_message_arrow.dart';
+import '../services/chat_status_display.dart';
 import 'dart:async';
 import 'dart:io';
 import 'chat_search_page.dart';
@@ -45,6 +47,7 @@ import 'backpack_page.dart';
 import 'background_settings_page.dart';
 import '../widgets/dice_duel_overlay.dart';
 import '../services/app_constants.dart';
+import '../services/birthday_chat_service.dart';
 import 'desktop_widget_service.dart';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
 import 'package:screenshot/screenshot.dart';
@@ -85,6 +88,8 @@ class ChatMessage {
   // 舊訊息保存自己的狀態，不會被後續最新狀態覆蓋。
   final Map<String, dynamic> statusBar;
   final Map<String, dynamic> statusBarChanges;
+  final int? creatorStatusBodyEnd;
+  final String? creatorStatusTextHash;
 
   ChatMessage({
     required this.id,
@@ -96,6 +101,8 @@ class ChatMessage {
     required this.isAI,
     this.statusBar = const <String, dynamic>{},
     this.statusBarChanges = const <String, dynamic>{},
+    this.creatorStatusBodyEnd,
+    this.creatorStatusTextHash,
   });
 
   // ✨ 從 Firestore 轉回模型的方法 (如果您之後要讀取歷史紀錄會用到)
@@ -113,6 +120,10 @@ class ChatMessage {
       path: data['path'] ?? '',
       timestamp: data['timestamp'] ?? Timestamp.now(),
       isAI: data['sender'] == 'ai', // 如果發送者是 ai，那 isAI 就是 true
+      creatorStatusBodyEnd: data['creatorStatusBodyEnd'] is int
+          ? data['creatorStatusBodyEnd'] as int : null,
+      creatorStatusTextHash: data['creatorStatusTextHash'] is String
+          ? data['creatorStatusTextHash'] as String : null,
       statusBar: rawStatusBar is Map
           ? Map<String, dynamic>.from(rawStatusBar)
           : const <String, dynamic>{},
@@ -275,6 +286,8 @@ class _ChatPageState extends State<ChatPage> {
         'storyLocation': data['storyLocation'],
         'statusBar': data['statusBar'],
         'statusBarChanges': data['statusBarChanges'],
+        'creatorStatusBodyEnd': data['creatorStatusBodyEnd'],
+        'creatorStatusTextHash': data['creatorStatusTextHash'],
       };
     }
     // The active message stream may already have delivered the committed reply.
@@ -297,6 +310,8 @@ class _ChatPageState extends State<ChatPage> {
     } catch (_) { return null; }
   }
 
+  bool _statusBarEnabled = true;
+  bool _statusSettingsSaving = false;
   bool _statusShowMood = false;
   bool _statusShowOutfit = false;
   bool _statusShowRelationship = false;
@@ -314,9 +329,9 @@ class _ChatPageState extends State<ChatPage> {
   // 同一次 App 執行期間保留已看過的聊天室內容。
   // 玩家離開聊天室再回來時，先直接畫上次的訊息，
   // Firestore 再於背景接手同步，不需要每次都先看全螢幕轉圈。
-  static final Map<String, ({List<ChatMessage> messages, ChatMode mode})>
+  static final Map<String, ({List<ChatMessage> messages, ChatMode mode, bool statusBarEnabled})>
       _sessionMessageCache =
-      <String, ({List<ChatMessage> messages, ChatMode mode})>{};
+      <String, ({List<ChatMessage> messages, ChatMode mode, bool statusBarEnabled})>{};
   static const int _previewLimit = 60;
   static const int _previewRoomLimit = 8;
   List<ChatMessage> _entryPreviewMessages = [];
@@ -339,6 +354,7 @@ class _ChatPageState extends State<ChatPage> {
     _sessionMessageCache[key] = (
       messages: messages.take(_previewLimit).toList(growable: false),
       mode: _currentMode ?? ChatMode.gemini,
+      statusBarEnabled: _statusBarEnabled,
     );
     while (_sessionMessageCache.length > _previewRoomLimit) {
       _sessionMessageCache.remove(_sessionMessageCache.keys.first);
@@ -352,7 +368,7 @@ class _ChatPageState extends State<ChatPage> {
     if (key == null) return;
     final cached = _sessionMessageCache[key];
     if (cached == null) return;
-    _sessionMessageCache[key] = (messages: cached.messages, mode: mode);
+    _sessionMessageCache[key] = (messages: cached.messages, mode: mode, statusBarEnabled: cached.statusBarEnabled);
   }
 
   // Only a visual preview; never substitute partial history for _localMessages.
@@ -394,7 +410,6 @@ class _ChatPageState extends State<ChatPage> {
 
   // 🌟 總裁的聊天室監控探針
   bool _isReferralTrackerActive = false; // 是否需要啟動邀請計數器
-  int _currentReferralChatCount = 0; // 本次上線聊了幾句
   int _freeRegenerateCount = 3; // 預設免費 3 次
   bool _hasMonthlyPass = false; // 是否有買月卡 (預設沒有)
   // ✨ 截圖模式專用變數
@@ -964,6 +979,7 @@ class _ChatPageState extends State<ChatPage> {
         cachedRoom != null &&
         cachedRoom.messages.isNotEmpty) {
       _currentMode = cachedRoom.mode;
+      _statusBarEnabled = cachedRoom.statusBarEnabled;
       _entryPreviewMessages = List<ChatMessage>.from(cachedRoom.messages);
 
       debugPrint(
@@ -1074,6 +1090,8 @@ class _ChatPageState extends State<ChatPage> {
     // App 被系統直接關閉時通常不會走 dispose，因此仍能保留最後所在房間。
     unawaited(_clearRememberedChatIfCurrent());
 
+    _storySummaryDisposing = true;
+    _storySummaryBackfillTimer?.cancel();
     _inheritedGenerationTimer?.cancel();
     _dismissChatNotice();
     _chatScrollController.dispose();
@@ -1548,27 +1566,14 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> _checkReferralEligibility() async {
-    if (_userId == null) return;
-
-    final userDoc =
-    await FirebaseFirestore.instance.collection('users').doc(_userId).get();
-    if (!userDoc.exists || !mounted) return;
-
-    final data = userDoc.data() ?? {};
-
-    // 檢查：1. 有被邀請 2. 還沒領過獎勵
-    String? inviterId = data['invitedBy'];
-    bool isClaimed = data['referralRewardClaimed'] ?? true;
-
-    setState(() {
-      if (inviterId != null && !isClaimed) {
-        _isReferralTrackerActive = true;
-        _currentReferralChatCount = data['totalChatMessages'] ?? 0;
-        debugPrint("🎯 偵測到合格被邀請新人！計數器已啟動，目前已聊：$_currentReferralChatCount 句");
-      } else {
-        _isReferralTrackerActive = false;
-      }
-    });
+    final uid = _userId;
+    if (uid == null) return;
+    try {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+      final data = doc.data() ?? {};
+      _isReferralTrackerActive = (data['invitedBy']?.toString().isNotEmpty ?? false) && data['referralRewardClaimed'] != true;
+    } catch (e) { debugPrint('Referral status read failed: $e'); }
   }
 
   void _showReferralSuccessDialog() {
@@ -1995,6 +2000,7 @@ class _ChatPageState extends State<ChatPage> {
         );
 
         _currentMode = restoredMode;
+        _statusBarEnabled = data['statusBarEnabled'] != false;
         unawaited(_readCachedRoomPreview(sessionDocRef));
 
         // 只有舊資料、空值或無效值才校正 Firestore；
@@ -2018,11 +2024,8 @@ class _ChatPageState extends State<ChatPage> {
               characterId: _currentCharacter.id,
             );
             if (!mounted || FirebaseAuth.instance.currentUser?.uid != user.uid) return;
-            unawaited(sessionDocRef.set(
-              {'playerProfileId': resolvedProfileId}, SetOptions(merge: true),
-            ).catchError((Object error) {
-              debugPrint('⚠️ chat entry profile write failed: $error');
-            }));
+            // The later profile refresh (or server) repairs the legacy mirror
+            // transactionally. Never write a stale selection from entry cache.
           } catch (error) {
             debugPrint('⚠️ chat entry legacy profile unavailable: $error');
             // Display existing history; do not persist an invented profile ID.
@@ -2075,6 +2078,7 @@ class _ChatPageState extends State<ChatPage> {
                   ? Map<String, dynamic>.from(rawStatusBarSettings)
                   : <String, dynamic>{};
 
+              _statusBarEnabled = data['statusBarEnabled'] != false;
               _statusShowMood = statusBarSettings['mood'] == true;
               _statusShowOutfit = statusBarSettings['outfit'] == true;
               _statusShowRelationship =
@@ -2179,6 +2183,15 @@ class _ChatPageState extends State<ChatPage> {
           if (mounted)
             setState(() {
               _sessionId = sessionId; // 保持原本帶進來的 ID
+              _statusBarEnabled = true;
+              _statusShowMood = false;
+              _statusShowOutfit = false;
+              _statusShowRelationship = false;
+              _statusShowThought = false;
+              _statusShowWeather = false;
+              _statusShowCurrentState = false;
+              _statusShowAction = false;
+              _statusShowAffinity = false;
               _currentMode = ChatMode.values.firstWhere(
                     (mode) => mode.name == fallbackMode,
                 orElse: () => ChatMode.story,
@@ -2352,6 +2365,15 @@ class _ChatPageState extends State<ChatPage> {
         if (mounted)
           setState(() {
             _sessionId = newSessionRef.id;
+            _statusBarEnabled = true;
+            _statusShowMood = false;
+            _statusShowOutfit = false;
+            _statusShowRelationship = false;
+            _statusShowThought = false;
+            _statusShowWeather = false;
+            _statusShowCurrentState = false;
+            _statusShowAction = false;
+            _statusShowAffinity = false;
             _sessionDocRef = newSessionRef;
             _messagesCollection = newSessionRef.collection('messages');
             _messagesStream = _messagesCollection!
@@ -2790,7 +2812,7 @@ class _ChatPageState extends State<ChatPage> {
     }
 
     // 生日免費與七夕特殊開場由後端判斷，不需要玩家確認付費。
-    if (_isBirthdayFreeToday) {
+    if (await BirthdayChatService.isActive()) {
       return false;
     }
 
@@ -2831,7 +2853,7 @@ class _ChatPageState extends State<ChatPage> {
     final messageText = text.trim();
     final roomLockKey = _roomLockKey;
 
-    if (_isGenerating ||
+    if (_statusSettingsSaving || _isGenerating ||
         _isLoading ||
         generatingRooms.contains(roomLockKey) ||
         _sessionId == null) {
@@ -2843,7 +2865,7 @@ class _ChatPageState extends State<ChatPage> {
     if (paidChatConfirmed == null &&
         billingType == 'chat' &&
         _currentMode == ChatMode.gemini &&
-        !widget.isTestMode) {
+        !widget.isTestMode && !(await BirthdayChatService.isActive())) {
       final used = await _loadTodayFreeGeminiUsed();
       final alreadyConsented = await _hasPaidGeminiConsentToday();
 
@@ -2899,9 +2921,7 @@ class _ChatPageState extends State<ChatPage> {
       // 與 onChanged 儲存共用序列化佇列，避免已送出文字回到輸入框。
       unawaited(_saveDraft(''));
 
-      if (_isReferralTrackerActive) {
-        await _triggerReferralCounter();
-      }
+      // Referral progress is recorded by the backend after a successful turn.
 
       dynamic triggeredEgg;
 
@@ -3916,11 +3936,11 @@ class _ChatPageState extends State<ChatPage> {
   Future<bool> _regenerateAIResponse(
       String aiMessageId,
       String lastUserText,
-      String lastUserMessageId,
+      String lastUserMessageId, {bool paidRegenerateConfirmed = false}
       ) async {
     final currentUser = FirebaseAuth.instance.currentUser;
 
-    if (currentUser == null || _isGenerating || _sessionId == null) {
+    if (currentUser == null || _statusSettingsSaving || _isGenerating || _sessionId == null) {
       return false;
     }
 
@@ -4009,6 +4029,7 @@ class _ChatPageState extends State<ChatPage> {
           String text = data['text']?.toString().trim() ?? '';
           final messageType =
               data['type']?.toString().trim() ?? 'text';
+          if (messageType == 'callEnded') continue;
 
           if (sender == 'user' && messageType == 'sticker') {
             text = _buildStickerAiContext(data);
@@ -4118,14 +4139,14 @@ class _ChatPageState extends State<ChatPage> {
       // ☁️ 只把玩家在「這一間聊天室」啟用的狀態欄欄位送給後端。
       // 全部關閉時會送空陣列，後端即可完全略過 statusBar 生成。
       final List<String> statusBarFields = <String>[
-        if (_statusShowMood) 'mood',
-        if (_statusShowOutfit) 'outfit',
-        if (_statusShowRelationship) 'relationship',
-        if (_statusShowThought) 'thought',
-        if (_statusShowWeather) 'weather',
-        if (_statusShowCurrentState) 'currentState',
-        if (_statusShowAction) 'action',
-        if (_statusShowAffinity) 'affinity',
+        if (_statusBarEnabled && _statusShowMood) 'mood',
+        if (_statusBarEnabled && _statusShowOutfit) 'outfit',
+        if (_statusBarEnabled && _statusShowRelationship) 'relationship',
+        if (_statusBarEnabled && _statusShowThought) 'thought',
+        if (_statusBarEnabled && _statusShowWeather) 'weather',
+        if (_statusBarEnabled && _statusShowCurrentState) 'currentState',
+        if (_statusBarEnabled && _statusShowAction) 'action',
+        if (_statusBarEnabled && _statusShowAffinity) 'affinity',
       ];
 
       final Map<String, dynamic> requestBody = {
@@ -4140,7 +4161,8 @@ class _ChatPageState extends State<ChatPage> {
 // 告訴後端這是重新生成；免費或按模式扣點由後端判斷。
         'isRegenerate': true,
         'regenerateOriginalResponse': regenerateOriginalResponse,
-        'regeneratePaidConfirmed': _freeRegenerateCount <= 0,
+        'regenerateTargetMessageId': aiMessageId,
+        'regeneratePaidConfirmed': paidRegenerateConfirmed,
         'isBirthdayFreebie': false,
         'overrideSystemPrompt': '',
         'sessionId': _sessionId,
@@ -4481,7 +4503,8 @@ class _ChatPageState extends State<ChatPage> {
       );
     }
 
-    if (skipWarning) {
+    if (skipWarning || await BirthdayChatService.isActive()) {
+      if (!mounted) return;
       await continueNow();
       return;
     }
@@ -4573,90 +4596,6 @@ class _ChatPageState extends State<ChatPage> {
 
     if (confirmed == true) {
       await continueNow();
-    }
-  }
-
-  Future<void> _triggerReferralCounter() async {
-    if (_userId == null || !mounted) return;
-
-    final userRef = FirebaseFirestore.instance.collection('users').doc(_userId);
-
-    _currentReferralChatCount++;
-
-    debugPrint(
-      '🗣️ 新人說話了！當前累計：'
-          '$_currentReferralChatCount / 15 句',
-    );
-
-    try {
-      // 每一則都先把進度寫進自己的 users 文件
-      await userRef.update({
-        'totalChatMessages': _currentReferralChatCount,
-      });
-
-      // 未滿 15 句，不呼叫派彩
-      if (_currentReferralChatCount < 15) {
-        return;
-      }
-
-      if (mounted) {
-        setState(() {
-          _isReferralTrackerActive = false;
-        });
-      }
-
-      final callable = FirebaseFunctions.instanceFor(
-        region: 'asia-east1',
-      ).httpsCallable(
-        'claimReferralReward',
-      );
-
-      final result = await callable.call();
-
-      final data = Map<String, dynamic>.from(
-        result.data as Map,
-      );
-
-      final bool rewardGranted = data['rewardGranted'] == true;
-
-      if (!mounted) return;
-
-      if (rewardGranted) {
-        debugPrint(
-          '✅ 星之邀約雙向派彩成功，雙方各獲得 50 花花',
-        );
-
-        _showReferralSuccessDialog();
-      } else {
-        debugPrint(
-          'ℹ️ 星之邀約獎勵已經發放過，不重複派彩',
-        );
-      }
-    } on FirebaseFunctionsException catch (e) {
-      debugPrint(
-        '❌ 星之邀約 Function 失敗：'
-            '${e.code} / ${e.message}',
-      );
-
-      if (mounted) {
-        setState(() {
-          _isReferralTrackerActive = true;
-        });
-      }
-    } catch (e, stackTrace) {
-      debugPrint(
-        '❌ 更新邀請進度或派彩失敗：$e',
-      );
-
-      debugPrintStack(
-        stackTrace: stackTrace,
-      );
-
-      if (mounted) {
-        setState(() {
-          _isReferralTrackerActive = true;
-        });
-      }
     }
   }
 
@@ -5988,26 +5927,9 @@ class _ChatPageState extends State<ChatPage> {
       final int myActualFlowers = _flowerPoints;
 
 // 先取得生日免費狀態，再判斷是否需要扣點。
-      bool isFreeToday;
-
-      if (_hasLoadedBirthdayFreeStatus) {
-        isFreeToday = _isBirthdayFreeToday;
-      } else {
-        try {
-          isFreeToday = await _isBirthdayFreeChatActive();
-
-          _isBirthdayFreeToday = isFreeToday;
-          _hasLoadedBirthdayFreeStatus = true;
-        } catch (e) {
-          debugPrint(
-            '⚠️ 即時確認生日免費狀態失敗：$e',
-          );
-
-          // 查詢失敗時採保守策略：視為非免費，
-          // 真正扣點仍應由後端再次驗證。
-          isFreeToday = false;
-        }
-      }
+      final bool isFreeToday = !widget.isTestMode && billingType == 'chat' && await BirthdayChatService.isActive();
+      _isBirthdayFreeToday = isFreeToday;
+      _hasLoadedBirthdayFreeStatus = true;
 
 // 🌸 決定本次聊天的收費標準
       int messageCost = AppConfig.costDailyChat;
@@ -6370,6 +6292,7 @@ class _ChatPageState extends State<ChatPage> {
           String text = data['text']?.toString().trim() ?? '';
           final messageType =
               data['type']?.toString().trim() ?? 'text';
+          if (messageType == 'callEnded') continue;
 
           if (sender == 'user' && messageType == 'sticker') {
             text = _buildStickerAiContext(data);
@@ -6483,14 +6406,14 @@ class _ChatPageState extends State<ChatPage> {
       // ☁️ 只把玩家在「這一間聊天室」啟用的狀態欄欄位送給後端。
       // 全部關閉時送空陣列，後端即可完全略過 statusBar 生成。
       final List<String> statusBarFields = <String>[
-        if (_statusShowMood) 'mood',
-        if (_statusShowOutfit) 'outfit',
-        if (_statusShowRelationship) 'relationship',
-        if (_statusShowThought) 'thought',
-        if (_statusShowWeather) 'weather',
-        if (_statusShowCurrentState) 'currentState',
-        if (_statusShowAction) 'action',
-        if (_statusShowAffinity) 'affinity',
+        if (_statusBarEnabled && _statusShowMood) 'mood',
+        if (_statusBarEnabled && _statusShowOutfit) 'outfit',
+        if (_statusBarEnabled && _statusShowRelationship) 'relationship',
+        if (_statusBarEnabled && _statusShowThought) 'thought',
+        if (_statusBarEnabled && _statusShowWeather) 'weather',
+        if (_statusBarEnabled && _statusShowCurrentState) 'currentState',
+        if (_statusBarEnabled && _statusShowAction) 'action',
+        if (_statusBarEnabled && _statusShowAffinity) 'affinity',
       ];
 
       final Map<String, dynamic> requestBody = {
@@ -6535,6 +6458,7 @@ class _ChatPageState extends State<ChatPage> {
         "statusBarFields": statusBarFields,
         "persistentInstructions": _persistentInstructions,
         "isBirthdayFreebie": isFreeToday,
+        "birthdayExpectedFree": isFreeToday,
         "isQixiOpening": isQixiOpening,
         "overrideSystemPrompt": overridePrompt ?? "",
         "sessionId": widget.isTestMode ? _testSessionId : _sessionId,
@@ -6959,6 +6883,10 @@ class _ChatPageState extends State<ChatPage> {
                     isAI: true,
                     statusBar: aiStatusBar,
                     statusBarChanges: aiStatusBarChanges,
+                    creatorStatusBodyEnd: responseData['creatorStatusBodyEnd'] is int
+                        ? responseData['creatorStatusBodyEnd'] as int : null,
+                    creatorStatusTextHash: responseData['creatorStatusTextHash'] is String
+                        ? responseData['creatorStatusTextHash'] as String : null,
                   ),
                 );
               }
@@ -7257,12 +7185,7 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   // 檢查今天是否為生日免費日
-  Future<bool> _isBirthdayFreeChatActive() async {
-    final prefs = await SharedPreferences.getInstance();
-    final todayString = DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final lastTriggerDate = prefs.getString('lastBirthdayTriggerDate');
-    return lastTriggerDate == todayString;
-  }
+  Future<bool> _isBirthdayFreeChatActive() => BirthdayChatService.isActive();
 
   Future<void> _handleTaskProgressAfterSendingMessage() async {
     if (_userId == null) return;
@@ -7368,6 +7291,13 @@ class _ChatPageState extends State<ChatPage> {
     _pointsSubscription =
         _db.collection('users').doc(userId).snapshots().listen((snapshot) {
           if (snapshot.exists && snapshot.data()!.containsKey('flowerPoints')) {
+            if (mounted && FirebaseAuth.instance.currentUser?.uid == userId &&
+                _isReferralTrackerActive && snapshot.data()?['referralRewardClaimed'] == true) {
+              _isReferralTrackerActive = false;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && FirebaseAuth.instance.currentUser?.uid == userId) _showReferralSuccessDialog();
+              });
+            }
             if (mounted) {
               if (mounted)
                 setState(() {
@@ -7615,12 +7545,33 @@ class _ChatPageState extends State<ChatPage> {
           // 將目前選中的玩家檔案同步寫回聊天室，讓後端 RAG 後續能直接依 session 分流。
           final sessionRef = _sessionDocRef;
           if (hasResolvedProfile && sessionRef != null && sessionRef.id == roomId && !widget.isTestMode) {
-            await sessionRef.set(
-              {'playerProfileId': resolvedProfileId},
-              SetOptions(merge: true),
-            ).catchError((error) {
+            try {
+              await _db.runTransaction<void>((tx) async {
+                final latestUser = await tx.get(_db.collection('users').doc(user.uid));
+                final latestRoom = await tx.get(sessionRef);
+                if (FirebaseAuth.instance.currentUser?.uid != user.uid ||
+                    revision != _profileCheckRevision || !latestRoom.exists) return;
+                final room = latestRoom.data() as Map<String, dynamic>?;
+                if (room == null || room['userId'] != user.uid ||
+                    room['characterId']?.toString() != characterId) return;
+                final latestData = latestUser.data() ?? <String, dynamic>{};
+                final rooms = latestData['roomProfiles'];
+                final selected = rooms is Map ? (rooms[roomId] ?? '').toString().trim() : '';
+                final mirror = (room['playerProfileId'] ?? '').toString().trim();
+                // Only repair a stale/missing mirror if the current selection
+                // still supports this exact ID. A newer selection must win.
+                final profiles = latestData['profiles'];
+                if (!latestUser.exists || (resolvedProfileId != 'default' &&
+                    (profiles is! List || !profiles.any((p) => p is Map &&
+                        p['id']?.toString().trim() == resolvedProfileId &&
+                        (p['name'] ?? '').toString().trim().isNotEmpty)))) return;
+                if (selected.isNotEmpty && selected != resolvedProfileId) return;
+                if (selected.isEmpty && mirror.isNotEmpty && mirror != resolvedProfileId) return;
+                if (mirror != resolvedProfileId) tx.update(sessionRef, {'playerProfileId': resolvedProfileId});
+              });
+            } catch (error) {
               debugPrint('⚠️ 同步聊天室玩家檔案 ID 失敗：$error');
-            });
+            }
           }
         }
       }
@@ -7634,6 +7585,28 @@ class _ChatPageState extends State<ChatPage> {
   static final Map<String, int> _pendingStorySummaryTurns = <String, int>{};
   static final Set<String> _storySummaryInFlightRooms = <String>{};
   static final Map<String, DateTime> _storySummaryRetryAfter = <String, DateTime>{};
+
+  Timer? _storySummaryBackfillTimer;
+  int _storySummaryAutoRuns = 0;
+  bool _storySummaryDisposing = false;
+  static const int _maxStorySummaryAutoRuns = 3;
+
+  // Bounded retry of committed backfill or transient failures, scoped to this room.
+  // Never automatically retry a content-filtered response.
+  void _scheduleStorySummaryBackfill(String roomKey, {int delaySeconds = 65}) {
+    if (!mounted || _storySummaryDisposing ||
+        _storySummaryAutoRuns >= _maxStorySummaryAutoRuns ||
+        _storySummaryRoomKey() != roomKey) return;
+    _storySummaryBackfillTimer?.cancel();
+    _storySummaryBackfillTimer = Timer(Duration(seconds: delaySeconds), () {
+      _storySummaryBackfillTimer = null;
+      if (!mounted || _storySummaryDisposing ||
+          _storySummaryRoomKey() != roomKey ||
+          _storySummaryAutoRuns >= _maxStorySummaryAutoRuns) return;
+      _storySummaryAutoRuns++;
+      unawaited(_triggerStorySummary(onEntry: true));
+    });
+  }
 
   String? _storySummaryRoomKey() {
     final uid = FirebaseAuth.instance.currentUser?.uid;
@@ -7689,6 +7662,8 @@ class _ChatPageState extends State<ChatPage> {
     final summaryCharacterId = widget.characterId;
     final summaryCharacterName = _currentCharacter.name;
     final summaryPlayerName = _playerNickname;
+    _storySummaryBackfillTimer?.cancel();
+    _storySummaryBackfillTimer = null;
     _storySummaryInFlightRooms.add(roomKey);
     try {
       // The backend now reads a bounded chronological batch directly from the
@@ -7696,6 +7671,7 @@ class _ChatPageState extends State<ChatPage> {
       // Do not send an old account's pending request after sign-out/switch.
       if (FirebaseAuth.instance.currentUser?.uid != user.uid) return;
       final idToken = await user.getIdToken();
+      if (FirebaseAuth.instance.currentUser?.uid != user.uid || _storySummaryRoomKey() != roomKey) return;
 
       if (idToken == null || idToken.isEmpty) {
         debugPrint(
@@ -7736,6 +7712,17 @@ class _ChatPageState extends State<ChatPage> {
           result['success'] == true) {
         if (result['reason'] == 'cooldown_or_processing') {
           _storySummaryRetryAfter[roomKey] = DateTime.now().add(const Duration(seconds: 60));
+          _scheduleStorySummaryBackfill(roomKey);
+          return;
+        }
+        // A skipped response did not commit any messages. Keep the trigger
+        // hint; a competing committed batch may need a bounded follow-up.
+        if (result['skipped'] == true) {
+          _storySummaryRetryAfter[roomKey] = DateTime.now().add(const Duration(seconds: 60));
+          debugPrint('📖 劇情摘要略過：${result['reason']}');
+          if (result['reason'] == 'already_exists' && result['hasMore'] == true) {
+            _scheduleStorySummaryBackfill(roomKey);
+          }
           return;
         }
         final remaining = max(0, (_pendingStorySummaryTurns[roomKey] ?? 0) - turnsAtStart);
@@ -7746,15 +7733,25 @@ class _ChatPageState extends State<ChatPage> {
         }
         _storySummaryRetryAfter.remove(roomKey);
         debugPrint('📖 劇情摘要：${result['reason'] ?? 'updated'}，仍有待整理：${result['hasMore'] == true}');
+        if (result['hasMore'] == true &&
+            result['processedMessages'] is num &&
+            (result['processedMessages'] as num) > 0) {
+          _scheduleStorySummaryBackfill(roomKey);
+        }
       } else {
         final filtered = result['error'] == 'SUMMARY_CONTENT_FILTERED';
         final seconds = filtered || result['retryAfterSeconds'] == 120 ? 120 : 60;
         _storySummaryRetryAfter[roomKey] = DateTime.now().add(Duration(seconds: seconds));
         debugPrint('⚠️ 劇情摘要失敗：${response.statusCode}，保留待處理輪數，${seconds}秒後才允許再試');
+        final status = response.statusCode;
+        if (!filtered && (status == 408 || status == 409 || status == 429 || status >= 500)) {
+          _scheduleStorySummaryBackfill(roomKey, delaySeconds: seconds + 5);
+        }
       }
     } catch (e) {
       _storySummaryRetryAfter[roomKey] = DateTime.now().add(const Duration(seconds: 60));
       debugPrint('⚠️ 劇情摘要發送失敗，保留待處理輪數：${e.runtimeType}');
+      _scheduleStorySummaryBackfill(roomKey);
     } finally {
       _storySummaryInFlightRooms.remove(roomKey);
     }
@@ -9697,6 +9694,12 @@ class _ChatPageState extends State<ChatPage> {
 
   void _showStatusBarSettings() {
     final l10n = AppLocalizations.of(context)!;
+    if (_statusSettingsSaving || _isGenerating || _isRegenerating || _isLoading ||
+        (!widget.isTestMode && _sessionId == null)) return;
+    final settingsSession = _sessionId;
+    final settingsOwner = FirebaseAuth.instance.currentUser?.uid;
+    bool tempEnabled = _statusBarEnabled;
+    bool saving = false;
     bool tempShowMood = _statusShowMood;
     bool tempShowOutfit = _statusShowOutfit;
     bool tempShowRelationship = _statusShowRelationship;
@@ -9726,7 +9729,7 @@ class _ChatPageState extends State<ChatPage> {
             }) {
               return InkWell(
                 borderRadius: BorderRadius.circular(18),
-                onTap: () => onChanged(!value),
+                onTap: tempEnabled && !saving ? () => onChanged(!value) : null,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   padding: const EdgeInsets.symmetric(
@@ -9860,7 +9863,21 @@ class _ChatPageState extends State<ChatPage> {
 
                     const SizedBox(height: 20),
 
-                    GridView.count(
+                      Material(
+                        color: Colors.transparent,
+                        child: SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(statusMasterLabel(context)),
+                          subtitle: Text(statusMasterDescription(context)),
+                          value: tempEnabled,
+                          onChanged: saving ? null : (value) =>
+                              sheetSetState(() => tempEnabled = value),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    Opacity(
+                      opacity: tempEnabled ? 1.0 : 0.5,
+                      child: GridView.count(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       crossAxisCount: 2,
@@ -9950,13 +9967,14 @@ class _ChatPageState extends State<ChatPage> {
                         ),
                       ],
                     ),
+                    ),
                     const SizedBox(height: 22),
 
                     SizedBox(
                       width: double.infinity,
                       height: 50,
                       child: FilledButton(
-                        onPressed: () async {
+                        onPressed: saving ? null : () async {
                           final Map<String, bool> newSettings = <String, bool>{
                             'mood': tempShowMood,
                             'outfit': tempShowOutfit,
@@ -9968,9 +9986,20 @@ class _ChatPageState extends State<ChatPage> {
                             'affinity': tempShowAffinity,
                           };
 
-                          // 先更新畫面，讓玩家按下完成後立即生效。
+                          sheetSetState(() => saving = true);
+                          _statusSettingsSaving = true;
+                          final saved = await _saveStatusBarSettings(newSettings, tempEnabled);
+                          _statusSettingsSaving = false;
+                          if (!mounted || _sessionId != settingsSession ||
+                              FirebaseAuth.instance.currentUser?.uid != settingsOwner) return;
+                          if (!saved) {
+                            if (sheetContext.mounted) sheetSetState(() => saving = false);
+                            _showCenterToast(l10n.chat_generic_error, isError: true);
+                            return;
+                          }
                           if (mounted) {
                             setState(() {
+                              _statusBarEnabled = tempEnabled;
                               _statusShowMood = tempShowMood;
                               _statusShowOutfit = tempShowOutfit;
                               _statusShowRelationship = tempShowRelationship;
@@ -9982,22 +10011,23 @@ class _ChatPageState extends State<ChatPage> {
                             });
                           }
 
-                          Navigator.pop(sheetContext);
+                          final key = _messageCacheKey(settingsSession ?? '');
+                          final cached = key == null ? null : _sessionMessageCache[key];
+                          if (key != null && cached != null) {
+                            _sessionMessageCache[key] = (messages: cached.messages,
+                                mode: cached.mode, statusBarEnabled: tempEnabled);
+                          }
+                          if (sheetContext.mounted) Navigator.pop(sheetContext);
 
-                          // 再把設定寫進目前聊天室；不同 sessionId 互不影響。
-                          await _saveStatusBarSettings(newSettings);
                         },
                         style: FilledButton.styleFrom(
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
                           ),
                         ),
-                        child: Text(
-                          l10n.chatSettingsDone,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                        child: saving
+                            ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                            : Text(l10n.chatSettingsDone, style: const TextStyle(fontWeight: FontWeight.w700)),
                       ),
                     ),
                     ],
@@ -10011,19 +10041,19 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
-  Future<void> _saveStatusBarSettings(
-      Map<String, bool> settings,
+  Future<bool> _saveStatusBarSettings(
+      Map<String, bool> settings, bool enabled,
       ) async {
     // 測試聊天室沒有正式 Firestore chat session；保留本機狀態即可。
     if (widget.isTestMode) {
       debugPrint('🧪 測試聊天室：狀態欄設定僅保留於本機');
-      return;
+      return true;
     }
 
     final String sessionId = (_sessionId ?? widget.sessionId ?? '').trim();
     if (sessionId.isEmpty) {
       debugPrint('⚠️ 狀態欄設定未儲存：聊天室尚未取得 sessionId');
-      return;
+      return false;
     }
 
     try {
@@ -10034,20 +10064,18 @@ class _ChatPageState extends State<ChatPage> {
           .collection('chat_sessions')
           .doc(sessionId);
 
-      await sessionRef.set(
+      await sessionRef.update(
         <String, dynamic>{
-          'statusBarSettings': settings,
+          for (final entry in settings.entries) 'statusBarSettings.${entry.key}': entry.value,
+          'statusBarEnabled': enabled,
         },
-        SetOptions(merge: true),
       );
 
-      // 如果目前已經有 session ref，也同步保持同一份參照。
-      _sessionDocRef ??= sessionRef;
-
-      debugPrint('☁️ 狀態欄設定已儲存：session=$sessionId, settings=$settings');
+      return true;
     } catch (e) {
       // 儲存失敗不能讓聊天室崩潰；目前畫面上的選擇仍維持。
       debugPrint('⚠️ 儲存狀態欄設定失敗：$e');
+      return false;
     }
   }
 
@@ -11508,7 +11536,7 @@ class _ChatPageState extends State<ChatPage> {
                   }
                   final String rawDisplayText = isUser
                       ? msg.text
-                      : _getCleanAiMessage(msg.text);
+                      : _getCleanAiMessage(_visibleAiRawText(msg));
 
                   final String baseDisplayText = rawDisplayText
                       .replaceAll('(玩家名字)', _playerNickname)
@@ -11849,7 +11877,7 @@ class _ChatPageState extends State<ChatPage> {
         final bool isSystem = msg.sender == 'system';
         final String rawDisplayText = isUser
             ? msg.text
-            : _getCleanAiMessage(msg.text);
+            : _getCleanAiMessage(_visibleAiRawText(msg));
         final String baseDisplayText = rawDisplayText
             .replaceAll('(玩家名字)', _playerNickname)
             .replaceAll('{{玩家名字}}', _playerNickname)
@@ -12229,7 +12257,10 @@ class _ChatPageState extends State<ChatPage> {
     final l10n = AppLocalizations.of(context)!;
 
     try {
-      if (_freeRegenerateCount <= 0) {
+      final birthdayFree = !widget.isTestMode && await BirthdayChatService.isActive();
+      if (!mounted) return;
+      bool paidRegenerateConfirmed = false;
+      if (_freeRegenerateCount <= 0 && !birthdayFree) {
         final cost = switch (_currentMode?.name ?? 'story') {
           'story' => 5,
           'immersive' => 7,
@@ -12253,6 +12284,7 @@ class _ChatPageState extends State<ChatPage> {
           ),
         );
         if (confirmed != true || !mounted) return;
+        paidRegenerateConfirmed = true;
       }
 
       if (_messagesCollection == null) {
@@ -12266,7 +12298,7 @@ class _ChatPageState extends State<ChatPage> {
       final prefs = await SharedPreferences.getInstance();
       final skipWarning = prefs.getBool('hide_regenerate_warning') ?? false;
 
-      if (!skipWarning && _freeRegenerateCount > 0) {
+      if (!skipWarning && _freeRegenerateCount > 0 && !birthdayFree) {
         bool dontShowAgain = false;
         final confirmed = await showDialog<bool>(
           context: context,
@@ -12378,6 +12410,7 @@ class _ChatPageState extends State<ChatPage> {
         aiMessageId,
         userMessageText,
         querySnapshot.docs[1].id,
+        paidRegenerateConfirmed: paidRegenerateConfirmed,
       );
 
       if (!regenerateSucceeded) return;
@@ -12890,8 +12923,24 @@ class _ChatPageState extends State<ChatPage> {
     return rawValue;
   }
 
+  String _visibleAiRawText(ChatMessage message) {
+    if (_statusBarEnabled || !message.isAI) return message.text;
+    final text = message.text;
+    final end = message.creatorStatusBodyEnd;
+    final hash = message.creatorStatusTextHash;
+    if (end != null || hash != null) {
+      if (end != null && end > 0 && end < text.length &&
+          hash == sha256.convert(utf8.encode(text)).toString()) {
+        return text.substring(0, end).trimRight();
+      }
+      // An edited or otherwise changed message must not use an obsolete boundary.
+      return text;
+    }
+    return legacyVisibleStoryText(text, _currentCharacter.customOutputFormat);
+  }
+
   String _injectAiStatusLines(ChatMessage message, String displayText) {
-    if (!message.isAI || message.statusBar.isEmpty) {
+    if (!_statusBarEnabled || !message.isAI || message.statusBar.isEmpty) {
       return displayText;
     }
 
@@ -12938,6 +12987,15 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Widget _buildMessageList(List<ChatMessage> messages, {bool isEntryPreview = false}) {
+    final list = _buildMessageListContents(messages, isEntryPreview: isEntryPreview);
+    return LatestMessageArrow(
+      controller: _chatScrollController,
+      enabled: !isEntryPreview && !_isScreenshotMode && !_isMultiSelectMode,
+      child: list,
+    );
+  }
+
+  Widget _buildMessageListContents(List<ChatMessage> messages, {bool isEntryPreview = false}) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
 
@@ -13132,7 +13190,7 @@ class _ChatPageState extends State<ChatPage> {
 
             String rawDisplayText = isUserMessage
                 ? message.text
-                : _getCleanAiMessage(message.text);
+                : _getCleanAiMessage(_visibleAiRawText(message));
 
             final displayText = isUserMessage
                 ? rawDisplayText

@@ -1,0 +1,90 @@
+'use strict';
+// Regular characters only. A stored instant is UTC; visible Gregorian story time
+// is always Taipei wall-clock time. Never parse display text with Date(string).
+const OFFSET = 8 * 3600000;
+const pad = n => String(n).padStart(2, '0');
+const part = h => h < 5 ? '凌晨' : h < 7 ? '清晨' : h < 12 ? '早上' : h < 13 ? '中午' : h < 17 ? '下午' : h < 19 ? '傍晚' : h < 23 ? '晚上' : '深夜';
+const DATE_TIME = /^(\d{4})([\/.-])(\d{1,2})\2(\d{1,2})([ \t]*)(凌晨|清晨|早上|上午|中午|下午|傍晚|黃昏|晚上|夜晚|深夜|半夜)?([ \t]*)(\d{1,2})([:：])([0-5]\d)(?!\d)/u;
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/u;
+const HEADER = /^([ \t]*(?:時間|时间|當前時間|当前时间|目前時間|目前时间|故事時間|故事时间|時刻|时刻)[ \t]*[：:][ \t]*)(.*)$/u;
+const CALENDAR = /^([ \t]*(?:📅|📆|🗓️?|🕒|🕰️?|⏰|⌚)(?:[ \t]*(?:日期時間|日期时间|日期|時間|时间|當前時間|当前时间|故事時間|故事时间|時刻|时刻))?[ \t]*[：:][ \t]*)(.*)$/u;
+function parts(date) {
+  const d = new Date(date.getTime()+OFFSET);
+  return {year:d.getUTCFullYear(), month:d.getUTCMonth()+1, day:d.getUTCDate(), hour:d.getUTCHours(), minute:d.getUTCMinutes(),yearKnown:true,dateKnown:true};
+}
+function instant(c) {
+  if (!c || ![c.year,c.month,c.day,c.hour,c.minute].every(Number.isInteger) || c.year<100 || c.year>9999 || c.hour<0 || c.hour>23 || c.minute<0 || c.minute>59) return null;
+  const d=new Date(Date.UTC(c.year,c.month-1,c.day,c.hour,c.minute)-OFFSET);
+  const p=parts(d);
+  return ['year','month','day','hour','minute'].every(k=>p[k]===c[k]) ? d : null;
+}
+function parseDisplay(value) {
+  const s=String(value||'').trim();
+  if (ISO.test(s)) {const d=new Date(s);return Number.isFinite(d.getTime())?d:null;}
+  const m=s.match(DATE_TIME);
+  if (!m || !/^(?:[ \t]*$|[ \t]*[｜|])/u.test(s.slice(m[0].length))) return null;
+  let h=Number(m[8]); const period=m[6]||'';
+  if (/^(?:下午|傍晚|黃昏|晚上|夜晚|深夜)$/u.test(period) && h<12) h+=12;
+  if (/^(?:凌晨|清晨|早上|上午|半夜)$/u.test(period) && h===12) h=0;
+  return instant({year:+m[1],month:+m[3],day:+m[4],hour:h,minute:+m[10]});
+}
+function parseStored(value) {
+  if (value instanceof Date) return Number.isFinite(value.getTime())?value:null;
+  if (value && typeof value.toDate==='function') return parseStored(value.toDate());
+  if (typeof value!=='string') return null;
+  return parseDisplay(value);
+}
+function display(date) {const p=parts(date);return `${p.year}/${pad(p.month)}/${pad(p.day)} ${part(p.hour)}${pad(p.hour)}:${pad(p.minute)}`;}
+function editedHeader(message) {
+  if (!message || message.isEdited!==true || !(message.sender==='ai'||message.role==='assistant') || !message.editedAt) return null;
+  // Only the top-level system header, never dialogue, past events or a footer.
+  const lines=String(message.text||message.content||'').trimStart().split(/\r?\n/u);
+  const match=lines[0]?.match(HEADER);
+  if (!match || !/^\s*(?:地點|地点|位置|所在位置)\s*[：:]/u.test(lines[1]||'')) return null;
+  return parseDisplay(match[2]);
+}
+function canonicalEnd({base,planned,regenerate,explicit,narratedMinutes}) {
+  if (regenerate) return base;
+  if (explicit) return planned;
+  if (Number.isInteger(narratedMinutes)&&narratedMinutes>=1&&narratedMinutes<=43200) {
+    return new Date(new Date(base).getTime()+narratedMinutes*60000).toISOString();
+  }
+  return planned;
+}
+function alignValue(value,date) {
+  const m=String(value).match(DATE_TIME);
+  const p=parts(date);
+  if (m && /^(?:[ \t]*$|[ \t]*[｜|])/u.test(value.slice(m[0].length))) {
+    const shownPart=m[6]?part(p.hour):'';
+    return `${p.year}${m[2]}${String(p.month).padStart(m[3].length,'0')}${m[2]}${String(p.day).padStart(m[4].length,'0')}${m[5]}${shownPart}${m[7]}${pad(p.hour)}${m[9]}${pad(p.minute)}${value.slice(m[0].length)}`;
+  }
+  if (ISO.test(String(value).trim())) return display(date);
+  return value;
+}
+function syncModernRows(text,date,{guard,template,displayHeader=display(date)}={}) {
+  let source=String(text||'');
+  const lines=source.split('\n');
+  // Header is strictly at the top, paired with location. Preserve line/label.
+  const head=lines[0]?.match(HEADER);
+  if (head && /^\s*(?:地點|地点|位置|所在位置)\s*[：:]/u.test(lines[1]||'')) {
+    const newValue=alignValue(head[2],date);
+    // Keep fictional calendars untouched; only change recognized modern time.
+    if (DATE_TIME.test(head[2]) || ISO.test(head[2].trim())) lines[0]=head[1]+newValue;
+    else if (/^(?:(?:凌晨|清晨|早上|上午|中午|下午|傍晚|黃昏|晚上|夜晚|深夜|半夜)\s*)?\d{1,2}[:：][0-5]\d$/u.test(head[2].trim())) lines[0]=head[1]+displayHeader;
+  }
+  source=lines.join('\n');
+  if (!guard || !template) return source;
+  let body;
+  try {body=String(guard.bodyOnly(source)||'').trimEnd();} catch (_) {return source;}
+  if (!body || body.length>=source.length || !source.startsWith(body)) return source;
+  const footer=source.slice(body.length);
+  const authored=String(template).split(/\r?\n/u).map(l=>l.match(CALENDAR)||l.match(HEADER)).filter(Boolean).map(m=>m[1].replace(/\s/g,'').replace(/：/g,':'));
+  // Only authored current-time rows in the creator footer. Preserve suffix
+  // (location, counters), unrelated fields, dialogue and non-Gregorian calendars.
+  return body+footer.split('\n').map(l=>{
+    const row=l.match(CALENDAR)||l.match(HEADER);
+    if (!row || !authored.includes(row[1].replace(/\s/g,'').replace(/：/g,':'))) return l;
+    return row[1]+alignValue(row[2],date);
+  }).join('\n');
+}
+module.exports={parts,instant,parseStored,parseDisplay,display,editedHeader,canonicalEnd,syncModernRows};

@@ -1,6 +1,7 @@
 'use strict';
 const {isDefaultProfile, defaultCharacterMemories, prepareDefaultCharacterMemory} = require('./default_character');
 const {indexPayload} = require('./search_index');
+const {validateStoryCoreFact, STORY_MODES} = require('./story_core_facts');
 // V83: original savePlayerMemoryIfNeeded body retained; dependencies are injected.
 function createPlayerMemorySaver({extractPlayerMemory, canonicalizeMemoryFactKey, repairMemoryScope, APP_ID, resolveEffectivePlayerProfileId, db, normalizeMemoryFactValue, FieldValue}) {
 async function savePlayerMemoryIfNeeded({
@@ -113,11 +114,16 @@ async function savePlayerMemoryIfNeeded({
   const confidence = Number(extracted.confidence || 0);
   let memoryText = String(extracted.memory || "").trim();
   let memoryScope = String(extracted.scope || "none").trim().toLowerCase();
-  const factKey = canonicalizeMemoryFactKey(extracted.factKey, {
+  const requestedCore = Boolean(extracted.storyCore) || String(extracted.factKey || '').startsWith('worldline.core');
+  const coreFact = requestedCore && STORY_MODES.has(chatMode) && extracted.factKey === 'worldline.core' ? validateStoryCoreFact(extracted, evidenceSource) : null;
+  // The legacy HTTP path has no authoritative message ID/hash. Never accept new core facts from it.
+  if (requestedCore && (!coreFact || !userMessageId || !sourceHashes.user)) return null;
+  const factKey = coreFact?.factKey || canonicalizeMemoryFactKey(extracted.factKey, {
     userMessage: evidenceText || userMessage,
     category: extracted.category,
   });
-  const factValue = String(extracted.factValue || "").trim().slice(0, 240);
+  const factValue = coreFact?.factValue || String(extracted.factValue || "").trim().slice(0, 240);
+  if (coreFact) memoryText = `${canonicalPlayerName}：${coreFact.evidence}`;
 
   memoryScope = repairMemoryScope({
     scope: memoryScope,
@@ -203,7 +209,7 @@ async function savePlayerMemoryIfNeeded({
 
   try {
     const crypto = require('crypto');
-    const nowSource = sourceTimestamp || FieldValue.serverTimestamp();
+    let nowSource = sourceTimestamp || FieldValue.serverTimestamp();
     const chosenMessageId = sourceRole === 'user' ? userMessageId : sourceMessageId;
     const evidenceFields = {
       sourceRole, evidence: evidenceText,
@@ -227,23 +233,42 @@ async function savePlayerMemoryIfNeeded({
         String((Array.isArray(owner.profiles) ? owner.profiles : []).find(x => String(x?.id || '').trim() === safeProfileId)?.name || '').trim();
       if (!roomNow.exists || !ownerNow.exists || room.userId !== userId || String(room.characterId || '') !== characterId ||
           !(mirror || selected) || (mirror && mirror !== safeProfileId) || (selected && selected !== safeProfileId) || nowName !== canonicalPlayerName) return null;
+      if (coreFact) {
+        const original = await transaction.get(roomRef.collection('messages').doc(userMessageId));
+        const raw = original.data() || {};
+        const text = String(raw.text || '');
+        if (!original.exists || !(raw.sender === 'user' || raw.role === 'user') || raw.sender === 'ai' || raw.role === 'assistant' ||
+            crypto.createHash('sha256').update(text).digest('hex') !== sourceHashes.user ||
+            text.trim() !== evidenceSource.trim() || !validateStoryCoreFact(extracted,text) || !millis(raw.timestamp)) return null;
+        nowSource = raw.timestamp;
+        evidenceFields.sourceTimestamp = nowSource;
+      }
       const exact = await transaction.get(memoriesRef.where('factKey', '==', factKey).limit(100));
       // Compatibility: include older free-key aliases in a recent bounded window.
       const recent = await transaction.get(memoriesRef.orderBy('timestamp', 'desc').limit(60));
       const primarySnapshot = await transaction.get(primaryRef);
+      if (coreFact && primarySnapshot.exists) {
+        const previous = primarySnapshot.data() || {};
+        // A background replay must not restore a user-deleted or user-edited memory.
+        if (previous.deletedByUser === true || (previous.storyCore && previous.text !== `${previous.playerNameSnapshot}：${previous.evidence}`)) {
+          if (!millis(nowSource) || millis(nowSource) <= millis(previous.updatedAt || previous.sourceTimestamp)) return null;
+        }
+        if (millis(previous.sourceTimestamp) > millis(nowSource)) return null;
+      }
       const byId = new Map([...exact.docs, ...recent.docs].map(doc => [doc.id, doc]));
       if (primarySnapshot.exists) byId.set(primarySnapshot.id, primarySnapshot);
       const conflicts = [...byId.values()].filter(doc => doc.data()?.active !== false &&
          (memoryScope !== 'session' || String(doc.data()?.playerProfileId || '') === safeProfileId) &&
         canonicalizeMemoryFactKey(doc.data()?.factKey, {category: doc.data()?.category}) === factKey);
       const latest = conflicts.sort((a,b) => millis(b.data()?.sourceTimestamp || b.data()?.timestamp) - millis(a.data()?.sourceTimestamp || a.data()?.timestamp))[0];
-      if (latest && millis(sourceTimestamp) && millis(latest.data()?.sourceTimestamp || latest.data()?.timestamp) > millis(sourceTimestamp)) return null;
+      if (latest && millis(nowSource) && millis(latest.data()?.sourceTimestamp || latest.data()?.timestamp) > millis(nowSource)) return null;
       const old = latest?.data() || {};
       const same = latest && normalizeMemoryFactValue(old.factValue) === normalizeMemoryFactValue(factValue);
       transaction.set(primaryRef, {
         text: memoryText.slice(0, 900), scope: memoryScope,
         playerProfileId: safeProfileId, playerNameSnapshot: canonicalPlayerName, characterId, sessionId: safeSessionId || null,
         category: extracted.category || 'personal', factKey, factValue: factValue || null,
+        ...(coreFact ? {storyCore:coreFact.storyCore,coreFactProfile:safeProfileId} : {}),
         confidence, source: 'auto', sourceMessage: String(userMessage || '').slice(0, 500),
         isFavorite: old.isFavorite === true, important: /^(relationship\.|worldline\.|important_event\.)/.test(factKey),
         active: true, ...evidenceFields,

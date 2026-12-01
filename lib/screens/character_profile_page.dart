@@ -1,4 +1,6 @@
+// SHARED_WORK_LINKS_V2
 import '../services/tutorial_seen_sync.dart';
+import '../services/shared_work_links.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
@@ -44,6 +46,7 @@ class CharacterProfilePage extends StatefulWidget {
 
   // 📈 從哪一個推薦入口進來
   final String? analyticsSource;
+  final bool startSharedStory;
 
   const CharacterProfilePage({
     super.key,
@@ -52,6 +55,7 @@ class CharacterProfilePage extends StatefulWidget {
     this.sessionId,
     this.initialAffection,
     this.analyticsSource,
+    this.startSharedStory = false,
   });
 
   @override
@@ -102,7 +106,7 @@ class _CharacterProfilePageState extends State<CharacterProfilePage>
   String? _lastTranslationRequestLocale;
   bool _translationRequestInFlight = false;
   String _getCharacterShareAppLink() {
-    return 'https://lianlianshiguang.web.app/download/';
+    return sharedWorkUrl('character', widget.characterId);
   }
 
   String _buildCharacterShareText() {
@@ -360,6 +364,11 @@ class _CharacterProfilePageState extends State<CharacterProfilePage>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    if (widget.startSharedStory) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _startSharedStory();
+      });
+    }
 
     _echoesStream = FirebaseFirestore.instance
         .collection('artifacts')
@@ -1207,6 +1216,21 @@ class _CharacterProfilePageState extends State<CharacterProfilePage>
     }
   }
 
+  Future<void> _startSharedStory() async {
+    if (_isNavigating || !mounted || FirebaseAuth.instance.currentUser == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _isNavigating = true);
+    try {
+      _recordRecommendationChatStart();
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => ChatPage(
+        character: widget.character, chatMode: "story", selectedLanguage: l10n.ai_chat_language,
+        forceNewRoom: true, characterId: widget.character.id,
+      )));
+    } finally {
+      if (mounted) setState(() => _isNavigating = false);
+    }
+  }
+
   Future<void> _showCharacterSharePreview(
       BuildContext sourceButtonContext,
       ) async {
@@ -1243,6 +1267,7 @@ class _CharacterProfilePageState extends State<CharacterProfilePage>
                   fit: BoxFit.contain,
                   child: _buildCharacterShareCard(),
                 ),
+                sharedWorkShareActions(dialogContext, _getCharacterShareAppLink(), _buildCharacterShareText()),
                 const SizedBox(height: 14),
                 SizedBox(
                   width: previewWidth,
@@ -3148,30 +3173,7 @@ class _CharacterProfilePageState extends State<CharacterProfilePage>
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      onPressed: () async {
-                        if (_isNavigating) return;
-                        setState(() {
-                          _isNavigating = true;
-                        });
-                        _recordRecommendationChatStart();
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => ChatPage(
-                              character: widget.character,
-                              chatMode: "story",
-                              selectedLanguage: l10n.ai_chat_language,
-                              forceNewRoom: true,
-                              characterId: widget.character.id,
-                            ),
-                          ),
-                        );
-                        if (mounted) {
-                          setState(() {
-                            _isNavigating = false;
-                          });
-                        }
-                      },
+                      onPressed: _startSharedStory,
                       child: Text(l10n.start_story_btn),
                     ),
                   ),

@@ -1,5 +1,7 @@
 const {isDefaultProfile, defaultCharacterMemories, prepareDefaultCharacterMemory} = require('./default_character');
 'use strict';
+const {readMemorySafely, readCriticalSessionFacts} = require('./read_continuity');
+const {filterValidMemoryEvidence} = require('./search_index');
 
 // Extracted verbatim from V3 core.js; only dependency injection and exports added.
 function createMemoryScopeTools({db, APP_ID}) {
@@ -124,6 +126,7 @@ function canonicalizeMemoryFactKey(value, {userMessage = "", category = ""} = {}
   }
 
   if (MEMORY_FACT_KEY_EXACT.has(key)) return key;
+  if (/^worldline\.core\.[a-f0-9]{32}$/.test(key)) return key;
 
   for (const prefix of MEMORY_FACT_KEY_PREFIXES) {
     if (!key.startsWith(prefix)) continue;
@@ -228,14 +231,14 @@ async function loadScopedMemoryEntries({
   const safeAppId = String(appId || APP_ID).trim() || APP_ID;
   const safeUserId = String(userId || "").trim();
   const safeCharacterId = String(characterId || "").trim();
-  const safeProfileId = String(playerProfileId || "default").trim() || "default";
+  const safeProfileId = String(playerProfileId || "").trim();
   const safeSessionId = String(sessionId || "").trim();
 
-  if (!safeUserId || !safeCharacterId || !safeSessionId) {
+  if (!safeUserId || !safeCharacterId || !safeSessionId || !safeProfileId || safeProfileId === "__unresolved__") {
     return [];
   }
 
-  await prepareDefaultCharacterMemory({db, userId:safeUserId, characterId:safeCharacterId, playerProfileId:safeProfileId});
+  await readMemorySafely('call_default_migration', () => prepareDefaultCharacterMemory({db, userId:safeUserId, characterId:safeCharacterId, playerProfileId:safeProfileId}), null);
   const profileMemoriesRef = isDefaultProfile(safeProfileId)
     ? defaultCharacterMemories(db, safeUserId, safeCharacterId)
     : db
@@ -261,27 +264,23 @@ async function loadScopedMemoryEntries({
     .doc(safeSessionId)
     .collection("memories");
 
-  const [profileSnapshot, characterSnapshot, sessionSnapshot] =
-    await Promise.all([
-      profileMemoriesRef
-        .orderBy("timestamp", "desc")
-        .limit(perScopeLimit)
-        .get(),
-      (isDefaultProfile(safeProfileId) ? Promise.resolve({docs: []}) : characterMemoriesRef
-        .orderBy("timestamp", "desc")
-        .limit(perScopeLimit)
-        .get()),
-      sessionMemoriesRef
-        .orderBy("timestamp", "desc")
-        .limit(perScopeLimit)
-        .get(),
-    ]);
+  const empty = {docs: []};
+  const recent = ref => ref.orderBy("timestamp", "desc").limit(perScopeLimit).get();
+  const [profileSnapshot, characterSnapshot, sessionSnapshot, criticalSnapshot] = await Promise.all([
+    readMemorySafely('call_profile', () => recent(profileMemoriesRef), empty),
+    isDefaultProfile(safeProfileId) ? Promise.resolve(empty) : readMemorySafely('call_character', () => recent(characterMemoriesRef), empty),
+    readMemorySafely('call_session', () => recent(sessionMemoriesRef), empty),
+    readMemorySafely('call_critical_session', () => readCriticalSessionFacts({db, memoriesRef: sessionMemoriesRef, profileId:safeProfileId}), empty),
+  ]);
 
   const entries = [];
 
   const append = (snapshot, scope) => {
     for (const doc of snapshot.docs) {
       const data = doc.data() || {};
+      const recordProfile = String(data.playerProfileId || '').trim();
+      if (data.active === false || data.deletedByUser === true) continue;
+      if (scope === 'session' ? recordProfile !== safeProfileId : (recordProfile && recordProfile !== safeProfileId)) continue;
       const content =
         String(data.text || data.content || "").trim().slice(0, 700);
       if (!content) continue;
@@ -298,16 +297,22 @@ async function loadScopedMemoryEntries({
         active: data.active !== false,
         confidence: Number(data.confidence || 0),
         timestamp: data.timestamp || null,
+        sourceTimestamp: data.sourceTimestamp || null,
+        sourceMessageId: data.sourceMessageId || '',
+        sourceSessionId: data.sourceSessionId || '',
+        sourceAppId: data.sourceAppId || '',
+        sourceHash: data.sourceHash || '',
       });
     }
   };
 
   // 世界線事實最靠近當前聊天室，其次角色關係，最後才是玩家跨角色穩定資料。
-  append(sessionSnapshot, "session");
+  append({docs: [...new Map([...criticalSnapshot.docs, ...sessionSnapshot.docs].map(doc => [doc.id, doc])).values()]}, "session");
   append(characterSnapshot, "character");
   append(profileSnapshot, isDefaultProfile(safeProfileId) ? "character" : "profile");
 
-  return resolveMemoryConflicts(entries);
+  const verified = await readMemorySafely('call_source_validation', () => filterValidMemoryEvidence({db, items:entries}), entries.filter(entry => !entry.sourceMessageId));
+  return resolveMemoryConflicts(verified);
 }
 
 

@@ -70,4 +70,58 @@ function cleanCasualRepeatedSentences(value, message = '') {
     });
   return {text:removed ? text.replace(/\n{3,}/gu,'\n\n').trim() : text, removed};
 }
-module.exports = {inspectAndCleanRegularReply, cleanCasualRepeatedSentences};
+// Only repair unmistakable English adverbs attached to the Chinese particle 地.
+// Unknown tokens, direct dialogue, creator footers and explicitly requested
+// bilingual output must remain intact. No provider request is made here.
+const NARRATIVE_ADVERBS = Object.freeze({
+  gently:'輕柔', softly:'輕輕', slowly:'緩慢', quietly:'輕聲',
+  carefully:'小心', silently:'默默', slightly:'微微', suddenly:'突然',
+  quickly:'迅速', reluctantly:'不情願', awkwardly:'尷尬', hesitantly:'猶豫',
+  tenderly:'溫柔', calmly:'平靜', nervously:'緊張', firmly:'堅定',
+  naturally:'自然', instinctively:'本能', unconsciously:'下意識',
+});
+const EXPLICIT_FOREIGN_LANGUAGE = /(?:英文|英語|英语|英日|中英|雙語|双语|外語|外语|翻譯|翻译|日文|日語|韓文|韓語|English|bilingual|translate|Japanese|Korean)/iu;
+function repairRegularLanguage(text, language, options = {}) {
+  const original = String(text ?? '');
+  const stats = {repairedAdverbs:0, englishNarrativeLines:0};
+  const isTw = /(?:台灣繁體|臺灣繁體|繁體中文|zh[_-]hant|zh[_-]tw)/iu.test(String(language || '')) &&
+    !/(?:簡體|zh[_-]hans|zh[_-]cn)/iu.test(String(language || ''));
+  if (!isTw || options.preserveEnglish || EXPLICIT_FOREIGN_LANGUAGE.test(String(options.intent || ''))) return {text:original, stats};
+  const body = options.body == null ? original : String(options.body);
+  // bodyOnly() must identify an exact prefix. On ambiguous layouts, do nothing.
+  if (!original.startsWith(body) || !body.trim()) return {text:original, stats};
+  const protectedWords = new Set((String(options.protectedText || '').match(/[A-Za-z]+/gu) || []).map(w => w.toLowerCase()));
+  let inFence = false;
+  // Track multi-line quoted dialogue. Preserve any unclosed quote to the end.
+  let quoteEnd = '';
+  const quotes = {'「':'」','『':'』','“':'”','"':'"','‘':'’'};
+  const pattern = /([\p{Script=Han}（(，、；：。！？])[ \t]*([a-z]+)[ \t]*地(?=[ \t]*\p{Script=Han})/gu;
+  const repair = segment => segment.replace(pattern, (all, lead, word) => {
+    if (!Object.hasOwn(NARRATIVE_ADVERBS, word) || protectedWords.has(word)) return all;
+    stats.repairedAdverbs++;
+    return lead + NARRATIVE_ADVERBS[word] + '地';
+  });
+  const lines = body.split(/(\r?\n)/u).map(line => {
+    if (/^\s*(?:```|~~~)/u.test(line)) { inFence = !inFence; return line; }
+    if (inFence || /^\s*(?:[-*]\s+)?(?:[\p{Extended_Pictographic}\uFE0F]|[\p{Script=Han}A-Za-z][\p{Script=Han}A-Za-z\s]{0,18}\s*[:：])/u.test(line) || /`|https?:\/\//iu.test(line)) return line;
+    // A wholly English-looking narration line is diagnostic only: translating
+    // arbitrary prose locally is unsafe, and may change character intent.
+    const wasInQuote = !!quoteEnd;
+    let segment = '', output = '';
+    let sawQuote = wasInQuote;
+    for (const ch of line) {
+      if (quoteEnd) {
+        output += ch;
+        if (ch === quoteEnd) quoteEnd = '';
+      } else if (Object.hasOwn(quotes,ch)) {
+        output += repair(segment) + ch;
+        segment = ''; quoteEnd = quotes[ch]; sawQuote = true;
+      } else segment += ch;
+    }
+    output += repair(segment);
+    if (!sawQuote && !/\p{Script=Han}/u.test(line) && (line.match(/\b[A-Za-z]{2,}\b/gu)||[]).length >= 8) stats.englishNarrativeLines++;
+    return output;
+  });
+  return {text:lines.join('') + original.slice(body.length), stats};
+}
+module.exports = {inspectAndCleanRegularReply, cleanCasualRepeatedSentences, repairRegularLanguage};

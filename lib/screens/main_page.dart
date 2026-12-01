@@ -1,4 +1,6 @@
+// SHARED_WORK_LINKS_V2
 import 'world_chat_page.dart';
+import '../services/shared_work_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
@@ -17,6 +19,7 @@ import 'profile_page.dart';
 import 'recommendation_page.dart';
 import 'dart:async'; // ✨ 加上這一行，超時功能就能用了！
 import '../services/app_constants.dart';
+import '../services/birthday_chat_service.dart';
 import '../services/app_update_service.dart';
 import 'desktop_widget_service.dart';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
@@ -36,6 +39,24 @@ class MainPage extends StatefulWidget {
 }
 
 class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
+  bool _openingSharedWork = false;
+  bool _sharedWorkRequested = false;
+  void _onSharedWorkPending() {
+    if (!mounted || SharedWorkLinks.pending.value == null) return;
+    _sharedWorkRequested = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _openingSharedWork || FirebaseAuth.instance.currentUser == null) return;
+      final target = SharedWorkLinks.take();
+      if (target == null) return;
+      _openingSharedWork = true;
+      try { await SharedWorkLinks.open(context, target); }
+      finally {
+        _openingSharedWork = false;
+        if (mounted && SharedWorkLinks.pending.value != null) _onSharedWorkPending();
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
   late int _selectedIndex;
   bool _mainTabInteracted = false;
   late List<bool> _isPageActivated;
@@ -62,6 +83,8 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
 
+    SharedWorkLinks.pending.addListener(_onSharedWorkPending);
+    _onSharedWorkPending();
     _selectedIndex = widget.initialIndex;
 
     _isPageActivated = List.generate(
@@ -70,7 +93,7 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     );
 
     // 記住玩家上次停留的主分頁；沒有紀錄時維持 initialIndex（預設 0＝推薦）。
-    unawaited(_restoreLastMainTab());
+    if (!_sharedWorkRequested) unawaited(_restoreLastMainTab());
 
     // 1. 註冊監聽器
     WidgetsBinding.instance.addObserver(this);
@@ -93,6 +116,7 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     // 3. 記得移除監聽器，不然會內存洩漏
+    SharedWorkLinks.pending.removeListener(_onSharedWorkPending);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -141,7 +165,7 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
       final savedIndex = prefs.getInt(key);
 
       if (!mounted || savedIndex == null || _mainTabInteracted ||
-          FirebaseAuth.instance.currentUser?.uid != uid) return;
+          _sharedWorkRequested || FirebaseAuth.instance.currentUser?.uid != uid) return;
       if (savedIndex < 0 || savedIndex >= _pages.length) return;
 
       if (savedIndex != _selectedIndex) {
@@ -170,7 +194,7 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
           return;
         }
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted || _mainTabInteracted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+          if (!mounted || _mainTabInteracted || _sharedWorkRequested || FirebaseAuth.instance.currentUser?.uid != uid) return;
           if (ModalRoute.of(context)?.isCurrent != true) return;
           Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => WorldChatPage(
@@ -190,7 +214,7 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
       if (characterId.isEmpty || sessionId.isEmpty) return;
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _mainTabInteracted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+        if (!mounted || _mainTabInteracted || _sharedWorkRequested || FirebaseAuth.instance.currentUser?.uid != uid) return;
         if (ModalRoute.of(context)?.isCurrent != true) return;
 
         Navigator.of(context).pushNamed(
@@ -555,62 +579,20 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   }
 
   // --- 生日檢查邏輯 (精簡版) ---
+  bool _checkingBirthday = false;
   Future<void> _checkAndTriggerBirthdayEvent() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null || !mounted) return;
-
+    if (_checkingBirthday || !mounted || FirebaseAuth.instance.currentUser == null) return;
+    _checkingBirthday = true;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
     try {
-      final userDocRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
-
-      // 1. 抓取資料 (附帶 5 秒超時防卡死)
-      final doc = await userDocRef.get().timeout(const Duration(seconds: 5));
-
-      if (!mounted) return;
-      if (!doc.exists || doc.data()?['userBirthday'] == null) return;
-
-      final data = doc.data()!;
-      final Timestamp birthdayTimestamp = data['userBirthday'];
-      final Timestamp? birthdaySetTimestamp = data['birthdaySetTimestamp'];
-      final bool isFirstRewardClaimed = data['isFirstBirthdayRewardClaimed'] ?? false;
-
-      // 2. 日期計算 (保留總裁確認過的安全轉換邏輯)
-      final DateTime todayLocal = DateTime.now();
-      final DateTime calcBirthDate = birthdayTimestamp.toDate()
-          .add(const Duration(hours: 12))
-          .add(todayLocal.timeZoneOffset);
-
-      // 3. 判斷是否為生日，不是就直接結束
-      if (calcBirthDate.month != todayLocal.month || calcBirthDate.day != todayLocal.day) return;
-
-      // --- 以下為「確認是生日」的發放邏輯 ---
-
-      if (!isFirstRewardClaimed) {
-        // 狀態 A：首次領取
-        if (mounted) _showBirthdayDialog();
-
-        await userDocRef.update({
-          'isFirstBirthdayRewardClaimed': true,
-          // ✨ 利用 Dart 語法，如果是 null 才把這一行塞進 Map 裡
-          if (birthdaySetTimestamp == null) 'birthdaySetTimestamp': FieldValue.serverTimestamp(),
-        }).timeout(const Duration(seconds: 3));
-
-        if (!mounted) return;
-
-      } else if (birthdaySetTimestamp != null) {
-        // 狀態 B：非首次領取，檢查 30 天冷卻期
-        final DateTime eligibilityDate = birthdaySetTimestamp.toDate().add(const Duration(days: 30));
-        final DateTime todayDateOnly = DateTime(todayLocal.year, todayLocal.month, todayLocal.day);
-
-        // 如果今天已經「大於或等於」可以再次領取的日期
-        if (!todayDateOnly.isBefore(eligibilityDate) && mounted) {
-          _showBirthdayDialog();
-        }
+      final show = await BirthdayChatService.claimPopup();
+      if (show && mounted && FirebaseAuth.instance.currentUser?.uid == uid) {
+        await _showBirthdayDialog();
       }
-
-    } on TimeoutException {
-      print('[生日檢查] 警告：連線超時跳過');
     } catch (e) {
-      print('[生日檢查] 發生錯誤: $e');
+      debugPrint('Birthday dialog check failed: $e');
+    } finally {
+      _checkingBirthday = false;
     }
   }
   Future<void> _showBirthdayDialog() async {

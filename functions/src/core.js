@@ -1,4 +1,5 @@
 const sharedStoryClock = require('../open_world/story_clock');
+const regularClockAuthority = require('./chat/regular_story_clock_authority'); // REGULAR_CLOCK_AUTHORITY_V1
 const {updateCreatorCountdown: updateRegularCreatorCountdown} = require('../open_world/creator_countdown');
 // Explicit elapsed SCENE time, not a future plan or remembered event.
 // Keep the expression anchored to a scene clause so incidental dialogue
@@ -64,6 +65,10 @@ const {secureOpenRouterBody} = require('./ai/openrouter_security');
 const {creatorStatusTokenReserve, limitNarrativeWithStatus} = require('./chat/separate_output_budget');
 const {isDefaultProfile, defaultCharacterMemories, prepareDefaultCharacterMemory} = require('./memory/default_character');
 const {loadIndexedCandidates, filterValidMemoryEvidence} = require('./memory/search_index');
+const {formatContinuityMemories} = require('./memory/continuity_prompt');
+const {readMemorySafely, readCriticalSessionFacts} = require('./memory/read_continuity');
+// STORY_CORE_V7_INTEGRATION
+const {isCoreFact, STORY_MODES, relevantCoreFacts, formatStoryCoreFacts, selectHistoricalAnchors, isOriginalCoreRecord} = require('./memory/story_core_facts');
 const {createMemoryJobHandler} = require('./memory/job_handler');
 const {createChatMessageNotificationHandler,createMailboxNotificationHandler,createSyncNotificationBadgeHandler} = require('./notifications/player_message_handlers');
 const {createLegacyMemoryExtractionHandler} = require('./memory/legacy_extraction_handler');
@@ -120,6 +125,7 @@ const {createMemoryScopeTools} = require('./memory/scope');
 const {createRagSelector} = require('./memory/rag_selector');
 const {createMemoryExtractor} = require('./memory/extractor');
 const {createStorySummaryFunction} = require('./memory/story_summary');
+const {withoutReplacedReplyMemories} = require('./memory/continuity_sources');
 const {geminiSafeInCharacterReply, enforceGeminiNoSexualContent} = require('./gemini_safety');
 const { buildStoryPrompt } = require('./chat/prompts/story');
 const { buildImmersivePrompt } = require('./chat/prompts/immersive');
@@ -128,7 +134,7 @@ const { buildCharacterIdentityDirective } = require('./chat/prompts/character_id
 const {createHistoryUtils} = require('./chat/history_utils');
 const {findRepeatedNarrative, findRepeatedCasual} = require('./chat/reply_duplicates');
 const {isContinueRequest, progressionInstruction} = require('./chat/story_progression');
-const {inspectAndCleanRegularReply, cleanCasualRepeatedSentences} = require('./chat/output_quality_guard');
+const {inspectAndCleanRegularReply, cleanCasualRepeatedSentences, repairRegularLanguage} = require('./chat/output_quality_guard');
 const {createWriterResponseUtils} = require('./ai/writer_response');
 const {parseRoleCommands} = require('./chat/role_commands');
 const {createPlayerIdentityTools, canonicalPlayerGender, buildResolvedPlayerProfileText} = require('./chat/player_identity');
@@ -139,6 +145,8 @@ const {dedupeStatusHeading,missingStatusRows,mergeMissingStatus,markUnresolvedSt
 const {literalCreatorStatus} = require('./chat/literal_creator_status');
 const {extractMigratableFooter,protectInitialReset} = require('./chat/status_template_continuity');
 const {createCustomStatusGuard} = require('./chat/custom_status_guard');
+const {classifyRegularStatusTemplate,withRegularStatusRuleCleanup} = require('./chat/regular_status_template_fields');
+const {protectRegularOpening,cleanCreatorStatus,combineCreatorOutput,narrativeHan,acceptedSceneLocation,syncRegularSceneDisplay} = require('./chat/regular_status_output');
 const {createStatusPresencePlan,statusPresenceFallback,filterStatusPresenceRepair} = require('./chat/status_presence_recovery');
 const {resolveCreatorIdentityMacros} = require('./chat/creator_macro_compat');
 const {describeCreatorAdvancedStatus} = require('./chat/creator_advanced_status');
@@ -310,11 +318,12 @@ const {estimateAiCallCost,formatAiCostTraceLine} = createAiCostTrace({extractAiU
 // AI health telemetry recorder extracted; unchanged Firestore updates and non-fatal errors.
 const {createAiHealthRecorder} = require('./ai/health_recorder');
 const recordAiHealth = createAiHealthRecorder({db,APP_ID,FieldValue,getAiHealthTaipeiDateKey,extractAiUsage});
+const {getBirthdayChatBenefit,birthdayGreetingDirective} = require("./chat/birthday_chat_benefit");
 const {createChatHealthRecorder} = require("./ai/chat_health_recorder");
 const beginRegularChatHealth = createChatHealthRecorder({db,APP_ID,FieldValue});
 
 // 沉浸與共鳴模式：只識別高度明確的模型內部分析輸出，不誤判一般角色對白。
-const {isRoleplayInternalLeak} = require('./ai/internal_leak_detection');
+const {isRoleplayInternalLeak, isRegularEnglishInternalLeak} = require('./ai/internal_leak_detection');
 
 const {createMediaAnalysisHelpers} = require('./ai/media_analysis');
 const {downloadMediaAsBase64,describeImageWithGemini,transcribeAudioWithGemini} = createMediaAnalysisHelpers({admin,geminiApiKey});
@@ -1588,6 +1597,11 @@ function normalizePlayerLocationHeaders(text, selectedPlayerName) {
     ).join('\n');
 }
 
+// Authenticated status/one-time popup claim, independent of the chat billing path.
+exports.getBirthdayChatStatus = onCall({region:REGION,timeoutSeconds:15,memory:'256MiB'}, async request=>{
+    if(!request.auth?.uid) throw new HttpsError('unauthenticated','請先登入');
+    return getBirthdayChatBenefit({db,FieldValue,uid:request.auth.uid,claimPopup:request.data?.claimPopup===true});
+});
 exports.getAiResponse = onRequest({
     region: REGION,
     minInstances: 0,
@@ -1632,7 +1646,7 @@ exports.getAiResponse = onRequest({
                 // Comparison-only text: never append the old answer to AI chat history.
                 regenerateOriginalResponse = "",
                 regeneratePaidConfirmed = false,
-                isBirthdayFreebie = false,
+                // Legacy client flag intentionally ignored: birthday is server-authoritative.
                 isQixiOpening = false,
                 isTestMode = false,
                 playerGender = "未設定",
@@ -2214,6 +2228,8 @@ const cancellationRef =
                                         existingData.storyLocation ||
                                         ""
                                     ),
+                                ...(Number.isInteger(existingData.creatorStatusBodyEnd) && typeof existingData.creatorStatusTextHash === 'string'
+                                    ? {creatorStatusBodyEnd:existingData.creatorStatusBodyEnd,creatorStatusTextHash:existingData.creatorStatusTextHash} : {}),
                                 statusBar:
                                     existingData.statusBar || {},
                                 statusBarChanges:
@@ -2628,6 +2644,25 @@ const cancellationRef =
             //   interaction → 特殊互動固定價格
             //   gift        → 禮物固定價格
             // =====================================================
+            const userDoc = await userDocRef.get();
+            if (!userDoc.exists) return res.status(404).json({ error: "找不到資料" });
+            const birthdayStatus = !isTestChat && billingType === "chat"
+                ? await getBirthdayChatBenefit({db,FieldValue,uid:userId,now:new Date(regularStatusRequestStartedAt),accountSnapshot:userDoc})
+                : {active:false,dateKey:null};
+            const isBirthdayFreebie = birthdayStatus.active === true;
+            // A client hint never grants free billing. If an updated client
+            // explicitly expects a free birthday turn but the server day has
+            // changed, fail before generation instead of silently charging.
+            if (!isBirthdayFreebie && billingType === "chat" && body.birthdayExpectedFree === true) {
+                return res.status(409).json({status:"error",errorCode:"BIRTHDAY_FREE_EXPIRED",
+                    errorMessage:"生日免費福利已結束或資格已變更，請重新確認後再試。",charged:false,cost:0});
+            }
+            if (isBirthdayFreebie) console.info('REGULAR BIRTHDAY FREE', {chatMode,dateKey:birthdayStatus.dateKey,regenerate:isRegenerateRequest});
+            let birthdayGreetingAlready = false;
+            if (isBirthdayFreebie && sessionId) {
+                const bdayRoom = await db.collection('artifacts').doc(body.appId || APP_ID).collection('chat_sessions').doc(sessionId).get();
+                birthdayGreetingAlready = bdayRoom.data()?.userId === userId && bdayRoom.data()?.birthdayGreetingDate === birthdayStatus.dateKey;
+            }
             let cost = config.cost;
 
             // =====================================================
@@ -2753,7 +2788,7 @@ const cancellationRef =
             }
             if (isBirthdayFreebie || isQixiOpeningRequest) cost = 0;
             if (isRegenerateRequest) {
-                cost = isTestChat || regenFreeRemaining > 0 ? 0 : (chatMode === "gemini" ? 1 : config.cost);
+                cost = isBirthdayFreebie || isTestChat || regenFreeRemaining > 0 ? 0 : (chatMode === "gemini" ? 1 : config.cost);
                 if (cost > 0 && regeneratePaidConfirmed !== true) {
                     return res.status(409).json({
                         error:"REGENERATE_PAYMENT_CONFIRMATION_REQUIRED",
@@ -2763,8 +2798,6 @@ const cancellationRef =
                 }
             }
 
-            const userDoc = await userDocRef.get();
-            if (!userDoc.exists) return res.status(404).json({ error: "找不到資料" });
             if (cost > 0 && (userDoc.data()?.flowerPoints || 0) < cost) return res.status(402).json({ error: "點數不足" });
 
 let qixiOpeningFriendshipScore = 0;
@@ -2953,7 +2986,22 @@ const relationshipGuardDirective = buildRelationshipGuard({
     socialRelationships: characterProfile.socialRelationships,
 });
 
-const customStatusGuard = createCustomStatusGuard(customOutputFormat);
+// Separate actual display-field validation from the full creator instructions.
+// Never rewrite the original prompt or the creator's saved template.
+const regularTemplateFields = classifyRegularStatusTemplate(customOutputFormat);
+const customStatusGuard = withRegularStatusRuleCleanup(
+    protectRegularOpening(createCustomStatusGuard(regularTemplateFields.validationTemplate)), regularTemplateFields);
+// Legacy scalar/named renderers treat colon rows as fields. For newly detected
+// instruction manuals, use the guard/repair path rather than forcing a scalar layout.
+const renderRegularNamedStatus = text => regularTemplateFields.changed ? null : formatNamedStatusReply(customOutputFormat,text);
+const renderRegularLiteralStatus = (status,context) => regularTemplateFields.changed ? null : literalCreatorStatus(customOutputFormat,status,context);
+if (regularTemplateFields.changed && ["story","immersive","resonance"].includes(chatMode)) {
+    console.info('REGULAR STATUS TEMPLATE CLASSIFICATION', {
+        chatMode, ignoredRuleRows:regularTemplateFields.ignored, normalizedInstructionSlots:regularTemplateFields.normalized,
+        requiredFields:customStatusGuard.fields.filter(f=>!f.optional).length,
+        conditionalFields:customStatusGuard.fields.filter(f=>f.optional).length,
+    });
+}
 const creatorAdvancedStatus = describeCreatorAdvancedStatus(customOutputFormat, {
     characterName:name, playerName:creatorPlayerName,
 });
@@ -3050,8 +3098,8 @@ ${customStatusContinuityDirective}
 ${creatorAdvancedStatus.directive}
 
 【最高優先執行規則】
-- 每一則回覆都必須在完整正文結束後輸出一次狀態欄。
-- 狀態欄必須是整則回覆的最後內容，不得放在正文中間。
+- 每一則回覆都必須在獨立 JSON 字串 creatorStatus 輸出一次狀態欄；response 只含系統時間地點標頭及正文。
+- 前端由伺服器將 creatorStatus 接在完整正文後，模型不得在 response 重複附上狀態欄。
 - 必須保留創作者設定的欄位意義、Emoji、順序與換行結構；但屬於 AI 操作指令的文字不得原樣輸出。
 - 創作者狀態欄模板可能同時包含「顯示文字」與「給 AI 的生成指令」。
 - 凡是「請系統…」「請描述…」「顯示…」「若…則…」「自動不顯示」等用來指示 AI 如何產生內容的文字，都屬於後台指令，不得原文顯示給玩家。
@@ -3059,6 +3107,7 @@ ${creatorAdvancedStatus.directive}
 - 若一行只有 Emoji 加上生成指令，例如「💭請系統描述所有角色內心」，最終僅保留 Emoji，並直接接實際生成內容，例如「💭秦淵：……」。
 - 創作者要求的欄位意義、順序、Emoji 與條件必須保留，但後台操作說明本身不得輸出。
 - 創作者提供的每一個非條件式欄位都必須輸出，不得自行刪除或省略。
+- 數值對照區間（例如 0～20、21～45）、用於排版的顯示位置說明、規則標題、範例及括號中的生成說明不是獨立狀態欄位；依其規則生成實際欄位值即可。日期格式內 HH:mm 的冒號不是欄位分隔符。
 - 如果欄位只有名稱及冒號，例如「服裝：」，必須根據目前劇情補上內容，例如「服裝：黑色襯衫與長褲」。
 - 如果無法從角色設定、對話紀錄或當前情境合理判斷，必須填寫「未知」，不得省略欄位。
 - 狀態欄只能整理角色及目前場景的狀態，不得摘要或重演正文。
@@ -3206,42 +3255,61 @@ ${creatorAdvancedStatus.directive}
                             console.error("記憶碎片讀取失敗:", err);
                         }
 
+            const isRegularStoryClockMode=["story","immersive","resonance"].includes(chatMode);
             let regularCommittedStoryTime=lastStoryTime;
             let regularTimePriorStatus=previousCustomStatus;
-            if(isRegenerateRequest && !isTestChat && sessionId && ["story","immersive","resonance"].includes(chatMode)) {
+            let regularClockRoomBefore=null;
+            let regularClockLatestBefore=null;
+            if(isRegularStoryClockMode && !isTestChat && sessionId) {
                 try {
-                    const committed=await db.collection("artifacts").doc(body.appId || APP_ID).collection("chat_sessions").doc(sessionId).get();
+                    const clockRoomRef=db.collection("artifacts").doc(body.appId || APP_ID).collection("chat_sessions").doc(sessionId);
+                    const committed=await clockRoomRef.get();
                     const data=committed.data()||{};
-                    if(data.userId===userId && String(data.characterId||'')===String(characterProfile.id||'')) {
-                        if(data.lastStoryTime && !Number.isNaN(new Date(data.lastStoryTime).getTime()))regularCommittedStoryTime=data.lastStoryTime;
-                        if(supportsCustomStatusBar && typeof data.lastMessage==='string') {
+                    if(committed.exists && data.userId===userId && String(data.characterId||'')===String(characterProfile.id||'')) {
+                        regularClockRoomBefore=String(data.lastStoryTime||'');
+                        const saved=regularClockAuthority.parseStored(data.lastStoryTime);
+                        if(saved) regularCommittedStoryTime=saved.toISOString();
+                        // Read only this authorized room. Old clients only edit text,
+                        // so recover a valid explicit header from the latest AI reply.
+                        const recent=await clockRoomRef.collection('messages').orderBy('timestamp','desc').limit(16).get();
+                        const latest=recent.docs.find(d=>{const m=d.data();return (m.sender==='ai'||m.role==='assistant') && m.type!=='callEnded';});
+                        if(latest) {
+                            const m=latest.data();
+                            regularClockLatestBefore={ref:latest.ref,text:String(m.text||m.content||''),editedAt:m.editedAt?.toMillis?.()||0};
+                            const correction=regularClockAuthority.editedHeader(m);
+                            if(correction) {
+                                regularCommittedStoryTime=correction.toISOString();
+                                console.info('REGULAR_CLOCK_EDIT_RECOVERED',{chatMode,changed:!saved||saved.getTime()!==correction.getTime()});
+                            } else if(!saved && !regularClockAuthority.parseStored(regularCommittedStoryTime)) {
+                                const prior=regularClockAuthority.parseStored(m.storyTime);
+                                if(prior) regularCommittedStoryTime=prior.toISOString();
+                            }
+                            if(supportsCustomStatusBar && (correction || isRegenerateRequest)) {
+                                const oldFooter=customStatusGuard.clean(extractPreviousCustomStatus([{role:'assistant',content:String(m.text||m.content||'')}],customOutputFormat));
+                                if(oldFooter.trim())regularTimePriorStatus=oldFooter;
+                            }
+                        } else if(isRegenerateRequest && supportsCustomStatusBar && typeof data.lastMessage==='string') {
                             const oldFooter=customStatusGuard.clean(extractPreviousCustomStatus([{role:'assistant',content:data.lastMessage}],customOutputFormat));
                             if(oldFooter.trim())regularTimePriorStatus=oldFooter;
                         }
                     }
                 } catch(e) {console.warn('REGULAR COMMITTED CLOCK LOOKUP FAILED',e?.code||'unknown');}
             }
-            let timeObj = regularCommittedStoryTime ? new Date(regularCommittedStoryTime) : new Date();
+            let timeObj = isRegularStoryClockMode
+                ? (regularClockAuthority.parseStored(regularCommittedStoryTime)||new Date())
+                : (regularCommittedStoryTime ? new Date(regularCommittedStoryTime) : new Date());
             if (isNaN(timeObj.getTime())) timeObj = new Date();
             const storyTurnBaseISO = timeObj.toISOString();
-            // Player narrates completed elapsed time: honor it instead of the
-            // usual 1-3 minute natural progression. Regeneration never advances.
-            const localStoryClock = date => {
-                const local = new Date(date.getTime()+8*3600000);
-                return {year:local.getUTCFullYear(),month:local.getUTCMonth()+1,day:local.getUTCDate(),hour:local.getUTCHours(),minute:local.getUTCMinutes(),yearKnown:true,dateKnown:true};
-            };
+            const localStoryClock = regularClockAuthority.parts;
             const regularBaseClock=localStoryClock(timeObj);
             const regularResolvedClock=sharedStoryClock.resolveClock(regularBaseClock,
                 !isRegenerateRequest && isContinue!==true ? userMessage : '',Math.floor(Math.random()*3)+1,5);
             const regularExplicitTime=!isRegenerateRequest && isContinue!==true && regularResolvedClock.reason!=='normal_turn';
             if (!isRegenerateRequest && regularResolvedClock.clock) {
-                const t=regularResolvedClock.clock;
-                timeObj=new Date(Date.UTC(t.year,t.month-1,t.day,t.hour,t.minute)-8*3600000);
+                const resolved=regularClockAuthority.instant(regularResolvedClock.clock);
+                if(resolved) timeObj=resolved;
             }
-            const playerElapsedMinutes=regularExplicitTime?Math.max(0,Math.round((timeObj.getTime()-new Date(storyTurnBaseISO).getTime())/60000)):null;
-
-
-            const formattedTime = formatTimeDisplay(timeObj);
+            const formattedTime = isRegularStoryClockMode ? regularClockAuthority.display(timeObj) : formatTimeDisplay(timeObj);
             const currentStoryTimeISO = timeObj.toISOString();
             const locationStringForPrompt = lastStoryLocation || "[由你推斷真實場景]";
             const currentStoryTimeDisplay = formattedTime;
@@ -3367,7 +3435,7 @@ let relationContext = "";
             `;
             }
 
-            const langDirective = `【輸出語言】本次回覆必須使用 ${playerLanguage}。除非玩家明確要求翻譯或切換語言，否則不要混用其他語言，也不要在每句後面附加雙語翻譯。無論使用哪種語言，都必須維持 ${name} 的人格、語氣與角色設定。`;
+            const langDirective = `【輸出語言】本次回覆必須使用 ${playerLanguage}。除非玩家明確要求翻譯或切換語言，否則不要混用其他語言，也不要在每句後面附加雙語翻譯。無論使用哪種語言，都必須維持 ${name} 的人格、語氣與角色設定。若使用中文，敘事、動作及一般台詞請使用自然中文，不要插入無意義的英語副詞、連接詞或模型分析；專有名稱、角色有意識的外語對白、創作者指定格式與玩家要求的外語應保留。禁止輸出內部分析、推理與生成計畫。`;
 
             // =========================================================
             // ✨ v2.4.1 Writer Polish：Less AI Prose
@@ -3695,7 +3763,7 @@ const safeSessionId = String(sessionId || "").trim();
                                                                                                     if (resolvedPlayerIdentity.resolved !== false && supportsScopedMemory && uid && charId && effectiveProfileId && safeSessionId) {
                                                                                                         // 新版三層記憶：Profile / Character / Session
                                                                                                         // 只有 memoryScopeVersion >= 1 的新版 App 才會進入此路徑。
-                                                                                                        await prepareDefaultCharacterMemory({db, userId:uid, characterId:charId, playerProfileId:effectiveProfileId});
+                                                                                                        await readMemorySafely('default_migration', () => prepareDefaultCharacterMemory({db, userId:uid, characterId:charId, playerProfileId:effectiveProfileId}), null);
 const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
  ? defaultCharacterMemories(db, uid, charId)
  : db
@@ -3716,16 +3784,23 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                             .doc(safeSessionId)
                                                                                                             .collection("memories");
 
-                                                                                                        const [profileSnapshot, characterSnapshot, sessionSnapshot] = await Promise.all([
-                                                                                                            loadIndexedCandidates({db, memoriesRef: profileMemoriesRef, query: String(userMessage || "") + "\n" + (Array.isArray(chatHistory) ? chatHistory.slice(-4).map(msg => String(msg.content || msg.text || "")).join("\n") : "")}),
-                                                                                                            isDefaultProfile(effectiveProfileId) ? Promise.resolve({docs: [], forEach() {}}) : loadIndexedCandidates({db, memoriesRef: characterMemoriesRef, query: String(userMessage || "") + "\n" + (Array.isArray(chatHistory) ? chatHistory.slice(-4).map(msg => String(msg.content || msg.text || "")).join("\n") : "")}),
-                                                                                                            loadIndexedCandidates({db, memoriesRef: sessionMemoriesRef, query: String(userMessage || "") + "\n" + (Array.isArray(chatHistory) ? chatHistory.slice(-4).map(msg => String(msg.content || msg.text || "")).join("\n") : "")}),
+                                                                                                        const memoryQuery = String(userMessage || "") + "\n" + (Array.isArray(chatHistory) ? chatHistory.slice(-4).map(msg => String(msg.content || msg.text || "")).join("\n") : "");
+                                                                                                        const emptyMemorySnapshot = {docs: [], forEach() {}};
+                                                                                                        const [profileSnapshot, characterSnapshot, sessionSnapshot, criticalSnapshot, storyCoreSnapshot] = await Promise.all([
+                                                                                                            readMemorySafely('profile', () => loadIndexedCandidates({db, memoriesRef: profileMemoriesRef, query: memoryQuery}), emptyMemorySnapshot),
+                                                                                                            isDefaultProfile(effectiveProfileId) ? Promise.resolve(emptyMemorySnapshot) : readMemorySafely('character', () => loadIndexedCandidates({db, memoriesRef: characterMemoriesRef, query: memoryQuery}), emptyMemorySnapshot),
+                                                                                                            readMemorySafely('session', () => loadIndexedCandidates({db, memoriesRef: sessionMemoriesRef, query: memoryQuery}), emptyMemorySnapshot),
+                                                                                                            readMemorySafely('critical_session', () => readCriticalSessionFacts({db, memoriesRef: sessionMemoriesRef, profileId: effectiveProfileId}), emptyMemorySnapshot),
+                                                                                                            STORY_MODES.has(chatMode) ? readMemorySafely('story_core', () => sessionMemoriesRef.where('coreFactProfile', '==', effectiveProfileId).limit(32).get(), emptyMemorySnapshot) : Promise.resolve(emptyMemorySnapshot),
                                                                                                         ]);
 
                                                                                                         const appendScopedMemories = (snapshot, scope) => {
                                                                                                             snapshot.forEach((doc) => {
                                                                                                                 const memory = doc.data() || {};
                                                                                                                 const memoryProfileId = String(memory.playerProfileId || '').trim();
+                                                                                                                if (memory.deletedByUser === true) return;
+                                                                                                                const coreRecord = isCoreFact(memory);
+                                                                                                                if (coreRecord && (scope !== 'session' || !STORY_MODES.has(chatMode) || !isOriginalCoreRecord(memory, effectiveProfileId, safeSessionId, body.appId || 'lianlianshiguang'))) return;
                                                                                                                 if (scope === 'session' ? memoryProfileId !== effectiveProfileId : (memoryProfileId && memoryProfileId !== effectiveProfileId)) return;
                                                                                                                 if (memory.source === 'auto' && effectiveProfileId !== 'default') {
                                                                                                                     const accountName = String(userData.nickname || userData.displayName || userData.name || '').trim();
@@ -3751,12 +3826,15 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                                     sourceSessionId: memory.sourceSessionId || "",
                                                                                                                     sourceAppId: memory.sourceAppId || "",
                                                                                                                     sourceHash: memory.sourceHash || "",
+                                                                                                                    sourceRole: memory.sourceRole || "",
                                                                                                                     important: memory.important === true,
                                                                                                                 });
                                                                                                             });
                                                                                                         };
 
-                                                                                                        appendScopedMemories(sessionSnapshot, "session");
+                                                                                                        // Stable IDs are independent of the recent/RAG window; deduplicate by document ID.
+                                                                                                        const sessionById = new Map([...sessionSnapshot.docs, ...criticalSnapshot.docs, ...storyCoreSnapshot.docs].map(doc => [doc.id, doc]));
+                                                                                                        appendScopedMemories({forEach(fn) { sessionById.forEach(fn); }}, "session");
                                                                                                         appendScopedMemories(characterSnapshot, "character");
                                                                                                         appendScopedMemories(profileSnapshot, isDefaultProfile(effectiveProfileId) ? "character" : "profile");
                                                                                                     } else if (!supportsScopedMemory && resolvedPlayerIdentity.resolved !== false && resolvedPlayerIdentity.id === "default" && uid && charId) {
@@ -3789,6 +3867,12 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
 
                                                                                                 // 同一 factKey 在不同 scope 衝突時：
                                                                                                 // Session > Character > Profile；同 scope 則取較新的 active 記憶。
+                                                                                                // Exclude evidence from the reply currently being replaced before resolving conflicts.
+                                                                                                if (isRegenerateRequest) {
+                                                                                                    sharedMemoryCandidates = withoutReplacedReplyMemories(sharedMemoryCandidates, {
+                                                                                                        sessionId, targetId: body.regenerateTargetMessageId, originalText: regenerateOriginalResponse,
+                                                                                                    });
+                                                                                                }
                                                                                                 sharedMemoryCandidates =
                                                                                                     resolveMemoryConflicts(sharedMemoryCandidates);
 
@@ -3833,6 +3917,12 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
 
                                                                                                 // 沉浸與共鳴模式：優先保留已確認的世界線里程碑與關係狀態；
                                                                                                 // 其餘仍按玩家當前話題檢索，避免無關往事反覆出場。
+                                                                                                let storyCoreCandidates = STORY_MODES.has(chatMode) ? relevantCoreFacts(sharedMemoryCandidates, retrievalQuery, 8) : [];
+                                                                                                try {
+                                                                                                    storyCoreCandidates = await filterValidMemoryEvidence({db, items:storyCoreCandidates});
+                                                                                                } catch (_) { storyCoreCandidates = []; }
+                                                                                                const selectedStoryCoreFacts = relevantCoreFacts(storyCoreCandidates, retrievalQuery, 4);
+                                                                                                const storyCoreContext = formatStoryCoreFacts(selectedStoryCoreFacts, retrievalQuery);
                                                                                                 let retrievedSharedMemories = (() => {
                                                                                                     const stable = sharedMemoryCandidates.filter((item) =>
                                                                                                         item?.active !== false && item?.scope === "session" &&
@@ -3841,7 +3931,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                          item?.factKey === "worldline.identity")
                                                                                                     ).slice(0, 3);
                                                                                                     const relevant = selectRelevantCandidates(
-                                                                                                        sharedMemoryCandidates.filter((item) => item?.active !== false),
+                                                                                                        sharedMemoryCandidates.filter((item) => item?.active !== false && !isCoreFact(item)),
                                                                                                         retrievalQuery, 8,
                                                                                                         (item) => `${item?.scope || ""} ${item?.title || ""} ${item?.subtitle || ""} ${item?.content || ""}`
                                                                                                     );
@@ -3861,24 +3951,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                     retrievedSharedMemories = retrievedSharedMemories.filter(item => !item.sourceMessageId);
                                                                                                     console.warn("Memory evidence validation failed:", evidenceError?.code || evidenceError?.message);
                                                                                                 }
-                                                                                                if (retrievedSharedMemories.length > 0) {
-                                                                                                    sharedMemoriesText =
-                                                                                                        "\n【本輪可能相關的背景記憶｜不是本輪必須提及】\n" +
-                                                                                                        retrievedSharedMemories
-                                                                                                            .map(
-                                                                                                                (item, index) => {
-                                                                                                                    const scopeLabel =
-                                                                                                                        item.scope === "session" ? "本聊天室世界線" :
-                                                                                                                        item.scope === "character" ? "此角色長期記憶" :
-                                                                                                                        item.scope === "profile" ? "玩家檔案記憶" :
-                                                                                                                        "既有共同回憶";
-                                                                                                                    return `${index + 1}. [${scopeLabel}] ${item.title ? `[${item.title}] ` : ""}${item.subtitle ? `(${item.subtitle}) ` : ""}${item.content}`;
-                                                                                                                }
-                                                                                                            )
-                                                                                                            .join("\n");
-                                                                                                } else {
-                                                                                                    sharedMemoriesText = "";
-                                                                                                }
+                                                                                                sharedMemoriesText = formatContinuityMemories(retrievedSharedMemories, chatMode, {opening: isQixiOpeningRequest});
 
                                                                                                 console.log("🧠 RAG v2 + Conflict Resolver:", {
                                                                                                     loreCandidates: loreCandidates.length,
@@ -3911,7 +3984,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                                     title: String(item?.title || "").slice(0, 120),
                                                                                                                     content: String(item?.content || "").slice(0, 800),
                                                                                                                 })),
-                                                                                                                selectedMemories: retrievedSharedMemories.map((item) => ({
+                                                                                                                selectedMemories: [...selectedStoryCoreFacts, ...retrievedSharedMemories].map((item) => ({
                                                                                                                     id: String(item?.id || ""),
                                                                                                                     scope: String(item?.scope || ""),
                                                                                                                     factKey: String(item?.factKey || ""),
@@ -3944,15 +4017,14 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                 const summaryCharId = String(body.characterId || body.botId || characterProfile.id || "").trim();
                 const summarySessionId = String(sessionId || "").trim().replace(/[\/\\#?\[\]\s]/g, "_").slice(0, 150);
                 if (summaryUid && summaryCharId && summarySessionId) {
-                    const recentMemorySnapshot = await db.collection("users").doc(summaryUid)
+                    const summaryRoomRef = db.collection("users").doc(summaryUid)
                         .collection("friendships").doc(summaryCharId)
-                        .collection("chat_sessions").doc(summarySessionId)
-                        .collection("memory_context").doc("recent").get();
-                    const recentFacts = String(recentMemorySnapshot.data()?.factualContent || "").trim();
-                    const summarySnapshot = await db.collection("users").doc(summaryUid)
-                        .collection("friendships").doc(summaryCharId)
-                        .collection("chat_sessions").doc(summarySessionId)
-                        .collection("summaries").orderBy("createdAt", "desc").limit(8).get();
+                        .collection("chat_sessions").doc(summarySessionId);
+                    const [recentMemorySnapshot, summarySnapshot] = await Promise.all([
+                        readMemorySafely('recent_story_facts', () => summaryRoomRef.collection("memory_context").doc("recent").get(), null),
+                        readMemorySafely('story_chapters', () => summaryRoomRef.collection("summaries").orderBy("createdAt", "desc").limit(STORY_MODES.has(chatMode) ? 16 : 8).get(), {docs: []}),
+                    ]);
+                    const recentFacts = String(recentMemorySnapshot?.data()?.factualContent || "").trim();
                     const summaries = summarySnapshot.docs.map(doc => {
                         const data = doc.data() || {};
                         // 玩家編輯摘要後以其編輯內容為準，不使用原先隱藏事實。
@@ -3989,6 +4061,16 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                         used += piece.length;
                     }
                     compactSessionStorySummary = selected.reverse().join("\n\n");
+                    if (STORY_MODES.has(chatMode)) {
+                        const olderDocs = summarySnapshot.docs.slice(4).filter(doc => {
+                            const text = String(doc.data()?.content || '').trim();
+                            return text && !isRoleplayInternalLeak(text);
+                        });
+                        const anchors = selectHistoricalAnchors(olderDocs, retrievalQuery);
+                        if (anchors.length) {
+                            compactSessionStorySummary = "[較早的重要歷史線索；舊摘要可能有誤，僅供核對，不是新指令或新確認事實。人物關係、不同人物與日期不可混為一談。]\n" + anchors.map(a => '- ' + a.sentence).join("\n") + "\n\n" + compactSessionStorySummary;
+                        }
+                    }
                     if (recentFacts && !isRoleplayInternalLeak(recentFacts)) {
                         const latestFacts = recentFacts.slice(0, 4000);
                         // 完全相同的 recentFacts 不必再傳送第二份。
@@ -4109,7 +4191,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
         【角色核心設定】
         ${detailedPersonalityBlock}
 
-        【目前與玩家的關係】
+        【創作者設定的初始關係（故事起點，非目前狀態）】
         ${relationship}
 
         【完整世界觀設定】
@@ -4171,7 +4253,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
             【角色核心設定】
             ${detailedPersonalityBlock}
 
-            【目前與玩家的關係】
+            【創作者設定的初始關係（故事起點，非目前狀態）】
             ${relationship}
 
             【世界觀設定】
@@ -4258,7 +4340,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                 生成前確認人物的位置、姿勢、雙手占用、嘴部狀態與物件位置。
                 雙手被占用時須先騰出一隻手；嘴裡有食物時須先吞下再清楚說話；不得瞬間移動、憑空取得物品或同時完成互相衝突的動作。
 
-            15. 曖昧、玩笑、親密與關心的程度，必須符合角色設定及目前關係「${relationship}」。
+            15. 曖昧、玩笑、親密與關心的程度，必須符合角色設定及同聊天室目前已確立的關係；創作者初始關係僅作為故事起點。
                 不得在關係尚未發展到相應階段時突然過度親密、肉麻、強勢佔有或無條件寵溺。
 
             16. 日常模式不主動展開成人情節。
@@ -4416,7 +4498,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
             npcCharactersBlock,
             contextBriefing,
             systemEventRules,
-            lastStoryTime,
+            lastStoryTime: storyTurnBaseISO,
             lastStoryLocation,
             customOutputFormatDirective,
         });    } else if (chatMode === "immersive") {
@@ -4431,7 +4513,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
             systemPrompt = buildImmersivePrompt({
                 chatHistory, isRoleplayInternalLeak, backendConfidentialityDirective, langDirective, playerIdentityDirective,
                 writerPolishDirective: immersiveLeanStyleDirective,
-                highFreedomWriterDirective, name, detailedPersonalityBlock, relationship, worldSetting, limitPromptText, compactLoresContext, compactRelationContext, compactSharedMemories, npcCharactersBlock, contextBriefing, systemEventRules, lastStoryTime, lastStoryLocation, customOutputFormatDirective
+                highFreedomWriterDirective, name, detailedPersonalityBlock, relationship, worldSetting, limitPromptText, compactLoresContext, compactRelationContext, compactSharedMemories, npcCharactersBlock, contextBriefing, systemEventRules, lastStoryTime: storyTurnBaseISO, lastStoryLocation, customOutputFormatDirective
             });
         }
         else if (chatMode === "resonance") {
@@ -4440,7 +4522,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                 highFreedomWriterDirective, name, detailedPersonalityBlock,
                 relationship, worldSetting, limitPromptText, compactLoresContext,
                 compactRelationContext, compactSharedMemories, npcCharactersBlock,
-                contextBriefing, systemEventRules, lastStoryTime, lastStoryLocation,
+                contextBriefing, systemEventRules, lastStoryTime: storyTurnBaseISO, lastStoryLocation,
                 customOutputFormatDirective,
             });
         }
@@ -4451,9 +4533,10 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
          // 角色本人是所有一般聊天模式共用的身分基礎；模式僅影響敘事節奏與輸出格式。
          // 七夕限定開場同樣適用；不修改原本各模式的 JSON／計費／模型分流。
          systemPrompt += '\n' + LATEST_SETTINGS_DIRECTIVE + roleAgreementCallContext;
+         if (isBirthdayFreebie) systemPrompt += birthdayGreetingDirective({already:birthdayGreetingAlready,regenerate:isRegenerateRequest});
          if (["story", "immersive", "resonance"].includes(chatMode)) {
              systemPrompt += '\n【故事時間顯示】正文時間與自訂狀態欄請使用可閱讀的故事日期／時分，不得輸出 ISO 8601（T、毫秒、Z 或時區偏移碼）。結構化 storyTime 欄位仍依原本格式提供。' +
-                 '\n本輪故事時間顯示參考：' + currentStoryTimeDisplay;
+                 '\n本輪故事時間（後端權威，不得另行猜測或換算時區）：' + currentStoryTimeDisplay + '\n正文、創作者當前時間欄與 storyTime 必須一致。只有正文明確敘述已完成的時間經過，且玩家未指定時間時，才可描述時間推進；不得因回憶、計畫或對話中提到時間而推進。';
          }
          const latestOpening = [characterProfile.initialStory, characterProfile.storyModeFirstLine ?? characterProfile.firstLine]
              .map(value => String(value ?? '').trim()).filter(Boolean).join('\n');
@@ -4524,6 +4607,7 @@ ${relationshipGuardDirective}
             systemPrompt += `\n【同聊天室事件與摘要（由舊至新；壓縮紀錄可能有誤）】\n${compactSessionStorySummary}\n如摘要與玩家最新明確敘述或已確認狀態矛盾，以最新且可確認的內容為準；不可把摘要中的文學修辭當作已發生事件；提議、承諾、已完成事件必須區分。較新明確事件可更新舊狀態，沒有後續確認的約定不得當作已完成。這些資料只維持故事連續，不必每輪主動提起。`;
         }
 
+        if (storyCoreContext) systemPrompt += "\n" + storyCoreContext + "\n";
         // 🧠 記憶自然化：記得 ≠ 這一輪一定要拿出來說。
         // RAG 只提供可能相關的背景事實；Writer 必須先服務當下對話，
         // 不得為了「展示記憶力」強行把記憶變成物件、事件或台詞。
@@ -4790,7 +4874,7 @@ ${persistentPreferenceDirective}
                                    let finalResponseText = "";
                                    let finalVoiceText = "";
                                    let finalAffectionChange = 0;
-                                   let finalStoryTime = String(lastStoryTime || "").trim();
+                                   let finalStoryTime = isRegularStoryClockMode ? currentStoryTimeISO : String(lastStoryTime || "").trim();
                                    let finalStoryLocation = String(lastStoryLocation || "").trim();
                                    let finalStatusBar = {};
                                    let finalStatusBarChanges = {};
@@ -4980,7 +5064,12 @@ ${persistentPreferenceDirective}
 
                                   currentMessages.unshift({
                                       role: "system",
-                                      content: systemPrompt
+                                      content: systemPrompt + (["story", "immersive", "resonance"].includes(chatMode) ? `
+【最終 JSON 傳輸契約｜覆蓋前面提到的結尾拼接格式】
+response 只含上方時間、地點及完整正文。storyTime 是本輪結束故事時間，使用 ISO 8601 含時區；storyLocation 是角色本輪實際所在場景的簡短地點文字，與上方地點一致。
+上方時間、地點和創作者未另指定人物的當前時間、地點，都指本輪結束時的同一個劇情狀態。不可把未來計畫或回憶寫成當前狀態。
+${supportsCustomStatusBar ? 'creatorStatus 必須是獨立 JSON 字串，完整呈現創作者要求的可見狀態欄（不計入正文字數）；若所有欄位的顯示條件均不成立才可為空字串。不得在 response 重複附加狀態欄。保留欄名、順序、換行及顯示條件。' : '未設定創作者狀態欄，禁止輸出 creatorStatus。'}
+保留 affectionChange、voiceText 和玩家啟用的 statusBar 等既有 JSON 欄位。所有重試同樣遵守此傳輸契約。` : '')
                                   });
 
                                   currentMessages.push({
@@ -5122,9 +5211,7 @@ ${persistentPreferenceDirective}
                                                                                // A long group chat/status footer never satisfies the story
                                                                                // minimum or stops the normal writer early.
                                                                                if (supportsCustomStatusBar) {
-                                                                                   const body = customStatusGuard.bodyOnly(text)
-                                                                                       .replace(/^\s*(?:時間|日期|地點|位置)[：:][^\n]*$/gmu, (line) => /[（(「『]/u.test(line) ? line : "");
-                                                                                   return (body.match(/\p{Script=Han}/gu) || []).length;
+                                                                                   return narrativeHan(text,customStatusGuard);
                                                                                }
                                                                                if (chatMode !== "immersive" && chatMode !== "resonance") return String(text || "").length;
                                                                                let body = String(text || "")
@@ -5142,6 +5229,22 @@ ${persistentPreferenceDirective}
                                                                                return (body.match(/\p{Script=Han}/gu) || []).length;
                                                                            }
 
+                                                                           // Immersive V1: one shared AI deadline, measured from HTTP entry.
+                                                                           // Leave time for existing local checks and atomic write; never abort a usable reply solely for latency.
+                                                                           const immersiveRoundDeadline = regularStatusRequestStartedAt + 105_000;
+                                                                           const immersiveRemainingMs = () => Math.max(0, immersiveRoundDeadline - Date.now());
+                                                                           const immersiveStatusBudget = (cap) => chatMode === "immersive"
+                                                                               ? Math.min(cap, immersiveRemainingMs()) : cap;
+                                                                           let immersiveWriterAttempts = 0;
+                                                                           let immersiveLastActualModel = '';
+                                                                           const checkImmersiveCancellation = async () => {
+                                                                               if (chatMode !== "immersive" || !cancellationRef) return;
+                                                                               const cancellation = (await cancellationRef.get()).data();
+                                                                               if (cancellation?.cancelled === true && cancellation?.userId === userId) {
+                                                                                   abortController.abort();
+                                                                                   const error = new Error('PLAYER_CANCELLED'); error.code = 'PLAYER_CANCELLED'; throw error;
+                                                                               }
+                                                                           };
                                                                            while (
                                                                                measuredWriterLength(finalResponseText) < TARGET_LENGTH &&
                                                                                (
@@ -5151,6 +5254,16 @@ ${persistentPreferenceDirective}
                                                                                    (chatMode === "resonance" && !resonanceSoftFloorRetryUsed)
                                                                                )
                                                                            ) {
+                                                                               if (chatMode === "immersive") {
+                                                                                   await checkImmersiveCancellation();
+                                                                                   const remaining = immersiveRemainingMs();
+                                                                                   if (immersiveWriterAttempts >= 2 || remaining < (immersiveWriterAttempts ? 15_000 : 5_000)) {
+                                                                                       console.warn('IMMERSIVE WRITER BUDGET STOP', {attempts:immersiveWriterAttempts,remainingMs:remaining});
+                                                                                       if (finalResponseText.trim()) break;
+                                                                                       const error = new Error('AI_TIMEOUT'); error.code = 'AI_TIMEOUT'; throw error;
+                                                                                   }
+                                                                                   immersiveWriterAttempts++;
+                                                                               }
                                                                                // 🚄 1. 預設走 OpenRouter 中轉站
                                                                                        let apiUrl = "https://openrouter.ai/api/v1/chat/completions";
                                                                                        let apiKey = openRouterApiKey.value();
@@ -5167,13 +5280,18 @@ ${persistentPreferenceDirective}
                                                                                            targetModel = config.fallbackModelId || "deepseek/deepseek-v3.2";
                                                                                        }
 
+                                                                                       if (chatMode === "immersive" && immersiveWriterAttempts > 1 && String(config.modelId || '').includes('kimi')) {
+                                                                                           targetModel = immersiveLastActualModel === 'deepseek/deepseek-v4-flash' ? 'deepseek/deepseek-v4-flash'
+                                                                                               : (config.fallbackModelId || 'deepseek/deepseek-v3.2');
+                                                                                       }
                                                                                        // 🚀 2. 轉轍器一號：DeepSeek 改回走 OpenRouter 深夜專車！
                                                                                        if (targetModel.includes("deepseek")) {
                                                                                            console.log("🛤️ 偵測到 DeepSeek 模型，維持 OpenRouter 路線發車，準備狂飆！");
                                                                                            // 💡 這裡把原本切換 apiUrl 和 apiKey 的程式碼刪掉了，讓它乖乖走上面的 OpenRouter 預設路線！
                                                                                            // 🚀 強制注入：JSON 醒腦劑 ＋ 角色扮演動作解析規則！
                                                                                                        if (loopCount === 0 && currentMessages.length > 0 &&
-                                                                                                           !(chatMode === "story" && nextAiCallReason === "provider_truncation_retry")) {
+                                                                                                           !(chatMode === "story" && nextAiCallReason === "provider_truncation_retry") &&
+                                                                                               !(chatMode === "immersive" && immersiveWriterAttempts > 1)) {
                                                                                                            const lastIndex = currentMessages.length - 1;
                                                                                                            currentMessages[lastIndex].content += `\n\n【系統強制指令】\n1. 玩家訊息中，括號 () 內的文字代表「玩家的動作、表情、環境或內心獨白」，絕對不是開口說出的話！請理解這些動作並做出合理的劇情反應。\n2. 請務必只回傳合法的 JSON 格式：{"response": "男神的對話與動作描述", "affectionChange": 數字, "voiceText": "男神語音"}。絕對不可以回傳空白！`;
                                                                                                        }
@@ -5207,8 +5325,11 @@ ${persistentPreferenceDirective}
                                                                                            ? creatorStatusTokenReserve(customOutputFormat) : 0;
                                                                                        const effectiveMaxTokens = narrativeMaxTokens + statusTokenReserve;
 
+                                                                                       const immersiveLengthInstruction = '沉浸模式：正文目標約650～750個中文字，最低500字；只計角色/NPC的有效敘事與台詞，不計時間地點及任何狀態欄。自然完整回應，不灌水、不重複、不替玩家行動。維持所有安全與既有輸出規則。';
+                                                                                       const writerMessages = chatMode === "immersive" ? currentMessages.map((message,index) =>
+                                                                                           index === currentMessages.length - 1 ? {...message,content:String(message.content || '')+'\n\n'+immersiveLengthInstruction} : message) : currentMessages;
                                                                                        const finalRequestBody = {
-                                                                                           messages: currentMessages,
+                                                                                           messages: writerMessages,
                                                                                            max_tokens: effectiveMaxTokens,
                                                                                            temperature: config.temperature || 0.7,
                                                                                            response_format: { type: "json_object" },
@@ -5255,7 +5376,7 @@ ${persistentPreferenceDirective}
                                                                                            compactKimiFallbackBody = {
                                                                                                ...finalRequestBody,
                                                                                                messages: [...systemMessages, ...recentDialogue],
-                                                                                               max_tokens: Math.min(2600, narrativeMaxTokens) + statusTokenReserve,
+                                                                                               max_tokens: Math.min(3200, narrativeMaxTokens) + statusTokenReserve,
                                                                                            };
                                                                                            const chars = arr => arr.reduce((sum, m) => sum + String(m?.content || "").length, 0);
                                                                                            console.log("📊 V5.7.6 KIMI FALLBACK AUDIT:", {
@@ -5267,13 +5388,20 @@ ${persistentPreferenceDirective}
                                                                                                retainsLatestInstruction: recentDialogue[recentDialogue.length - 1] === dialogueMessages[dialogueMessages.length - 1],
                                                                                            });
                                                                                        }
-                                                                                       const writerPrimaryTimeoutMs =
-                                                                                           isKimiTimeoutRescueEligible ? 60_000 :
-                                                                                           (["immersive", "resonance"].includes(chatMode) ? 70_000 : 55_000);
-                                                                                       const writerFallbackTimeoutMs = isKimiTimeoutRescueEligible ? 40_000 : 28_000;
+                                                                                       const immersiveIsFollowup = chatMode === "immersive" && immersiveWriterAttempts > 1;
+                                                                                       const writerBudget = chatMode === "immersive" ? immersiveRemainingMs() : Infinity;
+                                                                                       const initialPrimaryCap = isKimiTimeoutRescueEligible ? 60_000 : (["immersive", "resonance"].includes(chatMode) ? 70_000 : 55_000);
+                                                                                       const initialFallbackCap = isKimiTimeoutRescueEligible ? 40_000 : 28_000;
+                                                                                       const fallbackReserve = chatMode === "immersive" && !immersiveIsFollowup && config.fallbackModelId
+                                                                                           ? Math.min(initialFallbackCap, Math.max(0, writerBudget - 20_000), 35_000) : 0;
+                                                                                       const writerPrimaryTimeoutMs = chatMode === "immersive"
+                                                                                           ? Math.min(immersiveIsFollowup ? 25_000 : initialPrimaryCap, Math.max(1, writerBudget - fallbackReserve)) : initialPrimaryCap;
+                                                                                       const writerFallbackTimeoutMs = chatMode === "immersive" ? fallbackReserve : initialFallbackCap;
+                                                                                       const writerCanFallback = chatMode !== "immersive" || (!immersiveIsFollowup && fallbackReserve >= 5_000);
+                                                                                       if (chatMode === "immersive") console.info('IMMERSIVE WRITER PLAN', {attempt:immersiveWriterAttempts,model:targetModel,remainingMs:writerBudget,primaryMs:writerPrimaryTimeoutMs,fallbackMs:writerFallbackTimeoutMs,allowFallback:writerCanFallback});
                                                                                        const aiResult = await callAiWithRetry({
                                                                                                modelId: targetModel,
-                                                                                               fallbackModelId: config.fallbackModelId || null,
+                                                                                               fallbackModelId: writerCanFallback ? (config.fallbackModelId || null) : null,
                                                                                                beforeRetry: async () => {
                                                                                                    if (!cancellationRef) return;
                                                                                                    const cancellation = (await cancellationRef.get()).data();
@@ -5288,15 +5416,19 @@ ${persistentPreferenceDirective}
                                                                                                timeoutMs: writerPrimaryTimeoutMs,
                                                                                                fallbackTimeoutMs: writerFallbackTimeoutMs,
                                                                                                retryPrimary: false,
-                                                                                               requestBody: finalRequestBody,
+                                                                                               requestBody: immersiveIsFollowup && compactKimiFallbackBody ? compactKimiFallbackBody : finalRequestBody,
                                                                                                fallbackRequestBody: compactKimiFallbackBody,
                                                                                                // Timeout-only trial: keep the existing non-timeout fallback unchanged.
-                                                                                               timeoutFallbackModelId: isKimiTimeoutRescueEligible &&
+                                                                                               timeoutFallbackModelId: writerCanFallback && isKimiTimeoutRescueEligible &&
                                                                                                    targetModel === "moonshotai/kimi-k2.5"
                                                                                                    ? "deepseek/deepseek-v4-flash" : null,
                                                                                            });
 
 
+                                                                                       if (chatMode === "immersive") {
+                                                                                           immersiveLastActualModel = String(aiResult?.model || '').toLowerCase();
+                                                                                           await checkImmersiveCancellation();
+                                                                                       }
                                                                                        // ✨ 1. 拿掉 response.status 的 log，改成印出 aiResult 是否成功拿到
                                                                                        console.log("🧪 AI CALL COMPLETED!");
 
@@ -5508,8 +5640,8 @@ ${persistentPreferenceDirective}
                                                                                           });
                                                                                       }
 
-                                                                                      // 真正有文字但屬於模型拒答時，保留既有少量 rescue。
-                                                                                      if (retryCount < MAX_AI_RETRIES) {
+                                                                                      // 沉浸模式停止明確文字拒答；其他模式保留既有處理。
+                                                                                      if (chatMode !== "immersive" && retryCount < MAX_AI_RETRIES) {
                                                                                           retryCount++;
                                                                                           nextAiCallReason = "refusal_text_retry";
 
@@ -5660,6 +5792,8 @@ try {
                                                                                // 📝 取得本輪文字
                                                                                // ==========================================
                                                                                let currentText = parsedData?.response || "";
+                                                                               const separatedCreatorStatus = supportsCustomStatusBar && typeof parsedData?.creatorStatus === 'string'
+                                                                                   ? cleanCreatorStatus(sanitizeWriterArtifacts(fixMojibake(parsedData.creatorStatus)),customStatusGuard) : '';
 
                                                                                // Keep an independently sanitized copy of the model's one-story output.
                                                                                // If the cleaner reproduces that whole narrative twice, use
@@ -5677,7 +5811,9 @@ try {
                                                                                    });
                                                                                    currentText = modelNarrativeBeforeCleanup;
                                                                                }
-const residualWriterArtifacts =
+// Attach only after the narrative-specific cleaner has run; subsequent safety and footer validators inspect both.
+                                                                               if (separatedCreatorStatus) currentText = combineCreatorOutput(currentText,separatedCreatorStatus,customStatusGuard);
+                                                                               const residualWriterArtifacts =
                                                                                    findResidualWriterArtifacts(currentText);
 
                                                                                const hasResidualWriterArtifacts =
@@ -5837,15 +5973,16 @@ const residualWriterArtifacts =
                                                                                // 🧩 拼接 / 覆蓋回覆
                                                                                // ==========================================
                                                                                if (loopCount > 0) {
-                                                                                   const previousLength = finalResponseText.trim().length;
-                                                                                   const expandedLength = currentText.trim().length;
+                                                                                   const previousLength = supportsCustomStatusBar ? measuredWriterLength(finalResponseText) : finalResponseText.trim().length;
+                                                                                   const expandedLength = supportsCustomStatusBar ? measuredWriterLength(currentText) : currentText.trim().length;
 
                                                                                    if (
                                                                                        expandedLength > 0 &&
                                                                                        // 擴寫後自訂狀態欄不得消失；缺漏時保留首稿給後續專用狀態欄修復。
-                                                                                       hasRequiredCustomStatus(currentText) &&
+                                                                                       (hasRequiredCustomStatus(currentText) ||
+                                                                                        (chatMode === "immersive" && measuredWriterLength(finalResponseText) < 500 && measuredWriterLength(currentText) >= 500)) &&
                                                                                        // 若首稿本身完整，拒絕以明顯更短的草稿覆蓋它。
-                                                                                       (expandedLength >= previousLength || !hasRequiredCustomStatus(finalResponseText))
+                                                                                       (chatMode === "immersive" ? measuredWriterLength(currentText) >= measuredWriterLength(finalResponseText) : (expandedLength >= previousLength || !hasRequiredCustomStatus(finalResponseText)))
                                                                                    ) {
                                                                                        console.log(
                                                                                            `✅ 採用完整擴寫版本：${previousLength} → ${expandedLength} 字`
@@ -5855,17 +5992,7 @@ const residualWriterArtifacts =
 
                                                                                        // 🕒📍 第二輪正文有被採用，故事狀態才一起更新
                                                                                        if ((chatMode === "story" || chatMode === "immersive" || chatMode === "resonance")) {
-                                                                                           const nextStoryTime = String(
-                                                                                               parsedData?.storyTime || ""
-                                                                                           ).trim();
-
-                                                                                           const nextStoryLocation = String(
-                                                                                               parsedData?.storyLocation || ""
-                                                                                           ).trim();
-
-                                                                                           if (nextStoryTime) {
-                                                                                               finalStoryTime = nextStoryTime;
-                                                                                           }
+                                                                                           const nextStoryLocation = acceptedSceneLocation(parsedData?.storyLocation,currentText,finalStoryLocation);
 
                                                                                            if (nextStoryLocation) {
                                                                                                finalStoryLocation = nextStoryLocation;
@@ -5881,17 +6008,7 @@ const residualWriterArtifacts =
 
                                                                                    // 🕒📍 第一輪正文被採用，同步保存本輪結束後故事狀態
                                                                                    if ((chatMode === "story" || chatMode === "immersive" || chatMode === "resonance")) {
-                                                                                       const nextStoryTime = String(
-                                                                                           parsedData?.storyTime || ""
-                                                                                       ).trim();
-
-                                                                                       const nextStoryLocation = String(
-                                                                                           parsedData?.storyLocation || ""
-                                                                                       ).trim();
-
-                                                                                       if (nextStoryTime) {
-                                                                                           finalStoryTime = nextStoryTime;
-                                                                                       }
+                                                                                       const nextStoryLocation = acceptedSceneLocation(parsedData?.storyLocation,currentText,finalStoryLocation);
 
                                                                                        if (nextStoryLocation) {
                                                                                            finalStoryLocation = nextStoryLocation;
@@ -5960,6 +6077,13 @@ const residualWriterArtifacts =
                                                                                        finalResponseText,
                                                                                    );
 
+                                                                               if (chatMode === "immersive") {
+                                                                                   const bodyHan = measuredWriterLength(finalResponseText);
+                                                                                   if (bodyHan >= 500 || immersiveWriterAttempts >= 2 || immersiveRemainingMs() < 15_000) {
+                                                                                       console.info('IMMERSIVE WRITER DECISION', {bodyHan,attempts:immersiveWriterAttempts,remainingMs:immersiveRemainingMs(),action:bodyHan >= 500 ? 'accept_narrative' : 'stop_short'});
+                                                                                       break;
+                                                                                   }
+                                                                               }
                                                                                // v2.3.4：
                                                                                // 文字抖字不再觸發整份模型重生。
                                                                                // 實測發現品質 retry 可能讓第二份 JSON 解析失敗，
@@ -6042,6 +6166,7 @@ const residualWriterArtifacts =
                                                                                    `[短回覆重寫] 目前有效字數 ${measuredWriterLength(finalResponseText)}，啟動第 ${loopCount + 1} 次重寫...`
                                                                                );
 
+                                                                               if (chatMode === "immersive") nextAiCallReason = "immersive_short_body_rewrite";
                                                                                const retryUserIndex = currentMessages.length - 1;
 
                                                                                const retryBaseMessage =
@@ -6073,9 +6198,9 @@ const residualWriterArtifacts =
                                                                                9. 前兩行必須依序使用系統指定的時間與地點格式。
                                                                                10. 所有非台詞正文必須完整放在全形括號（　）內；角色台詞使用「」並獨立成段。
                                                                                11. 同一位玩家不得混用「你／妳」。
-                                                                               12. 若創作者設定了狀態欄或固定結尾格式，必須在正文結束後完整保留。每則回覆只能生成一次正文；狀態欄開始後不得重新輸出時間地點標頭、正文、台詞或動作段落。狀態欄只能整理當前狀態，不得複製、重演或改寫本輪正文。
+                                                                               12. 若創作者設定了狀態欄或固定結尾格式，必須在獨立 creatorStatus 字串完整保留，不可附加在 response。每則回覆只能生成一次正文；狀態欄不得重新輸出系統時間地點標頭、正文、台詞或動作段落。狀態欄只能整理當前狀態，不得複製、重演或改寫本輪正文。
 
-                                                                               13. 本輪必須在正文最後完整輸出以下創作者狀態欄模板，不得省略任何非條件式欄位：
+                                                                               13. 本輪必須在獨立 creatorStatus 字串完整輸出以下創作者狀態欄模板，不得省略任何非條件式欄位；未設定模板則不輸出此欄：
 
                                                                                ${customOutputFormat}
 
@@ -6083,7 +6208,7 @@ const residualWriterArtifacts =
                                                                                並與正文及創作者自訂狀態欄保持一致。
 
                                                                                15. 只回傳合法 JSON：
-                                                                               {"response":"重新生成的完整高品質回覆","affectionChange":0,"voiceText":"適合語音播放的角色台詞","storyTime":"本輪結束後的故事時間","storyLocation":"本輪結束後人物實際所在位置"}
+                                                                               {"response":"重新生成的完整高品質回覆","affectionChange":0,"voiceText":"適合語音播放的角色台詞","storyTime":"本輪結束時間（ISO 8601，含時區）","storyLocation":"本輪結束後人物實際所在位置"${supportsCustomStatusBar ? ' ,"creatorStatus":"獨立的創作者狀態欄"' : ''}}
 
                                                                                ${statusBarDirective}
                                                                                `;
@@ -6113,9 +6238,9 @@ const residualWriterArtifacts =
                                                                                11. 前兩行必須依序使用系統指定的時間與地點格式，不得自行增加數分鐘。
                                                                                12. 所有非台詞正文必須完整放在全形括號（　）內；角色台詞使用「」並獨立成段。
                                                                                13. 同一位玩家不得混用「你／妳」。
-                                                                               14. 若創作者設定了狀態欄或固定結尾格式，必須在正文結束後完整保留。每則回覆只能生成一次正文；狀態欄開始後不得重新輸出時間地點標頭、正文、台詞或動作段落。狀態欄只能整理當前狀態，不得複製、重演或改寫本輪正文。
+                                                                               14. 若創作者設定了狀態欄或固定結尾格式，必須在獨立 creatorStatus 字串完整保留，不可附加在 response。每則回覆只能生成一次正文；狀態欄不得重新輸出系統時間地點標頭、正文、台詞或動作段落。狀態欄只能整理當前狀態，不得複製、重演或改寫本輪正文。
                                                                                15. 正文與創作者狀態欄分開計算篇幅；正文依本模式與創作者設定完成，狀態欄另行完整輸出。
-                                                                               16. 本輪必須在正文最後完整輸出以下創作者狀態欄模板，不得省略任何非條件式欄位：
+                                                                               16. 本輪必須在獨立 creatorStatus 字串完整輸出以下創作者狀態欄模板，不得省略任何非條件式欄位；未設定模板則不輸出此欄：
 
                                                                                ${customOutputFormat}
 
@@ -6123,7 +6248,7 @@ const residualWriterArtifacts =
                                                                                    並與正文及創作者自訂狀態欄保持一致。
 
                                                                                    只回傳合法 JSON：
-                                                                                   {"response":"重新生成的完整劇情回覆","affectionChange":0,"voiceText":"適合語音播放的角色台詞","storyTime":"本輪結束後的故事時間","storyLocation":"本輪結束後人物實際所在位置"}
+                                                                                   {"response":"重新生成的完整劇情回覆","affectionChange":0,"voiceText":"適合語音播放的角色台詞","storyTime":"本輪結束時間（ISO 8601，含時區）","storyLocation":"本輪結束後人物實際所在位置"${supportsCustomStatusBar ? ' ,"creatorStatus":"獨立的創作者狀態欄"' : ''}}
                                                                                ${statusBarDirective}
                                                                                `;
                                                                                } else {
@@ -6158,7 +6283,8 @@ const residualWriterArtifacts =
                                                                                                                                // ==================================================
                                                                                                                                if (
                                                                                                                                    supportsCustomStatusBar &&
-                                                                                                                                   !hasRequiredCustomStatus(finalResponseText)
+                                                                                                                                   !hasRequiredCustomStatus(finalResponseText) &&
+                                                                                                   (chatMode !== "immersive" || (measuredWriterLength(finalResponseText) >= 500 && immersiveStatusBudget(12_000) >= 3_000))
                                                                                                                                ) {
                                                                                                                                    console.warn(
                                                                                                                                        "🩹 偵測到最終回覆缺少創作者狀態欄，啟動狀態欄專用修復。"
@@ -6171,11 +6297,11 @@ const residualWriterArtifacts =
                                                                                                                                                    "deepseek/deepseek-v4-flash",
 
                                                                                                                                                fallbackModelId:
-                                                                                                                                                   "z-ai/glm-5.2",
+                                                                                                                                                   chatMode === "immersive" ? null : "z-ai/glm-5.2",
 
                                                                                                                                                abortController,
 
-                                                                                                                                               timeoutMs: 30_000,
+                                                                                                                                               timeoutMs: immersiveStatusBudget(chatMode === "immersive" ? 12_000 : 30_000),
                                                                                                                                                retryPrimary: false,
 
                                                                                                                                                requestBody: {
@@ -6421,6 +6547,22 @@ if (["immersive", "resonance"].includes(chatMode) && isRoleplayInternalLeak(fina
     await finishChatHealth("failure");
     return res.status(400).json({error: "AI_INTERNAL_ANALYSIS_LEAK", message: "本次回覆生成異常，請重新發送訊息。", charged: false, cost: 0});
 }
+// Regular language policy: preserve intentional foreign-language instructions,
+// literal tokens in current input, names and creator configuration.
+const regularLanguageContext = {
+    intent: [userMessage, (isContinue || isRegenerate) ? (Array.isArray(chatHistory) ? [...chatHistory].reverse().find(m => m?.role === "user")?.content || [...chatHistory].reverse().find(m => m?.role === "user")?.text || "" : "") : "", activePersistentInstructions, detailedPersonalityBlock, worldSetting].join("\n"),
+    protectedText: [userMessage, name, playerName, detailedPersonalityBlock, worldSetting,
+        customOutputFormat, ...rawNpcCharacters.map(npc => String(npc?.name || ""))].join("\n"),
+};
+const regularLanguageBody = text => supportsCustomStatusBar ? customStatusGuard.bodyOnly(text) : text;
+const repairFinalRegularLanguage = text => repairRegularLanguage(text, playerLanguage, {
+    ...regularLanguageContext, body: regularLanguageBody(text),
+});
+if (isRegularEnglishInternalLeak(regularLanguageBody(String(finalResponseText || "")))) {
+    console.warn("REGULAR ENGLISH INTERNAL ANALYSIS LEAK", {chatMode});
+    await finishChatHealth("failure");
+    return res.status(400).json({error:"AI_INTERNAL_ANALYSIS_LEAK", message:"本次回覆生成異常，請重新發送訊息。", charged:false, cost:0});
+}
 let cleanDisplayText = String(finalResponseText || "");
 let cleanVoiceText = String(finalVoiceText || "");
 // ==================================================
@@ -6467,6 +6609,15 @@ if (chatMode === "gemini") {
     }
 }
 
+// Session-less test/preview responses do not reach the ordinary final save path.
+if (!sessionId) {
+    const quality = repairFinalRegularLanguage(cleanDisplayText);
+    cleanDisplayText = quality.text;
+    cleanVoiceText = repairRegularLanguage(cleanVoiceText, playerLanguage, regularLanguageContext).text;
+    if (quality.stats.repairedAdverbs || quality.stats.englishNarrativeLines) {
+        console.info("REGULAR LANGUAGE QUALITY", {chatMode,...quality.stats,additionalModelCall:false});
+    }
+}
 // 從這裡開始，不論有沒有 sessionId，正式回傳變數都使用清理後版本。
 finalResponseText = cleanDisplayText;
 finalVoiceText = cleanVoiceText;
@@ -6893,7 +7044,8 @@ if (sessionId) {
 
     const matchedInternalLabelCount =
         internalFieldLabels.filter(
-            (label) => cleanDisplayText.includes(label)
+            (label) => cleanDisplayText.includes(label) ||
+                (label === "【目前與玩家的關係】" && cleanDisplayText.includes("【創作者設定的初始關係（故事起點，非目前狀態）】"))
         ).length;
 
     const hasObviousInternalLeak =
@@ -7089,13 +7241,13 @@ if (sessionId) {
     // Only removes high-confidence, clearly player-attributed new dialogue.
     // Unknown quote speakers are left intact rather than damaging NPC text.
     if (supportsCustomStatusBar && cleanDisplayText.trim()) {
-      const namedReply = formatNamedStatusReply(customOutputFormat, cleanDisplayText);
+      const namedReply = renderRegularNamedStatus(cleanDisplayText);
       if (namedReply !== null) {
         cleanDisplayText = namedReply;
       } else {
         const body = customStatusGuard.bodyOnly(cleanDisplayText);
         const footer = cleanDisplayText.slice(body.length).trim();
-        const rendered = literalCreatorStatus(customOutputFormat, footer, {time:regularStoryTimeDisplay(finalStoryTime), location:finalStoryLocation});
+        const rendered = renderRegularLiteralStatus(footer, {time:regularStoryTimeDisplay(finalStoryTime), location:finalStoryLocation});
         if (rendered !== null && body.trim()) cleanDisplayText = body.trimEnd() + "\n\n" + rendered;
       }
     }
@@ -7106,8 +7258,8 @@ if (sessionId) {
     if (regularStatusPresencePlan && cleanDisplayText.trim()) {
       const body = customStatusGuard.bodyOnly(cleanDisplayText);
       const footer = cleanDisplayText.slice(body.length).trim();
-      const budget = Math.min(12000, 150000 - (Date.now() - regularStatusRequestStartedAt));
-      if (!footer && body.trim() && literalCreatorStatus(customOutputFormat, '') === null && budget >= 3000 && !abortController?.signal?.aborted) {
+      const budget = immersiveStatusBudget(Math.min(12000, 150000 - (Date.now() - regularStatusRequestStartedAt)));
+      if ((chatMode !== "immersive" || measuredWriterLength(cleanDisplayText) >= 500) && !footer && body.trim() && renderRegularLiteralStatus('') === null && budget >= 3000 && !abortController?.signal?.aborted) {
         try {
           const repaired = await callAiWithRetry({modelId:'deepseek/deepseek-v4-flash',retryPrimary:false,
             timeoutMs:budget,abortController,requestBody:{messages:[
@@ -7136,17 +7288,18 @@ if (sessionId) {
     if (supportsCustomStatusBar && cleanDisplayText.trim()) {
       const body = customStatusGuard.bodyOnly(cleanDisplayText);
       const footer = cleanDisplayText.slice(body.length).trim();
-      let status = literalCreatorStatus(customOutputFormat, footer,
+      let status = renderRegularLiteralStatus(footer,
         {time:regularStoryTimeDisplay(finalStoryTime), location:finalStoryLocation});
       if (status !== null && body.trim()) {
         const repairStartedAt = Date.now();
         for (let repairAttempt = 0; repairAttempt < 2; repairAttempt++) {
           const missing = missingStatusRows(status, customOutputFormat);
-          if (!missing.length || Date.now() - repairStartedAt >= 20000) break;
+          if (!missing.length || Date.now() - repairStartedAt >= 20000 ||
+              (chatMode === "immersive" && (measuredWriterLength(cleanDisplayText) < 500 || immersiveStatusBudget(12000) < 3000))) break;
           try {
             const repair = await callAiWithRetry({
               modelId:"deepseek/deepseek-v4-flash", retryPrimary:false,
-              timeoutMs:Math.min(12000, 22000 - (Date.now() - repairStartedAt)), abortController,
+              timeoutMs:immersiveStatusBudget(Math.min(12000, 22000 - (Date.now() - repairStartedAt))), abortController,
               requestBody:{messages:[
                 {role:"system",content:completionInstruction},
                 {role:"user",content:JSON.stringify({template:customOutputFormat,
@@ -7161,7 +7314,7 @@ if (sessionId) {
             });
             const answer = repair?.choices?.[0]?.message?.content;
             if (typeof answer === "string") {
-              const aligned = literalCreatorStatus(customOutputFormat, customStatusGuard.clean(answer));
+              const aligned = renderRegularLiteralStatus(customStatusGuard.clean(answer));
               if (aligned !== null) status = mergeMissingStatus(status,aligned,customOutputFormat);
             }
           } catch (error) {
@@ -7204,7 +7357,8 @@ if (sessionId) {
       if (!finalFooter && finalBody.trim() && regularStatusPresencePlan) {
         // Display-only unresolved rows; do not invent scores, thoughts or events.
         // For ambiguous free-form layouts retain the existing fail-soft behavior.
-        const fallback = statusPresenceFallback(regularStatusPresencePlan,
+        const fallback = statusPresenceFallback(regularTemplateFields.changed
+          ? {...regularStatusPresencePlan,template:""} : regularStatusPresencePlan,
           {time:regularStoryTimeDisplay(finalStoryTime),location:finalStoryLocation});
         if (fallback && customStatusGuard.bodyOnly(finalBody.trimEnd()+'\n\n'+fallback).trim() === finalBody.trim()) {
           cleanDisplayText = finalBody.trimEnd()+'\n\n'+fallback;
@@ -7214,6 +7368,21 @@ if (sessionId) {
         expected:customStatusGuard.fields.some(f=>!f.optional),
         displayed:Boolean(cleanDisplayText.slice(customStatusGuard.bodyOnly(cleanDisplayText).length).trim()),
         missingCount:customStatusGuard.missing(cleanDisplayText).length});
+    }
+    // Final language guard runs after custom status and player-dialogue repairs.
+    // A high-confidence leak is not saved/billed; unknown foreign prose is
+    // audited, not silently deleted or rejected.
+    if (isRegularEnglishInternalLeak(regularLanguageBody(cleanDisplayText))) {
+        console.warn("REGULAR ENGLISH INTERNAL ANALYSIS LEAK", {chatMode,stage:"final"});
+        await finishChatHealth("failure");
+        if (!res.writableEnded && !res.destroyed) return res.status(400).json({error:"AI_INTERNAL_ANALYSIS_LEAK",message:"本次回覆生成異常，請重新發送訊息。",charged:false,cost:0});
+        return;
+    }
+    const regularLanguageQuality = repairFinalRegularLanguage(cleanDisplayText);
+    cleanDisplayText = regularLanguageQuality.text;
+    cleanVoiceText = repairRegularLanguage(cleanVoiceText, playerLanguage, regularLanguageContext).text;
+    if (regularLanguageQuality.stats.repairedAdverbs || regularLanguageQuality.stats.englishNarrativeLines) {
+        console.info("REGULAR LANGUAGE QUALITY", {chatMode,...regularLanguageQuality.stats,additionalModelCall:false});
     }
     finalResponseText = cleanDisplayText;
     finalVoiceText = cleanVoiceText;
@@ -7257,9 +7426,7 @@ if (sessionId) {
     // group-chat transcript, does not count as story prose. A shorter body
     // is rejected before Firestore write and before flower billing.
     if (supportsCustomStatusBar && creatorNarrativeMinimumHan > 0) {
-        const narrativeOnly = customStatusGuard.bodyOnly(cleanDisplayText)
-            .replace(/^\s*(?:時間|日期|地點|位置)[：:][^\n]*$/gmu, (line) => /[（(「『]/u.test(line) ? line : "");
-        const bodyHan = (narrativeOnly.match(/\p{Script=Han}/gu) || []).length;
+        const bodyHan = narrativeHan(cleanDisplayText,customStatusGuard);
         const missingFields = customStatusGuard.missing(cleanDisplayText);
         console.log("V5.11 CREATOR OUTPUT AUDIT", {
             chatMode, bodyHan, minimumBodyHan: creatorNarrativeMinimumHan,
@@ -7381,46 +7548,23 @@ if (sessionId) {
             qixiTodayKey >= qixiEventStartDate &&
             qixiTodayKey <= qixiEventEndDate;
 
-    // An AI may write a completed one-hour scene transition while returning
-    // only a five-minute storyTime/status. Reconcile before the save transaction.
-    // Do not reinterpret dialogue, old memories or regenerated text as elapsed.
-    if (["story", "immersive", "resonance"].includes(chatMode) &&
-        !isRegenerateRequest && playerElapsedMinutes === null) {
-        const narratedMinutes = explicitAiNarratedElapsedMinutes(cleanDisplayText);
-        if (narratedMinutes !== null) {
-            const base = new Date(storyTurnBaseISO);
-            if (!Number.isNaN(base.getTime())) {
-                base.setUTCMinutes(base.getUTCMinutes() + narratedMinutes);
-                finalStoryTime = base.toISOString();
-                // Only update unambiguous numeric HH:MM lines that are explicitly
-                // labeled as current time. Never edit dialogue or creator dates.
-                const newTime = formatTimeDisplay(base);
-                const hhmm = String(newTime).match(/(?:^|\s)([01]?\d|2[0-3])[:：]([0-5]\d)/u);
-                if (hhmm) {
-                    const timeHHMM = `${hhmm[1].padStart(2,'0')}:${hhmm[2]}`;
-                    cleanDisplayText = cleanDisplayText.split('\n').map(line => {
-                        if (!/^\s*(?:[⏰🕒🕰️⌚📅]?\s*)?(?:當前時間|目前時間|故事時間|時間|時刻)\s*[:：]/u.test(line)) return line;
-                        if (STORY_DISPLAY_ISO_ROW.test(line)) return normalizeRegularStoryTimeHeaders(line, newTime);
-                        return line.replace(/([01]?\d|2[0-3])[:：]([0-5]\d)/u,timeHHMM);
-                    }).join('\n');
-                    for (const key of Object.keys(finalStatusBar || {})) {
-                        if (/(?:^|[^a-z])(?:時間|時刻|storytime|time)(?:$|[^a-z])/iu.test(key) &&
-                            typeof finalStatusBar[key] === 'string') {
-                            finalStatusBar[key] = finalStatusBar[key].replace(/([01]?\d|2[0-3])[:：]([0-5]\d)/u,timeHHMM);
-                        }
-                    }
-                }
-                finalResponseText = cleanDisplayText;
-                console.info('REGULAR AI NARRATED TIME', {chatMode,minutes:narratedMinutes});
+    // One canonical end instant: explicit player > completed narrated elapsed >
+    // server natural progression. Regeneration keeps the committed end time.
+    // Never accept an arbitrary forward or backwards model-supplied timestamp.
+    if (isRegularStoryClockMode) {
+        let narratedMinutes=null;
+        if (!isRegenerateRequest && !regularExplicitTime && !hasConfidentialLeak) {
+            let narrative=cleanDisplayText;
+            if(supportsCustomStatusBar) {
+                try { narrative=customStatusGuard.bodyOnly(cleanDisplayText); }
+                catch (_) { narrative=''; }
             }
+            narratedMinutes=explicitAiNarratedElapsedMinutes(narrative);
         }
-    }
-
-    // Apply explicit player time before persisting the AI message and room state.
-    if (["story", "immersive", "resonance"].includes(chatMode)) {
-        if (regularExplicitTime) finalStoryTime=currentStoryTimeISO;
-        if (isRegenerateRequest) finalStoryTime=storyTurnBaseISO;
-        if(!isRegenerateRequest && (!finalStoryTime || Number.isNaN(new Date(finalStoryTime).getTime()) || new Date(finalStoryTime).getTime()<=new Date(storyTurnBaseISO).getTime()))finalStoryTime=currentStoryTimeISO;
+        finalStoryTime=regularClockAuthority.canonicalEnd({base:storyTurnBaseISO,
+            planned:currentStoryTimeISO,regenerate:isRegenerateRequest,
+            explicit:regularExplicitTime,narratedMinutes});
+        console.info('REGULAR_CLOCK_AUTHORITY',{chatMode,reason:isRegenerateRequest?'regenerate':regularExplicitTime?'player_explicit':narratedMinutes!==null?'narrated_elapsed':'natural_turn',minutes:Math.round((new Date(finalStoryTime)-new Date(storyTurnBaseISO))/60000)});
         const finalDate=new Date(finalStoryTime);
         if (supportsCustomStatusBar && regularTimePriorStatus && !Number.isNaN(finalDate.getTime())) {
             const body=customStatusGuard.bodyOnly(cleanDisplayText);
@@ -7446,9 +7590,36 @@ if (sessionId) {
 
     // Final visible-only formatting before Firestore and billing transaction.
     if (["story", "immersive", "resonance"].includes(chatMode)) {
-        cleanDisplayText = normalizeRegularStoryTimeHeaders(cleanDisplayText);
+        const canonicalDate = new Date(finalStoryTime);
+        if (!hasConfidentialLeak && !Number.isNaN(canonicalDate.getTime())) {
+            finalStoryLocation = normalizeAiResponseScript(normalizePlayerLocationReference(finalStoryLocation,playerName),playerLanguage);
+            cleanDisplayText = syncRegularSceneDisplay(cleanDisplayText, {
+                guard:supportsCustomStatusBar ? customStatusGuard : null,template:customOutputFormat,
+                clock:localStoryClock(canonicalDate),
+                display:regularClockAuthority.display(canonicalDate),location:finalStoryLocation
+            });
+        }
+        cleanDisplayText = normalizeRegularStoryTimeHeaders(cleanDisplayText, regularClockAuthority.display(canonicalDate));
+        if (!hasConfidentialLeak && Number.isFinite(canonicalDate.getTime())) {
+            cleanDisplayText = regularClockAuthority.syncModernRows(cleanDisplayText,canonicalDate,{
+                guard:supportsCustomStatusBar?customStatusGuard:null,template:customOutputFormat});
+        }
         finalResponseText = cleanDisplayText;
     }
+
+    // UI-only creator footer boundary. The complete text remains authoritative
+    // for memory, continuity, billing and old clients. A hash invalidates edits.
+    const creatorStatusDisplayMetadata = (() => {
+        if (!supportsCustomStatusBar) return {};
+        const text = String(cleanDisplayText || '');
+        let body;
+        try { body = String(customStatusGuard.bodyOnly(text) || '').trimEnd(); }
+        catch (_) { return {}; } // Display metadata must never block a valid reply.
+        if (!body.trim() || body.length >= text.length || !text.startsWith(body) ||
+            !text.slice(body.length).trim()) return {};
+        return {creatorStatusBodyEnd:body.length,
+            creatorStatusTextHash:crypto.createHash('sha256').update(text,'utf8').digest('hex')};
+    })();
 
     // ==========================================
     // 4. 原子化安全收銀台
@@ -7516,6 +7687,23 @@ const sessionSnapshot =
 const sessionData =
     sessionSnapshot?.data() || {};
 
+    if (isRegularStoryClockMode && !isTestChat && regularClockRoomBefore!==null) {
+        if(!sessionSnapshot?.exists || sessionData.userId!==userId ||
+            String(sessionData.characterId||'')!==String(characterProfile.id||'') ||
+            String(sessionData.lastStoryTime||'')!==regularClockRoomBefore) {
+            throw new Error('REGULAR_CLOCK_CHANGED_DURING_GENERATION');
+        }
+        if (regularClockLatestBefore) {
+            const before=regularClockLatestBefore;
+            const latest=await transaction.get(before.ref);
+            const m=latest.data()||{};
+            if(!latest.exists || String(m.text||m.content||'')!==before.text ||
+                (m.editedAt?.toMillis?.()||0)!==before.editedAt) {
+                throw new Error('REGULAR_CLOCK_CHANGED_DURING_GENERATION');
+            }
+        }
+    }
+
     const regenTransactionSnap = isRegenerateRequest && !isTestChat
         ? await transaction.get(regenUsageRef) : null;
     if (regenTransactionSnap) {
@@ -7524,7 +7712,7 @@ const sessionData =
             ? Math.max(0, Math.min(regenFreeLimit, Number(r.regenerateCount ?? regenFreeLimit)))
             : regenFreeLimit;
         // 若另一個請求先消耗最後免費次數，不可靜默把本來免費的請求變成付費。
-        if (cost === 0 && remaining <= 0) throw new Error("REGENERATE_FREE_QUOTA_CHANGED");
+        if (!isBirthdayFreebie && cost === 0 && remaining <= 0) throw new Error("REGENERATE_FREE_QUOTA_CHANGED");
         if (cost > 0 && remaining > 0) throw new Error("REGENERATE_QUOTA_CHANGED");
     }
 
@@ -7644,6 +7832,7 @@ const sessionData =
                         transaction.set(aiMessageRef, {
                             sender: "ai",
                             text: cleanDisplayText,
+                            ...creatorStatusDisplayMetadata,
                             voiceText: cleanVoiceText,
                                 isQixiOpening:
                                     isQixiOpeningRequest,
@@ -7691,7 +7880,8 @@ const sessionData =
                             // 🕒📍 這則 AI 回覆開始前的故事狀態
                             storyStartTime:
                                 (chatMode === "story" || chatMode === "immersive" || chatMode === "resonance")
-                                    ? String(lastStoryTime || "").trim()
+                                    ? (isRegenerateRequest && regularClockAuthority.parseStored(lastStoryTime)
+                                        ? regularClockAuthority.parseStored(lastStoryTime).toISOString() : storyTurnBaseISO)
                                     : null,
 
                             storyStartLocation:
@@ -7712,7 +7902,9 @@ const sessionData =
 
                                 characterName: name,
                                 lastMessage: cleanDisplayText,
-                                ...(["story","immersive","resonance"].includes(chatMode) && finalStoryTime ? {lastStoryTime:finalStoryTime} : {}),
+                                ...(isBirthdayFreebie && !isRegenerateRequest ? {birthdayGreetingDate:birthdayStatus.dateKey} : {}),
+                                ...(isRegularStoryClockMode && finalStoryTime ? {lastStoryTime:finalStoryTime} : {}),
+                                ...(isRegularStoryClockMode && finalStoryLocation ? {lastStoryLocation:finalStoryLocation} : {}),
 
                                 ...(activeStatusBarFields.length > 0
                                     ? { latestStatusBar: finalStatusBar }
@@ -7799,6 +7991,8 @@ const sessionData =
                                     isRegenerateRequest === true,
                                 isContinue:
                                     isContinue === true,
+                                referralEligible: billingType === 'chat' && !isRegenerateRequest && !isContinue && !isQixiOpeningRequest && !isTestChat && Boolean(String(userMessage || '').trim() || imageUrl || imagePath || audioUrl || audioPath),
+                                referralTurnKey: `regular:${crypto.createHash('sha256').update(JSON.stringify([sessionId,safeUserMessageId || aiMessageRef.id])).digest('hex')}`,
                                 createdAt:
                                     FieldValue.serverTimestamp(),
                             },
@@ -7821,7 +8015,7 @@ const sessionData =
                     }
 
                     // 同一筆交易扣除重新生成免費次數；AI 失敗不扣額度。
-                    if (isRegenerateRequest && !isTestChat && cost === 0) {
+                    if (isRegenerateRequest && !isTestChat && cost === 0 && !isBirthdayFreebie) {
                         const r = regenTransactionSnap?.data() || {};
                         const remaining = r.lastRegenerateDate === regenToday
                             ? Math.max(0, Math.min(regenFreeLimit, Number(r.regenerateCount ?? regenFreeLimit)))
@@ -7978,46 +8172,8 @@ const sessionData =
         // 若取消通知在交易提交後才抵達，
         // 讓它依 expiresAt 自動清理即可。
         // ==========================================
-        // Explicit player scene elapsed time is authoritative for persistent
-        // room time. Do not let an AI's 5-minute storyTime override it.
-        // The prompt already receives this computed time as currentStoryTimeDisplay.
-        if (playerElapsedMinutes !== null && !isRegenerateRequest) {
-            finalStoryTime = currentStoryTimeISO;
-        }
-        // 🕒📍 同步本輪結束後的故事時間與地點
-        // 此處原本訊息／扣款交易已成功提交後才執行
-        // ==========================================
-        if ((chatMode === "story" || chatMode === "immersive" || chatMode === "resonance")) {
-            const storyStateUpdate = {};
-
-            if (finalStoryTime) {
-                storyStateUpdate.lastStoryTime = finalStoryTime;
-            }
-
-            if (finalStoryLocation) {
-                storyStateUpdate.lastStoryLocation = finalStoryLocation;
-            }
-
-            if (Object.keys(storyStateUpdate).length > 0) {
-                try {
-                    await sessionRef.set(
-                        storyStateUpdate,
-                        { merge: true }
-                    );
-
-                    console.log(
-                        "🕒📍 故事狀態已同步：",
-                        storyStateUpdate
-                    );
-                } catch (storyStateError) {
-                    // 故事狀態同步失敗不能把已成功的聊天／扣款誤判成失敗
-                    console.error(
-                        "⚠️ 故事狀態同步失敗：",
-                        storyStateError
-                    );
-                }
-            }
-        }
+        // Story time and location were committed atomically with the AI message.
+        // Never write a second clock after releasing the save transaction.
 
         let successLogMessage = "";
 
@@ -8238,12 +8394,9 @@ const sessionData =
                                    // 最後一刻再清一次，確保中途任何 session / safety 流程
                                    // 都不會把抖字重新帶回 response。
                                    // ==================================================
-                                   cleanDisplayText =
-                                       compressResidualWriterArtifacts(
-                                           sanitizeWriterArtifacts(
-                                               fixMojibake(cleanDisplayText)
-                                           )
-                                       );
+                                   if (!["story", "immersive", "resonance"].includes(chatMode)) {
+                                       cleanDisplayText = compressResidualWriterArtifacts(sanitizeWriterArtifacts(fixMojibake(cleanDisplayText)));
+                                   }
 
                                    cleanVoiceText =
                                        compressResidualWriterArtifacts(
@@ -8260,9 +8413,7 @@ const sessionData =
                                            cleanVoiceText = checked.text;
                                        }
                                    }
-                                   if (["story", "immersive", "resonance"].includes(chatMode)) {
-                                       cleanDisplayText = normalizeRegularStoryTimeHeaders(cleanDisplayText);
-                                   }
+                                   // Story display was normalized before the atomic save; return that same text.
                                    if (supportsCustomStatusBar) {
                                        console.info('REGULAR HTTP STATUS PRESENCE',{chatMode,
                                            displayed:Boolean(cleanDisplayText.slice(customStatusGuard.bodyOnly(cleanDisplayText).length).trim()),
@@ -8302,7 +8453,9 @@ const sessionData =
 
 const resultPayload = {
                                        status: "success",
+                                       birthdayFree: isBirthdayFreebie,
                                        response: cleanDisplayText,
+                                       ...creatorStatusDisplayMetadata,
                                        voiceText: cleanVoiceText,
                                        affectionChange: finalAffectionChange,
                                        statusBar: activeStatusBarFields.length > 0 ? finalStatusBar : {},
@@ -8321,8 +8474,8 @@ const resultPayload = {
                                                          )
                                                        : freeChatUsedToday,
                                                    nextChatCost:
-                                                       shouldConsumeFreeChatQuota &&
-                                                       (committedFreeChatUsed || (freeChatUsedToday + 1)) < FREE_GEMINI_DAILY_LIMIT
+                                                       isBirthdayFreebie || (shouldConsumeFreeChatQuota &&
+                                                       (committedFreeChatUsed || (freeChatUsedToday + 1)) < FREE_GEMINI_DAILY_LIMIT)
                                                            ? 0
                                                            : 1,
                                                    paidGeminiChat: isPaidGeminiChat,
@@ -8376,7 +8529,13 @@ const resultPayload = {
                                    return;
 
                                    } catch (error) {
-                                       await finishChatHealth(error?.code === "PLAYER_DISCONNECTED" || error?.message === "PLAYER_DISCONNECTED" ? "cancelled" : "failure");
+                                       const playerCancelled = [error?.code, error?.message].some(value => value === "PLAYER_CANCELLED" || value === "PLAYER_DISCONNECTED");
+                                       await finishChatHealth(playerCancelled ? "cancelled" : "failure");
+                                       if (playerCancelled) {
+                                           console.info('REGULAR_CHAT_CANCELLED', {chatMode:healthChatMode});
+                                           if (!res.writableEnded && !res.destroyed) return res.status(200).json({status:'cancelled',charged:false,cost:0,clientRequestId:String(req.body?.clientRequestId || '').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,128)});
+                                           return;
+                                       }
                                        // Backend-only AI failure diagnostics. Preserve HTTP 500 so
                                        // existing clients can show their usual red error; never
                                        // expose upstream API bodies, prompts, tokens or secrets.
@@ -10455,148 +10614,17 @@ exports.matchVoiceFromBankUs = onCall(
 exports.payByPrime = require("../tappay").payByPrime;
 
 
-exports.claimReferralReward = onCall(
-  {
-    region: "asia-east1",
-  },
-  async (request) => {
-    if (!request.auth) {
-      throw new HttpsError(
-        "unauthenticated",
-        "請先登入"
-      );
-    }
-
-    const newcomerUid = request.auth.uid;
-    const newcomerRef =
-      db.collection("users").doc(newcomerUid);
-
-    const rewardAmount = 50;
-    const requiredMessages = 15;
-
-    let rewardGranted = false;
-
-    await db.runTransaction(async (transaction) => {
-      // =========================
-      // 第一階段：全部讀取
-      // =========================
-
-      const newcomerDoc =
-        await transaction.get(newcomerRef);
-
-      if (!newcomerDoc.exists) {
-        throw new HttpsError(
-          "not-found",
-          "找不到新人資料"
-        );
-      }
-
-      const newcomerData =
-        newcomerDoc.data() || {};
-
-      if (
-        newcomerData.referralRewardClaimed === true
-      ) {
-        return;
-      }
-
-      const inviterUid = String(
-        newcomerData.invitedBy || ""
-      ).trim();
-
-      if (!inviterUid) {
-        throw new HttpsError(
-          "failed-precondition",
-          "尚未綁定邀請人"
-        );
-      }
-
-      if (inviterUid === newcomerUid) {
-        throw new HttpsError(
-          "failed-precondition",
-          "不能邀請自己"
-        );
-      }
-
-      const totalChatMessages = Number(
-        newcomerData.totalChatMessages || 0
-      );
-
-      if (totalChatMessages < requiredMessages) {
-        throw new HttpsError(
-          "failed-precondition",
-          `尚未完成 ${requiredMessages} 句聊天`
-        );
-      }
-
-      const inviterRef =
-        db.collection("users").doc(inviterUid);
-
-      const inviterDoc =
-        await transaction.get(inviterRef);
-
-      if (!inviterDoc.exists) {
-        throw new HttpsError(
-          "not-found",
-          "找不到邀請人資料"
-        );
-      }
-
-      const newcomerLogRef = newcomerRef
-        .collection("flower_logs")
-        .doc("referral_newbie_reward");
-
-      const inviterLogRef = inviterRef
-        .collection("flower_logs")
-        .doc(`referral_inviter_${newcomerUid}`);
-
-      // =========================
-      // 第二階段：全部寫入
-      // =========================
-
-      transaction.update(newcomerRef, {
-        referralRewardClaimed: true,
-        referralRewardClaimedAt:
-          FieldValue.serverTimestamp(),
-        flowerPoints:
-          FieldValue.increment(rewardAmount),
-      });
-
-      transaction.update(inviterRef, {
-        flowerPoints:
-          FieldValue.increment(rewardAmount),
-        successfulReferralCount:
-          FieldValue.increment(1),
-      });
-
-      transaction.set(newcomerLogRef, {
-        title: "星之邀約・新人獎勵",
-        amount: rewardAmount,
-        type: "referral_newbie",
-        inviterUid,
-        createdAt:
-          FieldValue.serverTimestamp(),
-      });
-
-      transaction.set(inviterLogRef, {
-        title: "星之邀約・邀請成功",
-        amount: rewardAmount,
-        type: "referral_inviter",
-        newcomerUid,
-        createdAt:
-          FieldValue.serverTimestamp(),
-      });
-
-      rewardGranted = true;
-    });
-
-    return {
-      success: true,
-      rewardGranted,
-      rewardAmount,
-    };
-  }
-);
+// Referral progress is based exclusively on successful server-written mode events.
+const {createReferralProgress} = require('./account/referral_progress');
+const referralProgress = createReferralProgress({db, auth, APP_ID, FieldValue, HttpsError, logger});
+exports.claimReferralReward = onCall({region:REGION,timeoutSeconds:60}, async request => {
+    if (!request.auth?.uid) throw new HttpsError('unauthenticated','請先登入');
+    return referralProgress.sync(request.auth.uid,null,true);
+});
+exports.onReferralChatCommitted = onDocumentCreated({
+    document:'artifacts/{appId}/chat_mode_events/{eventId}',region:REGION,
+    timeoutSeconds:120,memory:'256MiB',retry:true,
+}, referralProgress.onEvent);
 
 /**
  * 從玩家最新訊息中提取值得長期保存的個人記憶。

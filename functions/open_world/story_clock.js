@@ -95,11 +95,11 @@ function addMinutes(clock,mins){const c=normalize(clock);if(!c)return null;const
 function explicitNextDayTransition(player) {
  const text=String(player||'').trim().replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\n]*"/gu,' ');
  if(/^(?:如果|假如|假設|回憶|回想|夢見|打算|計畫|預計|希望)/u.test(text))return null;
- const re=/(?:^|[\n。！？!?；;，,])\s*[（(]?\s*(?:(?:故事時間|時間|劇情|場景|畫面)\s*(?:來到|跳到|跳至|推進到|切到|進入)\s*|(?:一夜過去|過了一晚|睡了一晚|睡了一夜|睡到|一覺睡到|睡去|入睡)[，,\s]*)?(隔天|第二天|翌日|次日|隔日)(?:的)?\s*(凌晨|清晨|早晨|早上|上午|一早|中午|下午|傍晚|黃昏|晚上|夜晚|深夜|半夜)?\s*(?:(\d{1,2})[:：](\d{2})|([子丑寅卯辰巳午未申酉戌亥])時)?(?=\s*(?:$|[，,。！？!？、）)]|我(?:醒來|起床|睜開)|醒來|起床|天亮))/u;
+ const re=/(?:^|[\n。！？!?；;，,])\s*[（(]?\s*(?:(?:故事時間|時間|劇情|場景|畫面)\s*(?:來到|跳到|跳至|推進到|切到|進入)\s*|(?:一夜過去|過了一晚|睡了一晚|睡了一夜|睡到|一覺睡到|睡去|入睡)[，,\s]*)?(隔天|第二天|翌日|次日|隔日)(?:的)?\s*(凌晨|清晨|早晨|早上|上午|一早|中午|下午|傍晚|黃昏|晚上|夜晚|深夜|半夜)?\s*(?:(\d{1,2})\s*(?:[:：]\s*(\d{2})|[點时時]\s*(?:([0-5]?\d)\s*分?)?)|([子丑寅卯辰巳午未申酉戌亥])時)?(?=\s*(?:$|[，,。！？!？、）)]|我(?:醒來|起床|睜開)|醒來|起床|天亮))/u;
  const m=text.match(re);
  if(m){let hour=null,minute=0;const period=m[2]||'';
-  if(m[3]!==undefined){hour=Number(m[3]);minute=Number(m[4]);if(/下午|晚上|夜晚|傍晚|黃昏/u.test(period)&&hour<12)hour+=12;if(/凌晨|早上|上午/u.test(period)&&hour===12)hour=0;if(hour>23||minute>59)return null;}
-  else if(m[5])hour=branchStart(m[5]);
+  if(m[3]!==undefined){hour=Number(m[3]);minute=Number(m[4]??m[5]??0);if(/下午|晚上|夜晚|傍晚|黃昏/u.test(period)&&hour<12)hour+=12;if(/凌晨|早上|上午/u.test(period)&&hour===12)hour=0;if(hour>23||minute>59)return null;}
+  else if(m[6])hour=branchStart(m[6]);
   return {period,hour,minute};}
  if(/(?:睡了一晚|睡了一夜|睡過一晚|一覺睡醒)\s*[，,]?\s*(?:隔天|第二天|翌日|次日)(?:的)?\s*(?:醒來|起床|睜開)/u.test(text))return {period:'早上',hour:null,minute:0};
  return null;
@@ -129,14 +129,33 @@ function applyRelativeClock(base,cut){
  if(cut.months){const d=new Date(0);d.setUTCFullYear(base.year,base.month-1+cut.months,1);d.setUTCHours(base.hour,base.minute,0,0);const end=new Date(d);end.setUTCMonth(end.getUTCMonth()+1,0);d.setUTCDate(Math.min(base.day,end.getUTCDate()));return {...base,year:d.getUTCFullYear(),month:d.getUTCMonth()+1,day:d.getUTCDate()};}
  const next=addMinutes(base,cut.minutes);return cut.period?{...next,...nextDayHM({period:cut.period,hour:null},next)}:next;
 }
+// Explicit present-time setter, not a quote, plan, or ordinary dialogue.
+function explicitPlayerClockSetting(message) {
+ // Explicit, current-scene directives only. Both clock implementations share
+ // this parser; never derive the current time from quoted dialogue or plans.
+ const text=String(message||'').trim().replace(/[０-９]/gu,c=>String(c.charCodeAt(0)-0xFF10));
+ const m=text.match(/^(?:[（(]\s*)?(?:(?:故事時間|劇情時間|時間)\s*(?:設定(?:為|成)?|改成|改為|跳到|跳至)|(?:當前|目前|現在(?:的)?)(?:故事|劇情)?時間\s*(?:是|為|設定(?:為|成)?|改成|改為|跳到|跳至)?|(?:故事時間|劇情時間|時間)(?=\s*[:：]))\s*[:：]?\s*(早上|上午|早晨|清晨|下午|晚上|凌晨|中午|傍晚)?\s*[:：]?\s*(\d{1,2})\s*(?:[:：]\s*(\d{2})|[點时時]\s*(?:(\d{1,2})\s*分?)?)(?=\s*(?:$|[，,。；;）)]))/u);
+ if(!m)return null;
+ let hour=Number(m[2]);const minute=Number(m[3]??m[4]??0),period=m[1]||'';
+ if(hour>23||minute>59)return null;
+ if(/下午|晚上|傍晚/u.test(period)&&hour<12)hour+=12;
+ if(/凌晨|早上|上午|早晨|清晨/u.test(period)&&hour===12)hour=0;
+ if(/早上|上午|早晨|清晨|凌晨/u.test(period)&&hour>=12)return null;
+ if(period==='中午'&&hour<12)hour+=12;
+ return {hour,minute};
+}
+
 function resolveClock(previous, player, advanceMinutes=3, maxNaturalMinutes=5){
  const base=normalize(previous);const text=String(player||'').trim();
+ const setting=explicitPlayerClockSetting(text);
+ if(setting)return {clock:{...(base||{year:2000,month:1,day:1,yearKnown:false,dateKnown:false}),...setting},reason:'player_time_override'};
  // A report or hypothetical about past events does not reset the present.
  const hypothetical=/(?:如果|假設|假如|回憶|回想|想起|夢裡|夢見|聽說)/u.test(text.slice(0,36));
  if(!hypothetical){
+   const unquoted=text.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\n]*"/gu,' ');
   // A player explicitly setting the PRESENT fictional date/time in Chinese
   // takes precedence over any saved clock. Mere historical mentions do not.
-  const chineseDateTime=text.match(/(?:^|[\s，。；;（(])(?:現在(?:是|在|的時間(?:是|為)?)?|目前(?:是|在|時間(?:是|為)?)?|此刻(?:是|在)?|故事時間(?:設定為|改成|是|為)?|時間(?:設定為|改成|跳到|是|為)|今天(?:是)?|日期時間(?:設定為|是|為)?)\s*[：:]?\s*(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*[日號]\s*(?:(上午|早上|下午|晚上|凌晨|中午|傍晚)\s*)?(\d{1,2})\s*(?:[:：點時])\s*(\d{1,2})(?:\s*分)?/u);
+  const chineseDateTime=unquoted.match(/(?:^|[\s，。；;（(])(?:現在(?:是|在|的時間(?:是|為)?)?|目前(?:是|在|時間(?:是|為)?)?|此刻(?:是|在)?|故事時間(?:設定為|改成|是|為)?|時間(?:設定為|改成|跳到|是|為)|今天(?:是)?|日期時間(?:設定為|是|為)?)\s*[：:]?\s*(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*[日號]\s*(?:(上午|早上|下午|晚上|凌晨|中午|傍晚)\s*)?(\d{1,2})\s*(?:[:：點時])\s*(\d{1,2})(?:\s*分)?/u);
   if(chineseDateTime){
    let hour=Number(chineseDateTime[5]);
    const period=chineseDateTime[4]||'';
@@ -147,9 +166,9 @@ function resolveClock(previous, player, advanceMinutes=3, maxNaturalMinutes=5){
     yearKnown:true,dateKnown:true});
    if(explicit)return {clock:explicit,reason:'player_absolute_chinese'};
   }
-  const date=text.match(/(?:時間\s*[:：]?\s*|現在(?:是|時間)|今天(?:是)?\s*|日期\s*[:：]?\s*|^\s*)\s*(?:(\d{4})[\/.-])?(\d{1,2})[\/.-](\d{1,2})(?:\s*(?:日|號))?\s*(?:(上午|早上|下午|晚上|凌晨|中午|傍晚)\s*)?(\d{1,2})(?:[:：點時](\d{1,2}))?/u);
+  const date=unquoted.match(/(?:時間\s*[:：]?\s*|現在(?:是|時間)|今天(?:是)?\s*|日期\s*[:：]?\s*|^\s*)\s*(?:(\d{4})[\/.-])?(\d{1,2})[\/.-](\d{1,2})(?:\s*(?:日|號))?\s*(?:(上午|早上|下午|晚上|凌晨|中午|傍晚)\s*)?(\d{1,2})(?:[:：點時](\d{1,2}))?/u);
   if(date){let h=Number(date[5]);const mer=date[4]||'';if(['下午','晚上','傍晚'].includes(mer)&&h<12)h+=12;if(['凌晨','上午','早上'].includes(mer)&&h===12)h=0;let y=date[1]?Number(date[1]):base?.year||2000;const m=Number(date[2]),day=Number(date[3]),minute=Number(date[6]||0);const explicit=normalize({year:y,month:m,day,hour:h,minute,yearKnown:Boolean(date[1])||Boolean(base?.yearKnown),dateKnown:true});if(explicit)return {clock:explicit,reason:'player_absolute'};}
-  const time=text.match(/(?:現在(?:的)?時間\s*(?:是|為)?\s*|時間\s*[:：]\s*|(?:改成|跳到|來到)\s*)(?:(早上|上午|下午|晚上|凌晨|中午|傍晚)\s*)?(\d{1,2})(?:[:：點時](\d{1,2}))?/u);
+  const time=unquoted.match(/(?:現在(?:的)?時間\s*(?:是|為)?\s*|時間\s*[:：]\s*|(?:改成|跳到|來到)\s*)(?:(早上|上午|下午|晚上|凌晨|中午|傍晚)\s*)?(\d{1,2})(?:[:：點時](\d{1,2}))?/u);
   if(time){let h=Number(time[2]);const mer=time[1]||'';if(['下午','晚上','傍晚'].includes(mer)&&h<12)h+=12;if(['凌晨','早上','上午'].includes(mer)&&h===12)h=0;if(h<24&&Number(time[3]||0)<60){const seed=base||{year:2000,month:1,day:1,yearKnown:false,dateKnown:false};return {clock:{...seed,hour:h,minute:Number(time[3]||0)},reason:'player_time_override'};}}
   if(base){const nextDay=explicitNextDayTransition(text);
    if(nextDay){const next=addMinutes(base,1440);return {clock:{...next,...nextDayHM(nextDay,base)},reason:'player_next_day'};}
@@ -379,6 +398,8 @@ function displayFictionalClock(clock,world={}) {
 function resolveFictionalClock(previous,player,minutes=3) {
  const base=normalizeFictionalClock(previous);if(!base)return null;
  const input=String(player||'');
+ const setting=explicitPlayerClockSetting(input);
+ if(setting)return {...base,...setting};
  const nextDay=explicitNextDayTransition(input);
  if(nextDay) return {...addFictionalMinutes(base,1440),...nextDayHM(nextDay,base)};
  const cut=relativeSceneCut(input);
@@ -393,9 +414,10 @@ function resolveFictionalClock(previous,player,minutes=3) {
   return addFictionalMinutes(base,n*(unit==='分鐘'||unit==='分'?1:unit==='天'||unit==='日'?1440:60));
  }
  // Only an explicit instruction may override the present time.
- const explicit=parseFictionalTime(input.match(/(?:現在|目前|故事時間|時間設定|時間改成|時間跳到)[^。\n]{0,60}/u)?.[0]||'');
+ const unquoted=input.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\n]*"/gu,' ');
+ const explicit=parseFictionalTime(unquoted.match(/(?:現在|目前|故事時間|時間設定|時間改成|時間跳到)[^。\n]{0,60}/u)?.[0]||'');
  if(explicit)return explicit;
- const local=input.match(/(?:現在(?:的)?時間(?:是|為)?|時間(?:改成|跳到|來到|設定為))\s*([01]?\d|2[0-3])\s*[:：]\s*([0-5]\d)/u);
+ const local=unquoted.match(/(?:現在(?:的)?時間(?:是|為)?|時間(?:改成|跳到|來到|設定為))\s*([01]?\d|2[0-3])\s*[:：]\s*([0-5]\d)/u);
  if(local)return {...base,hour:Number(local[1]),minute:Number(local[2])};
  return addFictionalMinutes(base,Math.max(1,Math.min(120,Number.isFinite(Number(minutes))?Math.trunc(Number(minutes)):3)));
 }
@@ -408,7 +430,7 @@ function resolveFictionalClock(previous,player,minutes=3) {
 function isExplicitCreatorCalendarTransition(message) {
   const input=String(message||'').trim().slice(0,1500);
   if(!input || /^(?:如果|假如|假設|回憶|回想|曾經|聽說|夢見|夢裡)/u.test(input))return false;
-  if(explicitNextDayTransition(input)||relativeSceneCut(input)||explicitAncientElapsed(input)!==null)return true;
+  if(explicitPlayerClockSetting(input)||explicitNextDayTransition(input)||relativeSceneCut(input)||explicitAncientElapsed(input)!==null)return true;
   if(explicitSceneElapsedMinutes(input)!==null)return true;
   return /(?:^|[\n。！？!?；;])\s*[（(]?\s*(?:時間|故事時間|日期|故事日期|劇情|場景|畫面)\s*(?:改成|設定為|設定成|跳到|跳至|推進到|來到|切到|進入)\s*[^\n。！？!?；;]{1,80}/u.test(input) ||
     /(?:^|[\n。！？!?；;])\s*[（(]?\s*(?:過了|經過|時間過了|時間推進)\s*\d{1,3}\s*(?:分鐘|分|小時|個小時|天|日)/u.test(input);
@@ -1084,6 +1106,53 @@ function authoredClockRows(template,status){
  const counts=new Map();for(const line of String(template||'').split(/\r?\n/u)){const m=line.match(row);if(m&&eligible(m[2]))counts.set(m[2].trim(),(counts.get(m[2].trim())||0)+1);}
  return String(status||'').split(/\r?\n/u).map((line,index)=>{const m=line.match(row);return m&&counts.get(m[2].trim())===1?{index,key:m[2].trim(),prefix:m[1],body:m[3]}:null;}).filter(Boolean);
 }
+// Compound location rows can carry the current story time in parentheses.
+// Match only creator-authored, unique location/time labels and an unambiguous
+// clock token; never rewrite appointment times, NPC schedules or hidden rows.
+function alignExplicitDisplayClock(template,status,previous,clock){
+ const h=clock?.hour,min=clock?.minute;
+ if(!Number.isInteger(h)||h<0||h>23||!Number.isInteger(min)||min<0||min>59)return status;
+ const row=/^(\s*([^：:\n]{1,60})[：:][ \t]*)(.*)$/u;
+ const label=k=>k.replace(/^[\s\p{Extended_Pictographic}\uFE0F]+/u,'').trim();
+ const location=k=>/^(?:當前位置|目前位置|現在位置|當前地點|目前地點|現在地點|所在地|所在地點|地點|位置)$/u.test(label(k));
+ const time=k=>/^(?:當前時間|目前時間|現在時間|故事時間|劇情時間|時間|時刻)$/u.test(label(k));
+ const definitions=new Map();
+ for(const line of String(template||'').split(/\r?\n/u)){
+  const m=line.match(row);if(!m||(!location(m[2])&&!time(m[2])))continue;
+  const k=m[2].trim();definitions.set(k,definitions.has(k)?null:m[3]);
+ }
+ const prior=new Map();for(const line of String(previous||'').split(/\r?\n/u)){const m=line.match(row);if(m)prior.set(m[2].trim(),prior.has(m[2].trim())?null:m[3]);}
+ const clockToken=/^(\s*)(?:(當前時間|目前時間|現在時間|故事時間|時間)(\s*[:：]?\s*))?(?:(凌晨|清晨|早上|上午|中午|下午|傍晚|黃昏|晚上|夜晚|深夜|半夜)(\s*[:：]?\s*))?([01]?\d|2[0-3])(\s*[:：]\s*)([0-5]\d)(\s*)$/u;
+ const periodFor=(p)=>/^(?:上午|下午)$/u.test(p)?(h<12?'上午':'下午'):
+  h<5?'凌晨':h<7?'清晨':h<12?'早上':h<13?'中午':h<17?'下午':h<19?'傍晚':h<23?'晚上':'深夜';
+ const fix=(value,old,def,requireCue)=>{
+  const m=value.match(clockToken);if(!m||(requireCue&&!m[2]&&!m[4]))return value;
+  const oldMatch=String(old||'').match(clockToken);
+  const period=m[4];
+  // Retain a 24h convention when explicitly authored or evidenced by the
+  // previous display. Otherwise a daypart-prefixed clock uses 12h notation.
+  const uses24=/24\s*小時制|二十四小時制|24h/iu.test(def||'')||Number(oldMatch?.[6]||0)>12||(!oldMatch&&Number(m[6])>12);
+  const hour=period&&!uses24?(h%12||12):h;
+  return m[1]+(m[2]?m[2]+m[3]:'')+(period?periodFor(period)+m[5]:'')+
+   String(hour).padStart(period&&!uses24?(/^0\d$/u.test(oldMatch?.[6]||m[6])?2:1):m[6].length,'0')+m[7]+PAD(min)+m[9];
+ };
+ const parens=/([（(])([^（）()\n]{1,80})([）)])/gu;
+ return String(status||'').split(/\r?\n/u).map(line=>{
+  const m=line.match(row);if(!m)return line;const k=m[2].trim(),def=definitions.get(k);
+  if(def==null)return line;const old=prior.get(k)||'';
+  if(location(k)){
+   const matches=[...m[3].matchAll(parens)].filter(x=>{const q=x[2].match(clockToken);return q&&(q[2]||q[4]);});
+   if(matches.length!==1)return line;
+   const oldMatches=[...old.matchAll(parens)].filter(x=>{const q=x[2].match(clockToken);return q&&(q[2]||q[4]);});
+   const x=matches[0],value=fix(x[2],oldMatches.length===1?oldMatches[0][2]:'',def,true);
+   return m[1]+m[3].slice(0,x.index)+x[1]+value+x[3]+m[3].slice(x.index+x[0].length);
+  }
+  // Earlier guards may already have overwritten digits with 24h notation;
+  // correct a stale daypart on a simple time-only row without altering prose.
+  if(time(k)&&m[3].match(clockToken)?.[4])return m[1]+fix(m[3],old,def,false);
+  return line;
+ }).join('\n');
+}
 function alignCreatorClockDisplay(template,status,previous,clock,options={}){
  if(!clock)return status;
  const prior=authoredClockRows(template,previous),current=authoredClockRows(template,status);
@@ -1109,7 +1178,7 @@ function alignCreatorClockDisplay(template,status,previous,clock,options={}){
   }
   lines[r.index]=r.prefix+body;
  }
- return lines.join('\n');
+ return alignExplicitDisplayClock(template,lines.join('\n'),previous,clock);
 }
 
 function protectAdditionalDayCounters(template,status,previous,days=0){
@@ -1145,4 +1214,4 @@ function alignInlineDayCountdowns(template,status,previous,days=0){
  return lines.join('\n');
 }
 
-module.exports={alignInlineDayCountdowns,storyClockTimestamp,numericEraStatusClock,protectAdditionalDayCounters,relativeSceneCut,explicitNextDayTransition,ancientStatusTime,alignCreatorClockDisplay,explicitSceneElapsedMinutes,advanceCreatorNumericEra,explicitAiNarratedElapsedMinutes,normalize,label,addMinutes,resolveClock,creatorInitialCalendar,initialStoryClock,parseStatusClock,enforceStatusTime,detectTimeStyle,branchOfHour,displayTime,timePresentationDirective,creatorTimePolicy,advanceForWorld,normalizeFictionalClock,parseFictionalTime,parseFictionalDaypart,parseFictionalStatusAnchor,displayFictionalClock,resolveFictionalClock,preserveOpaqueCreatorCalendar,isExplicitCreatorCalendarTransition,explicitPlayerAncientTime,reconcileExplicitPlayerAncientTime,protectHourglassStoryDate,advanceCreatorOrdinal24hCalendar,enforceCreatorTimeAuthority,protectCreatorStoryDayOrdinal,creatorOrdinalTimeRules,advanceCreatorOrdinalTimeHead,reconcileExplicitAncientSceneTime,advanceCreatorAncientDisplay};
+module.exports={explicitPlayerClockSetting,alignInlineDayCountdowns,storyClockTimestamp,numericEraStatusClock,protectAdditionalDayCounters,relativeSceneCut,explicitNextDayTransition,ancientStatusTime,alignCreatorClockDisplay,explicitSceneElapsedMinutes,advanceCreatorNumericEra,explicitAiNarratedElapsedMinutes,normalize,label,addMinutes,resolveClock,creatorInitialCalendar,initialStoryClock,parseStatusClock,enforceStatusTime,detectTimeStyle,branchOfHour,displayTime,timePresentationDirective,creatorTimePolicy,advanceForWorld,normalizeFictionalClock,parseFictionalTime,parseFictionalDaypart,parseFictionalStatusAnchor,displayFictionalClock,resolveFictionalClock,preserveOpaqueCreatorCalendar,isExplicitCreatorCalendarTransition,explicitPlayerAncientTime,reconcileExplicitPlayerAncientTime,protectHourglassStoryDate,advanceCreatorOrdinal24hCalendar,enforceCreatorTimeAuthority,protectCreatorStoryDayOrdinal,creatorOrdinalTimeRules,advanceCreatorOrdinalTimeHead,reconcileExplicitAncientSceneTime,advanceCreatorAncientDisplay};

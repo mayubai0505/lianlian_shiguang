@@ -18,18 +18,22 @@ const advanceCreatorNumericEraSafe = typeof storyClock.advanceCreatorNumericEra 
   ? (...args) => storyClock.advanceCreatorNumericEra(...args)
   : (_template, status) => String(status ?? '');
 const {findCreatorStatusCommand,makeStatusCommandDisplay} = require('./status_command');
+const {getBirthdayChatBenefit,birthdayGreetingDirective} = require('../src/chat/birthday_chat_benefit');
 const {createAiCostTrace} = require('../src/ai/cost_trace');
 const {onDocumentCreated} = require('firebase-functions/v2/firestore');
 const {createWorldReplyNotificationHandler} = require('./world_reply_notification');
 const {createWorldMemoryTools, EMBEDDING_VERSION} = require('./world_memory_worker');
+const {emptyQuery,readMemoryLayer,sourceFingerprint,filterWorldMemorySources} = require('./memory_continuity');
 const {dedupeStatusHeading,trimWorldStatusBoundary,missingStatusRows,mergeMissingStatus,markUnresolvedStatus,completionInstruction,statusRepairTokens} = require('../src/chat/status_value_completion');
 const {literalCreatorStatus} = require('../src/chat/literal_creator_status');
 const {createCustomStatusGuard} = require('../src/chat/custom_status_guard');
 const {createStatusPresencePlan,statusPresenceFallback,filterStatusPresenceRepair} = require('../src/chat/status_presence_recovery');
+const {recoverTypedStatus,durablePriorRows,publicDisplayFallback} = require('./status_presence_safety');
 const {inspectCreatorStatusCompleteness, parseFields, lockCreatorStatus, describeCreatorTemplate, isCreatorGuidance, enforceModernStatusTime, protectCreatorCalendarDisplay} = require('./status_template');
 const creatorThought = require('./creator_thought');
 const {migrateStatus,protectInitialReset} = require('../src/chat/status_template_continuity');
 const {protectWorldFinancialStatus} = require('./world_status_finance_guard');
+const {prepareRuleAudit,applyRuleAudit,instruction:creatorRuleAuditInstruction} = require('./world_creator_rule_audit');
 const {protectCreatorContinuity,priorRegenerationStatus,publicCreatorSnapshot} = require('./status_continuity_guard');
 const {resolveWorldPlayerIdentity} = require('./world_player_identity');
 
@@ -512,7 +516,7 @@ const WORLD_MODE_STYLE = Object.freeze({
   story: '【劇情模式】以清楚事件推進、角色對話及必要環境描寫為主，節奏自然，不強推關係；整次回覆約 250～450 個繁體中文字為軟性目標。',
   immersive: '【沉浸模式】segments 可見正文約 450～750 個繁體中文字；以具體動作、環境感知、即時反應及情境節奏增加臨場感。',
   resonance: '【共鳴模式】segments 可見正文約 500～800 個繁體中文字；以人物情感層次、言外之意、關係累積、含蓄台詞及細膩克制的情緒張力自然展開。',
-  interaction: '【互動模式】segments 可見正文約 650～950 個繁體中文字；聚焦 NPC 對當下行動的具體選擇及即時反應，不反覆描述相同動作，不預設接受擁抱、牽手或禮物。',
+  interaction: '【互動模式】segments 可見正文約 650～950 個繁體中文字；兼顧 NPC 對當下的具體反應、自主選擇與自然事件推進；不反覆描述相同動作，不預設接受擁抱、牽手或禮物。',
 });
 // Common length clarification; preserve the existing diagnostics slot.
 const WORLD_BODY_LENGTH_DIRECTIVE = Object.freeze({
@@ -584,6 +588,7 @@ function buildBudgetedWorldCharacters(characters, {message='', history='', scene
 // 這是敘事錨點，不是裝置時鐘，也不將伺服器時間當作故事時間。
 function extractWorldStoryTimeAnchor(input) {
   const text = String(input || '').trim().slice(0, 2500);
+  if(storyClock.explicitPlayerClockSetting(text))return text.slice(0,160);
   const candidate = text.split(/[\n。！？!?]/u).map(x=>x.trim()).find(line =>
     /(?:現在(?:的)?(?:故事)?時間(?:是|為|設定為)?|今天是|今日是|此刻是|目前(?:是|時間)|時間(?:跳到|來到|推進到|設定為)|劇情(?:跳到|來到)|故事(?:跳到|來到)|日期(?:設定為|改成)|幾天後|數日後|隔天早上|第二天早上)/u.test(line) &&
     /(?:\d{1,4}[年\/\-.]\d{1,2}|\d{1,2}月\d{1,2}日|\d{1,2}[點時:]|早上|上午|中午|下午|傍晚|晚上|凌晨|半夜|隔天|第二天|幾天後|數日後|清晨)/u.test(line) &&
@@ -1202,7 +1207,7 @@ exports.worldPrivateTest = onCall({
       const profile = resolveWorldPlayerIdentity(snap.data()?.playerWorldProfile || {}, account);
       return {profile: Object.fromEntries(Object.entries(profile).filter(([,v])=>v!==undefined))};
     }
-    if (action === 'loadStatus') return {statusSettings: snap.data()?.statusSettings || {}};
+    if (action === 'loadStatus') return {statusSettings: snap.data()?.statusSettings || {}, statusBarEnabled: snap.data()?.statusBarEnabled !== false};
     if (action === 'saveProfile') {
       const nickname = String(payload.nickname || '').trim();
       const identity = String(payload.identity || '').trim();
@@ -1212,8 +1217,17 @@ exports.worldPrivateTest = onCall({
       if (gender != null && !['male','female','other','unset'].includes(gender))
         throw new HttpsError('invalid-argument','身分性別無效');
       const profileId = typeof payload.profileId === 'string' ? payload.profileId.trim().slice(0,128) : '';
-      await room.update({playerWorldProfile:{nickname, identity,
-        ...(profileId ? {profileId} : {}), ...(gender != null ? {gender} : {})},profileUpdatedAt:now});
+      await db.runTransaction(async tx => {
+        const [freshRoom, owner] = await Promise.all([tx.get(room), tx.get(db.collection('users').doc(uid))]);
+        if (!freshRoom.exists || freshRoom.data()?.userId !== uid || freshRoom.data()?.worldId !== worldId)
+          throw new HttpsError('permission-denied','沒有設定這個世界房間的權限');
+        const profiles = owner.data()?.profiles;
+        if (!owner.exists || (profileId && profileId !== 'default' &&
+            (!Array.isArray(profiles) || !profiles.some(p => String(p?.id || '').trim() === profileId))))
+          throw new HttpsError('failed-precondition','拾光檔案已不存在，請重新選擇');
+        tx.update(room,{playerWorldProfile:{nickname, identity,
+          ...(profileId ? {profileId} : {}), ...(gender != null ? {gender} : {})},profileUpdatedAt:now});
+      });
       return {ok:true};
     }
     const allowedKeys = ['mood','outfit','relationship','thought','weather','currentState','action','affinity'];
@@ -1222,7 +1236,10 @@ exports.worldPrivateTest = onCall({
         Object.keys(input).some(k => !allowedKeys.includes(k) || typeof input[k] !== 'boolean'))
       throw new HttpsError('invalid-argument','狀態欄設定無效');
     const settings = Object.fromEntries(allowedKeys.map(k => [k, input[k] === true]));
-    await room.update({statusSettings:settings,statusSettingsUpdatedAt:now});
+    if (payload.statusBarEnabled !== undefined && typeof payload.statusBarEnabled !== 'boolean')
+      throw new HttpsError('invalid-argument','狀態欄總開關無效');
+    await room.update({statusSettings:settings,statusSettingsUpdatedAt:now,
+      ...(typeof payload.statusBarEnabled === 'boolean' ? {statusBarEnabled:payload.statusBarEnabled} : {})});
     return {ok:true};
   }
   // 玩家自訂劇場：嚴格限制在登入玩家的世界觀房間，不碰一般聊天室。
@@ -1606,32 +1623,28 @@ exports.worldPrivateTest = onCall({
         currentThought:String(affinitySnap.docs.find(d=>d.id===n.id)?.data()?.currentThought || '').slice(0,220),
       }));
       // Cross-turn storyline memory is scoped to this player's private world room.
-      const memorySnapshot = await room.collection('world_memory').doc('story').get();
-      const rememberedStory = memorySnapshot.exists
-        ? String(memorySnapshot.data()?.summary || '').slice(0, 2000) : '';
-      // 只讀此房間的事件；控制候選數量與提示長度，不增加額外 AI 呼叫。
-      const worldEventSnapshot = await room.collection('world_memory_events')
-        .orderBy('createdAt','desc').limit(40).get();
-      // 正式開放「關於我們」：房間已在上方完成使用者/世界授權；
-      // 讀取路徑仍以 uid + worldId + sessionId 隔離，不使用跨玩家共用記憶。
-      // 不再查 world_memory_rollout 或 allowedUserIds 測試名單。
       const aboutMemoriesRef = db.collection('users').doc(uid).collection('worlds')
         .doc(worldId).collection('sessions').doc(sessionId).collection('shared_memories');
-      // The independent world fact worker writes to `memories`, while the editable
-      // "關於我們" collection is `shared_memories`. Read both within the same room.
-      // No new AI requests: both collections share one retrieval embedding and budget.
       const autoMemoriesRef = aboutMemoriesRef.parent.collection('memories');
-      const [aboutMemorySnap, autoMemorySnap] = await Promise.all([
-        aboutMemoriesRef.orderBy('timestamp','desc').limit(60).get(),
-        autoMemoriesRef.orderBy('timestamp','desc').limit(60).get(),
+      const [memorySnapshot,rawEvents,aboutMemorySnap,autoMemorySnap] = await Promise.all([
+        readMemoryLayer(()=>room.collection('world_memory').doc('story').get(),null,logger,'story'),
+        readMemoryLayer(()=>room.collection('world_memory_events').orderBy('createdAt','desc').limit(40).get(),emptyQuery(),logger,'events'),
+        readMemoryLayer(()=>aboutMemoriesRef.orderBy('timestamp','desc').limit(60).get(),emptyQuery(),logger,'manual'),
+        readMemoryLayer(()=>autoMemoriesRef.orderBy('timestamp','desc').limit(60).get(),emptyQuery(),logger,'auto'),
       ]);
+      const rememberedStory = String(memorySnapshot?.data()?.summary || '').slice(0,2000);
+      const sourceOptions={db,room,uid,worldId,sessionId,logger,recentDocs:recent.docs,excludeAiId:action==='regenerate'?regenerateTargetId:''};
+      const [eventDocs,autoDocs,manualDocs]=await Promise.all([
+        filterWorldMemorySources({...sourceOptions,docs:rawEvents.docs,kind:'event'}),
+        filterWorldMemorySources({...sourceOptions,docs:autoMemorySnap.docs,kind:'auto'}),
+        filterWorldMemorySources({...sourceOptions,docs:aboutMemorySnap.docs,kind:'manual'}),
+      ]);
+      const worldEventSnapshot={docs:eventDocs,size:eventDocs.length,empty:!eventDocs.length};
       const worldMemoryQuery = `${rawMessage}\n${history.slice(-900)}`;
-      const queryEmbedding = worldEventSnapshot.empty && aboutMemorySnap.empty && autoMemorySnap.empty ? null : await embedWorldText(
+      const queryEmbedding = !eventDocs.length && !manualDocs.length && !autoDocs.length ? null : await embedWorldText(
         worldMemoryQuery,'RETRIEVAL_QUERY',geminiApiKey.value());
-      const retrievedWorldEvents = semanticWorldMemoryEvents(
-        worldEventSnapshot.docs, worldMemoryQuery, queryEmbedding, 4, 1350);
-      const retrievedWorldAboutFacts = selectWorldAboutFacts(
-        [...aboutMemorySnap.docs, ...autoMemorySnap.docs],worldMemoryQuery,queryEmbedding,4,950);
+      const retrievedWorldEvents = semanticWorldMemoryEvents(eventDocs, worldMemoryQuery, queryEmbedding, 4, 1350);
+      const retrievedWorldAboutFacts = selectWorldAboutFacts([...manualDocs,...autoDocs],worldMemoryQuery,queryEmbedding,4,950);
       const roomConfig = (await room.get()).data() || {};
       const playerTimeAnchor = action === 'send' ? extractWorldStoryTimeAnchor(rawMessage) : '';
       const currentStoryTimeAnchor = playerTimeAnchor || String(roomConfig.storyTimeAnchor || '');
@@ -1735,11 +1748,22 @@ exports.worldPrivateTest = onCall({
         weather:'天氣', currentState:'目前狀態', action:'動作', affinity:'好感度',
       });
       const enabledStatusKeys = Object.keys(statusLabels).filter(
-        key => roomConfig.statusSettings?.[key] === true
+        key => roomConfig.statusBarEnabled !== false && roomConfig.statusSettings?.[key] === true
       );
       const wantsPlayerStatus = enabledStatusKeys.length > 0;
       const savedProfile = roomConfig.playerWorldProfile || {};
-      const ownAccount = (await db.collection('users').doc(uid).get()).data() || {};
+      const ownAccountSnapshot = await db.collection('users').doc(uid).get();
+      const ownAccount = ownAccountSnapshot.data() || {};
+      const birthdayStatus = billingType === 'chat'
+        ? await getBirthdayChatBenefit({db,FieldValue,uid,now:new Date(functionStartedAt),accountSnapshot:ownAccountSnapshot})
+        : {active:false,dateKey:null};
+      const birthdayFree = birthdayStatus.active === true;
+      if (!birthdayFree && billingType === 'chat' && payload.birthdayExpectedFree === true)
+        throw new HttpsError('failed-precondition','生日免費福利已結束或資格已變更，請重新確認後再試');
+      if (birthdayFree) {
+        chargeCost = 0;
+        logger.info('WORLD BIRTHDAY FREE',{chatMode:worldMode,dateKey:birthdayStatus.dateKey,regenerate:action==='regenerate'});
+      }
       const effectiveProfile = resolveWorldPlayerIdentity(savedProfile,ownAccount);
       const profileNickname = String(effectiveProfile.nickname || '').replace(/[\r\n\t\u0000-\u001f]/gu,' ').trim().slice(0,40);
       const worldNickname = profileNickname;
@@ -1807,7 +1831,7 @@ exports.worldPrivateTest = onCall({
           '上一輪狀態僅是比較基準，不是所有 NPC 都知道的情報；不得讓未在場 NPC 因此知道玩家秘密、心聲或私訊。',
           '上一輪曾顯示的條件欄位不代表本輪也符合顯示條件；創作者設定的隱藏、指定指令與查詢限定仍須重新判定，不得直接照貼。',
           '日期／時間以後端故事時鐘為準；上一輪狀態只協助維持自訂欄位一致，不能覆蓋後端時間。',
-          `上一輪狀態（動態心聲已遮蔽，僅供持續欄位比較）：\n${maskPreviousWorldPrimaryThought(continuityPreviousStatus).slice(0,3500)}`,
+          `上一輪狀態（動態心聲已遮蔽，僅供持續欄位比較）：\n${maskPreviousWorldPrimaryThought(continuityPreviousStatus).slice(0,10000)}`,
         ].join('\n') : '';
       const statusCommand = action === 'send' || action === 'regenerate'
         ? findCreatorStatusCommand([customStatusTemplate,String(world.worldSetting||'')].join('\n'), rawMessage)
@@ -1827,7 +1851,7 @@ exports.worldPrivateTest = onCall({
         '創作者更新模板並非劇情事件；同一欄位已有值就不得套用新初始值。',
         '請同時參考本輪玩家輸入、最新劇情和上一輪已保存狀態；沒有新事件依據時持續性數值及已取得線索保持不變，確實發生變化的數值、位置、想法則依本輪更新。',
         '【狀態差異更新】逐欄比較既有狀態；只有本輪實際發生、且與該欄位直接相關的事件，或創作者明確指定的自動更新規則，才可變更持續欄位。小動作、閒聊、回憶與假設不能導致其他欄位重算；時間跳躍也不代表無關數值全部重置。地點及居所僅依實際移動或搬遷更新；當下情緒、心聲仍須隨劇情更新。不要為了讓狀態變更而虛構事件或替玩家決定。',
-        '【金錢／背包防重複】再次提及、回憶、詢問、展示、試穿或討論過往商品，不代表本輪又付款或取得同一件商品。只有玩家在本輪明確進行一筆新的交易，才可考慮調整金錢；不要因為 NPC 台詞、舊紀錄或模型自編購買動作而扣款。狀態欄金額不是遊戲花花扣款紀錄。',
+        '【共用自訂狀態規則】完整理解創作者自訂回覆格式中所有明訂的數值、公式、事件條件、自動更新、上限、例外與跨欄位依賴；不限欄位名稱。以已保存值為基準，依本輪確定發生的事件及明訂條件逐項結算一次，再生成正文與狀態欄。沒有觸發條件就保留持續值，不把歷史、範例或假設重新結算。創作者授權的系統、NPC、自動事件均可觸發；明確指定最終值不得再加減。重新生成不重複結算，繼續只處理新的有效觸發。此規則不覆蓋平台安全、玩家自主權、隱藏欄位、真正花花及後端故事時鐘。',
         ...(previousCreatorStatusContext ? [previousCreatorStatusContext] : []),
         '創作者能自由使用 Emoji、顏文字、符號、換行、縮排、表格、｜分隔、無冒號欄位與自訂文字。不要依固定標籤重新排列，不要因為欄位沒有冒號就省略。',
         ...(emojiDirectiveStatusHint ? [emojiDirectiveStatusHint] : []),
@@ -1940,6 +1964,13 @@ exports.worldPrivateTest = onCall({
         continuing: isContinueRequest(rawMessage, action === 'continue' ||
           (action === 'regenerate' && rawMessage === '（請延續上一段已發生的事件與角色的對話，讓角色自然回應；不要替玩家說話、行動或決定。）')),
       }));
+      if (worldMode === 'interaction') systemParts.push([
+        '【互動模式專屬｜角色自主行動與世界運轉】角色不是等待指令的助手。保留玩家決定權，並不等於角色必須等待玩家批准自己的日常行動。',
+        '先自然回應玩家本輪內容，再依角色當下需求、性格、既有目標、場景與已知資訊，讓相關角色自行完成合理的下一個行動、發現、對話或決定，帶來實質的新進展。玩家在忙、暫離或只說一句話時，也可讓角色做自己的事情；不必每次詢問接下來做什麼。',
+        '不要用大量反覆整理物品、站在門口、凝視、沉默或說「我等你」填滿篇幅。合理等待可以存在，但不要反覆以等待玩家指令結束。若情節適合安靜休息或玩家要求等待，尊重該情境，不強行製造事件。',
+        '場景內已有合理出場依據的 NPC 可以彼此交談和行動，不強制新增 NPC。不得代替玩家說話、行動、情緒、同意或重大決定，不偷讀玩家心聲，不擅自跳日、改變世界規則、強推關係或讓角色知道未公開資訊。',
+        '新進展要實際出現在正文，而不是只表示未來打算；保留自然的接話空間，不要求每輪以問題或選項結尾。狀態欄仍獨立輸出。',
+      ].join('\n'));
       // The system prompt is finalized *after* writer routing, so irrelevant
       // explicit opening prose is not accidentally sent to a normal-scene model.
       // 路由只使用本房間的近期歷史與本輪玩家輸入，不跨房間取成人情境。
@@ -1982,6 +2013,7 @@ exports.worldPrivateTest = onCall({
           '本輪不要重演或提及露骨細節。維持人物既定關係與故事連續性，' +
           '只回應本輪玩家實際輸入，使用適合一般劇情的非露骨描寫。';
       }
+      if (birthdayFree) systemParts.push(birthdayGreetingDirective({world:true,already:roomConfig.birthdayGreetingDate===birthdayStatus.dateKey,regenerate:action==='regenerate'}));
       const system = systemParts.join('\n') + '\n\n【最終玩家身分一致性】\n' + playerProfileContext + '\n目前正式姓名不得被開場範例、預設主角、舊記憶或其他 NPC 名稱取代。只有玩家明確建立的暱稱可作稱呼；NPC 尚未知姓名時使用適當代詞，不憑空命名。';
       const openingMentionedNpcNames = compressOpeningForWriter
         ? allowed.map(n => String(n.name || '').trim())
@@ -2737,15 +2769,25 @@ exports.worldPrivateTest = onCall({
       };
       // 維持現有聊天 JSON/Firestore segments 結構，最後加一段旁白顯示狀態欄。
       // 不信任模型生成內容；如似乎含有幕後指令，寧可省略而不洩漏。
+      // Separator-only status is not a successful footer; trigger existing recovery.
+      const hasStatusContent = value => String(value || '').split(/\r?\n/u).some(line=> {
+        const trimmed=line.trim();
+        return trimmed && !/^[\s\p{P}─━═]+$/u.test(trimmed) && !/^(?:【\s*)?(?:狀態欄|世界狀態|STATUS(?:\s+BAR)?)(?:\s*】)?[：:]?$/iu.test(trimmed);
+      });
       const statusParts = [];
       // Prior status may already contain the player-selected rows. Avoid duplicating
       // those rows when recovering a legacy combined isStatusBar segment.
       let reusedPriorStatusBar = false;
+      let creatorStatusPartIndex = -1;
+      let recoveredTypedStatus = false;
+      let displayOnlyStatusFallback = false;
       let newCreatorStatusForPersistence = '';
       let finalFictionalClock = newFictionalClock;
       if (hasCustomStatusBar) {
-        const rawStatus = typeof parsed.statusBar === 'string' ? parsed.statusBar.slice(0,10000) : '';
+        const rawStatus = recoverTypedStatus(parsed.statusBar,worldStatusPresencePlan,isCreatorGuidance);
+        recoveredTypedStatus = typeof parsed.statusBar !== 'string' && Boolean(rawStatus);
         let renderedStatus = sanitizeStatusBar(normalizeAiResponseScript(rawStatus,'台灣繁體中文'));
+        if (!hasStatusContent(renderedStatus)) renderedStatus = '';
         // Preserve free-form status layout; filter only clearly leaked author instructions.
         // Only bootstrap an uninitialized fictional clock from the 📅 value.
         // Once persisted, subsequent replies are based on the previous server state.
@@ -2821,7 +2863,8 @@ exports.worldPrivateTest = onCall({
             previous:previousStatusForEraDate,
             saved:roomConfig.creatorCountdownTemplateHash === creatorStatusTemplateHash
               ? roomConfig.creatorCountdownState : {},
-            elapsedMinutes:validatedElapsedMinutes,backendDaysElapsed:verifiedBackendDaysElapsed,regenerate:action === 'regenerate'});
+            elapsedMinutes:validatedElapsedMinutes,backendDaysElapsed:verifiedBackendDaysElapsed,regenerate:action === 'regenerate',
+            clock:savedFictionalClock || finalStoryClock,playerMessage:action === 'send' ? rawMessage : ''});
           if(result.handled)creatorCountdownState=result.state;
           return result.status;
         };
@@ -2850,7 +2893,7 @@ exports.worldPrivateTest = onCall({
         });
         // The existing scalar repair covers literal/named layouts, including
         // empty input. A missing free-form public footer needs its own attempt.
-        if (worldStatusPresencePlan && !lockCreatorStatus(customStatusTemplate,renderedStatus).trim() &&
+        if (worldStatusPresencePlan && !hasStatusContent(lockCreatorStatus(customStatusTemplate,renderedStatus)) &&
             literalCreatorStatus(customStatusTemplate,'') === null) {
           const budget = Math.min(12000,180000-(Date.now()-functionStartedAt)-20000);
           if (budget >= 3000) {
@@ -2914,12 +2957,16 @@ exports.worldPrivateTest = onCall({
           }
         }
         if (scalarStatus) {
+          // First preserve the successful new values. Only fill missing public
+          // persistent rows from the same room after the existing repair attempts.
+          const durablePrior = durablePriorRows(sanitizeStatusBar(continuityPreviousStatus),worldStatusPresencePlan,isCreatorGuidance);
+          if(durablePrior) scalarStatus=mergeMissingStatus(scalarStatus,durablePrior,customStatusTemplate);
           const unresolved = missingStatusRows(scalarStatus, customStatusTemplate);
           logger.info('WORLD STATUS VALUE VALIDATION', {mode:worldMode,
             missingCount:unresolved.length, complete:unresolved.length === 0});
           scalarStatus = markUnresolvedStatus(scalarStatus);
         }
-        if (lockedStatus || scalarStatus) {
+        if (hasStatusContent(lockedStatus) || hasStatusContent(scalarStatus)) {
           // Sync a recognizable numeric creator time to the authoritative clock
           // for fictional-day AND modern rooms. Ancient branch-only labels remain
           // untouched because enforceModernStatusTime only accepts HH:MM clocks.
@@ -2976,7 +3023,6 @@ exports.worldPrivateTest = onCall({
           newCreatorStatusForPersistence = await finalizeCreatorThoughtAndTime(newCreatorStatusForPersistence);
           newCreatorStatusForPersistence = literalCreatorStatus(customStatusTemplate, newCreatorStatusForPersistence,
             {time:serverTimeText}) ?? newCreatorStatusForPersistence;
-          newCreatorStatusForPersistence = applyCreatorCountdown(newCreatorStatusForPersistence);
           newCreatorStatusForPersistence = advanceCreatorNumericEraSafe(
             customStatusTemplate,newCreatorStatusForPersistence,previousStatusForEraDate,
             validatedElapsedMinutes,{regenerate:action==='regenerate',
@@ -3052,7 +3098,7 @@ exports.worldPrivateTest = onCall({
               {explicitTransition:action==='send' && storyClock.isExplicitCreatorCalendarTransition(rawMessage),
                backendDaysElapsed:verifiedBackendDaysElapsed,regenerate:action==='regenerate'});
             const anchoredRecoveredStatus=advanceCreatorNumericEraSafe(
-              customStatusTemplate,applyCreatorCountdown(await finalizeCreatorThoughtAndTime(guardedRecoveredStatus)),
+              customStatusTemplate,await finalizeCreatorThoughtAndTime(guardedRecoveredStatus),
               previousStatusForEraDate,validatedElapsedMinutes,
               {regenerate:action==='regenerate',
                explicitTransition:action==='send' && storyClock.isExplicitCreatorCalendarTransition(rawMessage),
@@ -3073,6 +3119,7 @@ exports.worldPrivateTest = onCall({
         // Both freshly generated and recovered creator status must pass the
         // same finance guard before entering the visible segment or room state.
         if (newCreatorStatusForPersistence) {
+          const creatorStatusBeforeLegacyGuards=newCreatorStatusForPersistence;
           const financialGuard = protectWorldFinancialStatus({
             current:newCreatorStatusForPersistence,
             previous:previousStatusForEraDate,
@@ -3108,6 +3155,31 @@ exports.worldPrivateTest = onCall({
           if(continuityGuard.eligible)logger.info('WORLD CREATOR STATUS CONTINUITY GUARD',{
             mode:worldMode,action,eligible:continuityGuard.eligible,
             restored:continuityGuard.restored,allowed:continuityGuard.allowed});
+          // WORLD_CREATOR_RULE_AUDIT_V3: semantic verification of explicit creator rules.
+          // Legacy guards are fallback only for rows not independently adjudicated.
+          const ruleAuditContext=prepareRuleAudit({template:customStatusTemplate,
+            publicLabels:continuityPublicLabels,previous:previousStatusForEraDate,
+            candidate:creatorStatusBeforeLegacyGuards,playerMessage:rawMessage,segments,action,
+            elapsedMinutes:validatedElapsedMinutes,elapsedDays:verifiedBackendDaysElapsed});
+          const ruleAuditBudget=Math.min(16000,180000-(Date.now()-functionStartedAt)-18000);
+          if(ruleAuditContext && !statusCommand && ruleAuditBudget>=3500){
+            try{
+              const auditModel='google/gemini-3-flash-preview';
+              const {fields,...ruleAuditInput}=ruleAuditContext;
+              const audited=await callAiWithRetry({modelId:auditModel,retryPrimary:false,timeoutMs:ruleAuditBudget,
+                requestBody:{messages:[{role:'system',content:creatorRuleAuditInstruction},
+                  {role:'user',content:JSON.stringify({...ruleAuditInput,fields:fields.map(({key,...f})=>f)})}],
+                  temperature:0.1,max_tokens:Math.min(4800,Math.max(900,fields.length*180))}});
+              recordWorldWriterCost(audited,auditModel,'creator_rule_audit_v3',1);
+              if(!isAiContentFiltered(audited)){
+                const result=applyRuleAudit({context:ruleAuditContext,guarded:newCreatorStatusForPersistence,
+                  content:audited?.choices?.[0]?.message?.content});
+                newCreatorStatusForPersistence=result.status;
+                logger.info('WORLD CREATOR RULE AUDIT V3',{mode:worldMode,action,fields:fields.length,
+                  accepted:result.accepted,corrected:result.corrected,rejected:result.rejected});
+              }
+            }catch(_){logger.warn('WORLD CREATOR RULE AUDIT UNAVAILABLE',{mode:worldMode,action});}
+          }
           newCreatorStatusForPersistence=storyClock.alignCreatorClockDisplay(customStatusTemplate,
             newCreatorStatusForPersistence,previousStatusForEraDate,savedFictionalClock || finalStoryClock,
             {backendDaysElapsed:verifiedBackendDaysElapsed,regenerate:action==='regenerate',absoluteCalendarOverride:action==='send'&&Boolean(storyClock.explicitPlayerAncientTime(rawMessage)?.day)});
@@ -3116,7 +3188,11 @@ exports.worldPrivateTest = onCall({
           // Reapply current-turn visibility after all recovery and time guards.
           newCreatorStatusForPersistence=enforceCreatorQueryOnlyVisibleStatus(customStatusTemplate,
             enforceCreatorConditionalStatus(customStatusTemplate,newCreatorStatusForPersistence,rawMessage).status).trim();
-          if(newCreatorStatusForPersistence)statusParts.push(newCreatorStatusForPersistence);
+          if(hasStatusContent(newCreatorStatusForPersistence)) {
+            newCreatorStatusForPersistence=applyCreatorCountdown(newCreatorStatusForPersistence);
+            creatorStatusPartIndex=statusParts.length;
+            statusParts.push(newCreatorStatusForPersistence);
+          } else newCreatorStatusForPersistence='';
         }
         if (!newCreatorStatusForPersistence && worldStatusPresencePlan) {
           const fallback=statusPresenceFallback(worldStatusPresencePlan,{time:serverTimeText});
@@ -3127,7 +3203,22 @@ exports.worldPrivateTest = onCall({
             previous:sanitizeStatusBar(continuityPreviousStatus),playerMessage:action==='continue'?'':rawMessage,segments});
           const visibleFallback=enforceCreatorQueryOnlyVisibleStatus(customStatusTemplate,
             enforceCreatorConditionalStatus(customStatusTemplate,continuityFallback.status,rawMessage).status).trim();
-          if(visibleFallback)statusParts.push(visibleFallback);
+          if(hasStatusContent(visibleFallback)){
+            displayOnlyStatusFallback=true;
+            creatorStatusPartIndex=statusParts.length;
+            statusParts.push(visibleFallback);
+          }
+        }
+      }
+      if (hasCustomStatusBar && creatorStatusPartIndex < 0 && worldStatusPresencePlan) {
+        const safePublicFallback=publicDisplayFallback(worldStatusPresencePlan,sanitizeStatusBar(continuityPreviousStatus),isCreatorGuidance);
+        const gatedFallback=enforceCreatorQueryOnlyVisibleStatus(customStatusTemplate,
+          enforceCreatorConditionalStatus(customStatusTemplate,
+            lockCreatorStatus(customStatusTemplate,sanitizeStatusBar(safePublicFallback)),rawMessage).status).trim();
+        if(hasStatusContent(gatedFallback)){
+          displayOnlyStatusFallback=true;
+          creatorStatusPartIndex=statusParts.length;
+          statusParts.push(gatedFallback);
         }
       }
       if (hasCustomStatusBar) {
@@ -3136,7 +3227,8 @@ exports.worldPrivateTest = onCall({
           templateChars:customStatusTemplate.length,
           modelReturnedStatus:typeof parsed.statusBar === 'string' && parsed.statusBar.trim().length > 0,
           recoveredPrevious:reusedPriorStatusBar,
-          displayedCreatorStatus:statusParts.some(part=>Boolean(String(part||'').trim())),
+          displayedCreatorStatus:creatorStatusPartIndex >= 0 && hasStatusContent(statusParts[creatorStatusPartIndex]),
+          recoveredTypedStatus,displayOnlyStatusFallback,
           // Aggregates only; do not log author rules, player text, or status values.
         });
       }
@@ -3191,16 +3283,31 @@ exports.worldPrivateTest = onCall({
         const placement = hasCustomStatusBar ? creatorStatusPlacement(customStatusTemplate) : 'end';
         // Only remove clear duplicates at narrator boundaries. The creator's
         // status is already validated by the existing status visibility guards.
-        if (hasCustomStatusBar && statusParts[0]) {
-          statusParts[0] = dedupeStatusHeading(statusParts[0]);
-          const removed = removeDuplicateBoundaryStatus(segments,statusParts[0]);
-          if (placement === 'end') statusParts[0] = trimWorldStatusBoundary(segments,statusParts[0]) ?? statusParts[0];
+        if (creatorStatusPartIndex >= 0 && statusParts[creatorStatusPartIndex]) {
+          const originalFooter=statusParts[creatorStatusPartIndex];
+          const deduped=dedupeStatusHeading(originalFooter);
+          const safeFooter=hasStatusContent(deduped)?deduped:originalFooter;
+          const removed = removeDuplicateBoundaryStatus(segments,safeFooter);
+          // Do not let formatting remove the only visible footer. Keep the
+          // validated footer if trimming would reduce it to nothing.
+          const trimmed=placement==='end'?trimWorldStatusBoundary(segments,safeFooter):safeFooter;
+          statusParts[creatorStatusPartIndex]=hasStatusContent(trimmed)?trimmed:safeFooter;
           if (removed) logger.info('WORLD CREATOR STATUS BOUNDARY DEDUPED', {mode:worldMode,removed});
         }
-        const statusSegment = {kind:'narrator',npcId:'',name:'',text:statusParts.join('\n\n'),isStatusBar:true};
-        if (placement === 'start') segments.unshift(statusSegment);
-        else segments.push(statusSegment);
+        const visibleText=statusParts.filter(hasStatusContent).join('\n\n');
+        if(hasStatusContent(visibleText)) {
+          const statusSegment = {kind:'narrator',npcId:'',name:'',text:visibleText,isStatusBar:true};
+          if (placement === 'start') segments.unshift(statusSegment);
+          else segments.push(statusSegment);
+        }
       }
+
+      if (hasCustomStatusBar || wantsPlayerStatus) logger.info('WORLD STATUS FINAL DELIVERY',{
+        mode:worldMode,action,creatorConfigured:hasCustomStatusBar,playerConfigured:wantsPlayerStatus,
+        publicPlan:Boolean(worldStatusPresencePlan),creatorVisible:creatorStatusPartIndex>=0 && hasStatusContent(statusParts[creatorStatusPartIndex]),
+        delivered:segments.some(s=>s.isStatusBar===true&&hasStatusContent(s.text)),
+        recoveredTypedStatus,displayOnlyStatusFallback,
+      });
 
       // AI may *suggest* changes, but only server-approved IDs and small deltas count.
       const speakingIds = new Set(segments.filter(s => s.kind === 'npc' && s.npcId).map(s => s.npcId));
@@ -3299,7 +3406,7 @@ exports.worldPrivateTest = onCall({
             tx.update(userRef,{flowerPoints:FieldValue.increment(-effectiveCost)});
             tx.create(chargeRef,{amount:-effectiveCost,type:'world_regenerate',title:'世界觀重新生成',
               worldId,sessionId,requestId,chatMode:worldMode,createdAt:now});
-          } else {
+          } else if (!birthdayFree) {
             tx.set(regenUsageRef,{usedCount:FieldValue.increment(1),dateKey:regenDate,limit:3},{merge:true});
           }
           tx.set(usageRef,{userId:uid,worldId,sessionId,chatMode:worldMode,billingType:'regenerate',
@@ -3329,6 +3436,8 @@ exports.worldPrivateTest = onCall({
         memoryEvents.forEach((event,index) => {
           tx.create(room.collection('world_memory_events').doc(`${requestId}_${index}`),{
             ...event,userId:uid,worldId,sessionId,requestId,createdAt:now,
+            sourceUserHash:sourceFingerprint({sender:action === 'continue' ? 'control' : 'user',text:action === 'continue' ? '' : rawMessage}),
+            sourceAiHash:sourceFingerprint({sender:'ai',segments}),
           });
         });
         for (let i=0; i<affinityRefs.length; i++) {
@@ -3351,13 +3460,17 @@ exports.worldPrivateTest = onCall({
             relationshipUpdatedAt:now});
           tx.set(ref,patch,{merge:true});
         }
-        tx.update(userRef,{flowerPoints:FieldValue.increment(-chargeCost)});
-        tx.create(chargeRef,{amount:-chargeCost,type:billingType === 'chat' ? 'world_chat' : `world_${billingType}`,
-          title:billingType === 'chat' ? `世界觀${worldMode}回覆` : '世界觀互動玩法',
-          worldId,sessionId,requestId,chatMode:worldMode,interactionNpcId,interactionType,giftType,
-          createdAt:now});
+        if(chargeCost>0){
+          tx.update(userRef,{flowerPoints:FieldValue.increment(-chargeCost)});
+          tx.create(chargeRef,{amount:-chargeCost,type:billingType === 'chat' ? 'world_chat' : `world_${billingType}`,
+            title:billingType === 'chat' ? `世界觀${worldMode}回覆` : '世界觀互動玩法',
+            worldId,sessionId,requestId,chatMode:worldMode,interactionNpcId,interactionType,giftType,createdAt:now});
+        }
         tx.set(usageRef,{userId:uid,worldId,sessionId,chatMode:worldMode,billingType,
-          interactionType,giftType,chargedFlowers:chargeCost,createdAt:now});
+          interactionType,giftType,chargedFlowers:chargeCost,createdAt:now,
+          isContinue:action === 'continue',isRegenerate:false,
+          referralEligible:action === 'send' && billingType === 'chat',
+          referralTurnKey:`world:${crypto.createHash('sha256').update(JSON.stringify([sessionId,requestId])).digest('hex')}`});
         tx.update(room,{lastMessage:(segments.findLast(s => !s.isStatusBar)?.text || segments[segments.length-1].text).slice(0,180),
           lastActivity:now,processing:false,lockedAt:FieldValue.delete(),activeRequestId:FieldValue.delete(),
           ...(newCreatorStatusForPersistence ? {
@@ -3372,6 +3485,7 @@ exports.worldPrivateTest = onCall({
             fictionalStoryClock:FieldValue.delete()} : {}),
           ...(finalFictionalClock ? {fictionalStoryClock:finalFictionalClock,creatorClockVersion:2,
             storyClock:FieldValue.delete(),storyClockUpdatedAt:FieldValue.delete()} : {}),
+          ...(birthdayFree ? {birthdayGreetingDate:birthdayStatus.dateKey} : {}),
           messageCount:FieldValue.increment(action === 'continue' ? 1 : 2)});
         // 公開世界真正聊天次數：玩家成功送出一則文字才 +1。
         // 與訊息寫入及扣費同一交易，requestId 去重；失敗、取消、重生、繼續皆不累加。
@@ -3520,6 +3634,7 @@ exports.worldPrivateTest = onCall({
   if (useCompactResponse) logger.info('world compact reply', {action, messages:orderedHistory.length});
   return {
     ...(useCompactResponse ? {responseMode:'delta_v1'} : {}),
+    ...(action === 'load' ? {statusBarEnabled:(await room.get()).data()?.statusBarEnabled !== false} : {}),
     regenerateFreeRemaining:regenFreeRemaining,
     regenerateFreeLimit:3,
     sessionId,worldId,worldName:String(world.name||'未命名世界'),
@@ -3884,14 +3999,22 @@ exports.worldStoryMemory = onCall({
     if (!/^[A-Za-z0-9_-]{1,160}$/.test(entryId)) throw new HttpsError('invalid-argument','摘要 ID 不正確');
     const target = entriesRef.doc(entryId);
     await db.runTransaction(async tx => {
-      const s = await tx.get(target);
+      const rollingRef=room.collection('world_memory').doc('story');
+      const [s,rolling]=await Promise.all([tx.get(target),tx.get(rollingRef)]);
       if (!s.exists || s.data()?.userId !== uid || s.data()?.worldId !== worldId)
         throw new HttpsError('not-found','找不到此摘要');
-      if (action === 'deleteEntry') {tx.delete(target); return;}
+      const entry=s.data()||{}, current=rolling.data()||{};
+      const sameCurrent=rolling.exists && Number(entry.checkpoint)>0 && Number(entry.checkpoint)===Number(current.messageCount) && entry.sourceThrough?.id && entry.sourceThrough.id===current.sourceCursor?.id;
+      if (action === 'deleteEntry') {
+        tx.delete(target);
+        if(sameCurrent) tx.update(rollingRef,{summary:'',manualRevision:FieldValue.increment(1),updatedAt:FieldValue.serverTimestamp()});
+        return;
+      }
       const newContent = String(request.data?.content || '').trim();
       if (!newContent || [...newContent].length > 5000)
         throw new HttpsError('invalid-argument','摘要需為 1～5000 字');
       tx.update(target, {content:newContent, updatedAt:FieldValue.serverTimestamp()});
+      if(sameCurrent) tx.update(rollingRef,{summary:newContent,manualRevision:FieldValue.increment(1),updatedAt:FieldValue.serverTimestamp()});
     });
     return {ok:true};
   }

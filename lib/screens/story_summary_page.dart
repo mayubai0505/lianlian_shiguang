@@ -54,18 +54,14 @@ class StorySummaryPage extends StatefulWidget {
       _StorySummaryPageState();
 }
 class _StorySummaryPageState extends State<StorySummaryPage> {
-  // ✨ 新增 #1: 用於控制動畫列表的 Key
-  final GlobalKey<AnimatedListState> _listKey = GlobalKey<AnimatedListState>();
-
-  // ✨ 新增 #2: 儲存資料的列表，用於比對異動
-  final List<StorySummary> _summaries = [];
-  bool _isInitialLoad = true;
-
   // 🔹 修改：確保 userId 抓取更嚴謹，不建議在 getter 裡寫死測試 ID
   String? get _userId => FirebaseAuth.instance.currentUser?.uid;
+  late final String? _entryUid = _userId;
+  late final Stream<QuerySnapshot<StorySummary>> _summaryStream =
+      _summariesCollection.orderBy('createdAt', descending: true).snapshots();
 
   CollectionReference<StorySummary> get _summariesCollection {
-    final effectiveUserId = _userId ?? 'anonymous'; // 建議用 anonymous 或導向登入頁
+    final effectiveUserId = _entryUid ?? 'anonymous'; // 建議用 anonymous 或導向登入頁
     return FirebaseFirestore.instance
         .collection('users')
         .doc(effectiveUserId)
@@ -84,18 +80,6 @@ class _StorySummaryPageState extends State<StorySummaryPage> {
 
   DocumentReference<StorySummary> _summaryRef(String summaryId) {
     return _summariesCollection.doc(summaryId);
-  }
-
-  // 🔹 新增：刪除邏輯
-  Future<void> _deleteSummary(String summaryId) async {
-    await _summaryRef(summaryId).delete();
-    if (mounted) {
-      // ✨ 總裁級：故事摘要刪除後的輕盈回饋，確認動作已完成，不留視覺殘留！
-      ToastUtils.showCenterToast(
-        context,
-        AppLocalizations.of(context)!.story_summary_deleted_toast,
-      );
-    }
   }
 
   @override
@@ -120,14 +104,18 @@ class _StorySummaryPageState extends State<StorySummaryPage> {
       body: Container(
         color: theme.scaffoldBackgroundColor,
         child: StreamBuilder<QuerySnapshot<StorySummary>>(
-          stream: _summariesCollection
-              .orderBy('createdAt', descending: true)
-              .snapshots(),
+          stream: _summaryStream,
           builder: (context, snapshot) {
+            if (_entryUid == null || _userId != _entryUid) {
+              return Center(child: Text(l10n.error_loading_memory));
+            }
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
             }
 
+            if (snapshot.hasError) {
+              return Center(child: Text(l10n.error_loading_memory));
+            }
             if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
               return Center(
                 child: Column(
@@ -145,27 +133,21 @@ class _StorySummaryPageState extends State<StorySummaryPage> {
               );
             }
 
-            // ✨ 新增 #3: 處理 Stream 資料並觸發動畫
-            final newDocs = snapshot.data!.docs;
-            _handleDataUpdate(newDocs);
-
-            // ✨ 新增 #4: 使用 AnimatedList
-            return AnimatedList(
-              key: _listKey,
+            // Render every update directly from the authoritative snapshot.
+            final summaries = snapshot.data!.docs.map((doc) => doc.data()).toList();
+            return ListView.builder(
               padding: EdgeInsets.only(
-                top: MediaQuery
-                    .of(context)
-                    .padding
-                    .top + 16,
-                left: 16,
-                right: 16,
-                bottom: 16,
+                top: MediaQuery.of(context).padding.top + 16,
+                left: 16, right: 16, bottom: 16,
               ),
-              initialItemCount: _summaries.length,
-              itemBuilder: (context, index, animation) {
-                // 防止 Stream 更新導致索引溢出
-                if (index >= _summaries.length) return Container();
-                return _buildAnimatedItem(context, index, animation);
+              itemCount: summaries.length,
+              itemBuilder: (context, index) {
+                final summary = summaries[index];
+                return KeyedSubtree(
+                  key: ValueKey(summary.id),
+                  child: _buildAnimatedItem(context, summary,
+                      const AlwaysStoppedAnimation<double>(1.0)),
+                );
               },
             );
           },
@@ -174,8 +156,11 @@ class _StorySummaryPageState extends State<StorySummaryPage> {
     );
   }
 
-  Future<void> _confirmDeleteSummary(dynamic summary, int index) async {
+  Future<void> _confirmDeleteSummary(StorySummary summary) async {
     final l10n = AppLocalizations.of(context)!;
+    final uid = _userId;
+    if (uid == null || uid != _entryUid) return;
+    final ref = _summaryRef(summary.id);
     final bool confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -197,93 +182,34 @@ class _StorySummaryPageState extends State<StorySummaryPage> {
     ) ??
         false;
 
-    if (!confirm) return;
-
-    final removedItem = summary;
-
-    setState(() {
-      _summaries.removeWhere((item) => item.id == removedItem.id);
-    });
-
+    if (!confirm || !mounted || _userId != uid) return;
     try {
-      await _deleteSummary(removedItem.id);
+      await ref.delete();
+      if (mounted) ToastUtils.showCenterToast(context, l10n.story_summary_deleted_toast);
     } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _summaries.insert(index, removedItem);
-      });
-
-      ToastUtils.showCenterToast(
-        context,
-        l10n.delete_failed_msg,
-        isError: true,
-      );
+      if (mounted) ToastUtils.showCenterToast(context, l10n.delete_failed_msg, isError: true);
     }
   }
 
   Future<void> _openEditSummaryPage(StorySummary summary) async {
-    final result = await Navigator.of(context).push(
+    if (_userId == null || _userId != _entryUid) return;
+    final ref = _summaryRef(summary.id);
+    await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => EditStorySummaryPage(
           summaryId: summary.id,
           initialContent: summary.content,
-          summaryRef: _summaryRef(summary.id),
+          summaryRef: ref,
         ),
       ),
     );
-
-    if (!mounted) return;
-
-    if (result is Map && result['changed'] == true) {
-      await _loadSummaries();
-    }
-  }
-
-  Future<void> _loadSummaries() async {
-    try {
-      final snapshot = await _summariesCollection
-          .orderBy('createdAt', descending: false)
-          .get();
-
-      if (!mounted) return;
-
-      setState(() {
-        _summaries
-          ..clear()
-          ..addAll(snapshot.docs.map((doc) => doc.data()).toList());
-      });
-    } catch (e) {
-      debugPrint('❌ 重新讀取我們的故事失敗: $e');
-    }
-  }
-
-  // ✨ 新增函數：比對資料並手動插入項目以觸發動畫
-  void _handleDataUpdate(List<QueryDocumentSnapshot<StorySummary>> newDocs) {
-    if (_isInitialLoad) {
-      // 第一次載入，先將資料放入列表，不需播放動畫
-      _summaries.addAll(newDocs.map((doc) => doc.data()));
-      _isInitialLoad = false;
-    } else {
-      // 後續更新（通常是新增了一條摘要）
-      if (newDocs.length > _summaries.length) {
-        // 假設是在最上面新增（因為 orderBy createdAt descending）
-        final newSummary = newDocs.first.data();
-        // 確保不會重複加入
-        if (_summaries.isEmpty || newSummary.id != _summaries.first.id) {
-          _summaries.insert(0, newSummary);
-          _listKey.currentState?.insertItem(
-              0, duration: const Duration(milliseconds: 600));
-        }
-      }
-    }
+    // StreamBuilder receives edits, insertions and deletions automatically.
   }
 
   // ✨ 整合函數：同時擁有動畫、側滑刪除與時間線視覺
-  Widget _buildAnimatedItem(BuildContext context, int index,
+  Widget _buildAnimatedItem(BuildContext context, StorySummary summary,
       Animation<double> animation) {
     final theme = Theme.of(context);
-    final summary = _summaries[index];
     final colorScheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
     // 1. 定義進場動畫 (由下而上 + 淡入)
@@ -361,7 +287,7 @@ class _StorySummaryPageState extends State<StorySummaryPage> {
                                 if (value == 'edit') {
                                   await _openEditSummaryPage(summary);
                                 } else if (value == 'delete') {
-                                  await _confirmDeleteSummary(summary, index);
+                                  await _confirmDeleteSummary(summary);
                                 }
                               },
                               itemBuilder: (context) => [

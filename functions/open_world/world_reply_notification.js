@@ -19,7 +19,7 @@ function worldReplyPreview(segments) {
   return '';
 }
 
-function createWorldReplyNotificationHandler({db, APP_ID, sendToUserDevices, logger, worldPushAllowedUids}) {
+function createWorldReplyNotificationHandler({db, APP_ID, sendToUserDevices, logger}) {
   return async (event) => {
     const snap = event.data;
     if (!snap?.exists) return null;
@@ -37,14 +37,12 @@ function createWorldReplyNotificationHandler({db, APP_ID, sendToUserDevices, log
       const uid = String(room.userId || '').trim();
       const worldId = String(room.worldId || '').trim();
       if (!uid || !worldId) return null;
-      // V2 staged rollout: no push to regular players, regardless of client version.
-      // Fail closed when the allowlist was not supplied; never fall back to all users.
-      if (!(worldPushAllowedUids instanceof Set) || !worldPushAllowedUids.has(uid)) return null;
+      // Public rollout: deliver only to the owner of the committed world chat.
       const worldName = String(room.worldName || '').trim() || '開放世界';
       const title = `《${worldName.replace(/^《|》$/gu, '')}》`;
       return await sendToUserDevices(uid, {
         notification: {title, body},
-        data: {type:'world_chat', worldId, sessionId:String(sessionId),
+        data: {type:'world_chat', worldId, sessionId:String(sessionId), recipientUid:uid,
           click_action:'FLUTTER_NOTIFICATION_CLICK'},
         android: {priority:'high',notification:{channelId:'high_importance_channel',
           sound:'default',defaultVibrateTimings:true,defaultLightSettings:true}},

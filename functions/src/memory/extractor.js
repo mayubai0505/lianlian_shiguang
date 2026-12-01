@@ -1,4 +1,5 @@
 'use strict';
+const {validateStoryCoreFact, STORY_MODES} = require('./story_core_facts');
 function createMemoryExtractor({callAiWithRetry}) {
 async function extractPlayerMemory({
   userMessage,
@@ -157,6 +158,11 @@ ${["immersive", "resonance"].includes(chatMode) ? "【沉浸／共鳴模式補�
 - factValue 是這條事實目前的簡潔值，例如「咖啡師」「不喝」「喜歡」「[暱稱B]」「已婚」「離婚」「懷孕」。
 - 只回傳合法 JSON，不要加入 Markdown 或說明。
 
+${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直述】
+- 另可提取具名人物親屬關係、具名人物重要歷史時間。必須是玩家本輪明確完整直述或正面更正，不可用「好、嗯、知道了」、疑問、假設、角色發言或推論建立。
+- 使用 factKey="worldline.core"（伺服器產生穩定鍵），scope=session，category=story_state，另外提供 storyCore:{kind:"kinship" 或 "history_time",subject:"人物全名",relatedEntity:"另一人物全名或歷史事件名稱",value:"原文關係或原文時間"}。evidence 是完整直接陳述；原文保留姓名、關係方向及時間單位。
+- 例：玩家說「沈墨是沈星珩的四叔」，subject=沈墨、relatedEntity=沈星珩、value=四叔；「沈墨失蹤了六年」，subject=沈墨、relatedEntity=失蹤、value=六年。不要從含混稱呼推斷人名。memory 仍以指定玩家名稱開頭，使用原語言。不能用見面約定覆寫核心人物事實。
+- 核心事實與事件分別保存，仍遵守一次最多4項限制。` : ''}
 【記憶範圍判斷】
 - profile：只在明確是玩家穩定、自身、跨角色都成立的事實時使用。
   例：我是咖啡師、我對花生過敏、我固定不喝酒。
@@ -312,8 +318,12 @@ ${["immersive", "resonance"].includes(chatMode) ? "【沉浸／共鳴模式補�
       factValue: String(item.factValue || '').trim(), confidence: Number(item.confidence || 0),
       sourceRole: String(item.sourceRole || 'user') === 'user' ? 'user' : 'assistant',
       evidence: String(item.evidence || '').trim(),
+      storyCore: item.storyCore && typeof item.storyCore === 'object' ? item.storyCore : null,
     })).filter(item => {
       const source = cleanMessage;
+      if (item.storyCore || item.factKey.startsWith('worldline.core')) {
+        if (!STORY_MODES.has(chatMode) || item.factKey !== 'worldline.core' || !validateStoryCoreFact(item, source)) return false;
+      }
       const shortConfirmation = item.sourceRole === 'user' && /^(好|嗯|對|是|行)$/.test(item.evidence) && contextText.length > 0;
       const culinaryNickname = item.factKey === 'identity.occupation' &&
         /大[廚厨]/.test(item.evidence) &&

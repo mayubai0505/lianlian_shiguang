@@ -139,10 +139,11 @@ async function resolveEffectivePlayerProfileId({
   const mirror = String(roomData?.playerProfileId || "").trim();
   const selected = safeSessionId && roomData
     ? String(safeUserData.roomProfiles?.[safeSessionId] ?? '').trim() : '';
-  // The explicit room selection normally wins. Never replace a known custom
-  // request with an account nickname during a transient default/mirror conflict.
+  // Authoritative selection or room mirror wins over a stale client hint.
+  // Use the requested custom ID only when there is no persisted binding.
   effectiveProfileId = selected || mirror || requested || "default";
-  if (effectiveProfileId === "default" && requested && requested !== "default") {
+  if (effectiveProfileId === "default" && requested && requested !== "default" &&
+      !selected && !mirror) {
     effectiveProfileId = requested;
   }
   // A default mapping conflicting with a custom room mirror is ambiguous.
@@ -177,17 +178,24 @@ async function resolveEffectivePlayerProfileId({
     !String(roomData.playerProfileId || "").trim()
   ) {
     try {
-      await db
-        .collection("artifacts")
-        .doc(safeAppId)
-        .collection("chat_sessions")
-        .doc(safeSessionId)
-        .set(
-          {
-            playerProfileId: effectiveProfileId,
-          },
-          {merge: true}
-        );
+      const roomRef = db.collection("artifacts").doc(safeAppId)
+        .collection("chat_sessions").doc(safeSessionId);
+      const userRef = db.collection("users").doc(safeUserId);
+      const confirmed = await db.runTransaction(async tx => {
+        const [freshRoom, freshUser] = await Promise.all([tx.get(roomRef), tx.get(userRef)]);
+        const room = freshRoom.data() || {}, owner = freshUser.data() || {};
+        const currentMirror = String(room.playerProfileId || '').trim();
+        const currentSelection = String(owner.roomProfiles?.[safeSessionId] || '').trim();
+        const exists = effectiveProfileId === 'default' || (Array.isArray(owner.profiles) &&
+          owner.profiles.some(p => String(p?.id || '').trim() === effectiveProfileId && String(p?.name || '').trim()));
+        if (!freshRoom.exists || !freshUser.exists || room.userId !== safeUserId ||
+            (safeCharacterId && room.characterId !== safeCharacterId) || !exists ||
+            (currentMirror && currentMirror !== effectiveProfileId) ||
+            (currentSelection && currentSelection !== effectiveProfileId)) return false;
+        if (!currentMirror) tx.update(roomRef, {playerProfileId: effectiveProfileId});
+        return true;
+      });
+      if (!confirmed) return requireStableBinding ? null : '__unresolved__';
     } catch (error) {
       console.warn(
         "⚠️ 回填聊天室 playerProfileId 失敗：",

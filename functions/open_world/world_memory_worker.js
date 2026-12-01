@@ -3,6 +3,8 @@
 // World-only memory jobs. No changes to the existing single-character RAG collections.
 const {createMemoryScopeTools} = require('../src/memory/scope');
 const backfill = require('../src/memory/summary_backfill');
+const {sourceFingerprint}=require('./memory_continuity');
+const {worldProfileRevision, worldProfileAllowsSource}=require('./profile_memory_guard');
 
 const EMBEDDING_MODEL = 'gemini-embedding-001';
 const EMBEDDING_VERSION = 'gemini-embedding-001:768:v1';
@@ -111,8 +113,14 @@ function createWorldMemoryTools({db, APP_ID, crypto, FieldValue, logger, callAiW
     }
     const snapshot = await room.get();
     if (!snapshot.exists || snapshot.data()?.userId !== uid || snapshot.data()?.worldId !== worldId) return {skipped:'room_mismatch'};
-    const playerWorldProfile = snapshot.data()?.playerWorldProfile || {};
-    const account = !playerWorldProfile.nickname ? (await db.collection('users').doc(uid).get()).data() || {} : {};
+    const originalRoom = snapshot.data() || {};
+    const playerWorldProfile = originalRoom.playerWorldProfile || {};
+    const ownerRef = db.collection('users').doc(uid);
+    const ownerSnapshot = await ownerRef.get();
+    const account = ownerSnapshot.data() || {};
+    if (!ownerSnapshot.exists || !worldProfileAllowsSource(originalRoom, account, messageAt))
+      return {skipped:'profile_changed'};
+    const originalProfileRevision = worldProfileRevision(originalRoom);
     const playerName = String(playerWorldProfile.nickname || account.nickname || account.displayName || account.name || '玩家')
       .replace(/[\r\n\t\u0000-\u001f]/gu,' ').slice(0,40).trim() || '玩家';
     const extracted = await extractWorldMemory({userMessage:message,playerName});
@@ -143,19 +151,24 @@ function createWorldMemoryTools({db, APP_ID, crypto, FieldValue, logger, callAiW
     // Build embedding before transaction, and never retry a deleted or manually edited fact.
     const vector = await embedding(content,'RETRIEVAL_DOCUMENT');
     const result = await db.runTransaction(async tx => {
-      const old = await tx.get(ref);
+      const [old,currentRoom,source,ownerNow]=await Promise.all([tx.get(ref),tx.get(room),tx.get(room.collection('messages').doc(requestId)),tx.get(ownerRef)]);
+      const original=source.data()||{};
+      if (!ownerNow.exists || worldProfileRevision(currentRoom.data()) !== originalProfileRevision ||
+          !worldProfileAllowsSource(currentRoom.data(), ownerNow.data(), original.timestamp)) return 'profile_changed';
+      if(!currentRoom.exists||currentRoom.data()?.userId!==uid||currentRoom.data()?.worldId!==worldId||String(currentRoom.data()?.activeRequestId||'').startsWith('reset_')||!source.exists||original.sender!=='user'||String(original.text||'')!==String(rawMessage||'')||original.editedAt|| (messageAt && original.timestamp?.toMillis?.()!==messageAt.toMillis?.())) return 'source_changed';
       const data = old.data() || {};
       if (data.deletedByUser || data.lockedByUser || data.active === false) return 'user_override';
       // Eventarc delivery is at-least-once and may be out of order.
       const oldTime=data.sourceMessageAt?.toMillis?.() || 0;
       const newTime=messageAt?.toMillis?.() || 0;
       if (oldTime && newTime && oldTime > newTime) return 'stale_event';
-      if (old.exists && data.active !== false && String(data.text || '') === content) return 'unchanged';
+      // Refresh provenance even if the same fact is confirmed again.
+      if (old.exists && data.active !== false && String(data.text || '') === content && data.sourceRequestId===requestId) return 'unchanged';
       tx.set(ref, {
         text:content, factKey, factValue:String(extracted.factValue || '').slice(0,240),
         source:'auto', scope, category:String(extracted.category || 'personal').slice(0,40),
         confidence:Number(extracted.confidence || 0), active:true,
-        userId:uid, worldId, sessionId, sourceRequestId:requestId,
+        userId:uid, worldId, sessionId, sourceRequestId:requestId,sourceUserHash:sourceFingerprint(original),
         ...(messageAt ? {sourceMessageAt:messageAt} : {}),
         ...(vector ? {embedding:vector,embeddingVersion:EMBEDDING_VERSION,embeddingContent:content} : {embedding:FieldValue.delete(),embeddingVersion:FieldValue.delete(),embeddingContent:FieldValue.delete()}),
         timestamp:old.exists ? (data.timestamp || FieldValue.serverTimestamp()) : FieldValue.serverTimestamp(),
@@ -216,7 +229,7 @@ function createWorldMemoryTools({db, APP_ID, crypto, FieldValue, logger, callAiW
     if (!token) return {skipped:true,reason:'already_processing_or_cooldown'};
     try {
       const fresh=(await memoryRef.get()).data()||{};
-      if(Number(fresh.messageCount||0)!==checkpoint||!backfill.sameCursor(fresh.sourceCursor,old.sourceCursor))return {skipped:true,reason:'stale_checkpoint'};
+      if(Number(fresh.manualRevision||0)!==Number(old.manualRevision||0)||Number(fresh.messageCount||0)!==checkpoint||!backfill.sameCursor(fresh.sourceCursor,old.sourceCursor))return {skipped:true,reason:'stale_checkpoint'};
       const history = batch.items.map(x=>x.role==='user'?`玩家：${x.text}`:x.text).join('\n');
       const nextCheckpoint=checkpoint+batch.items.length;
       const digest=backfill.digestOf(batch);
@@ -250,7 +263,7 @@ function createWorldMemoryTools({db, APP_ID, crypto, FieldValue, logger, callAiW
         if (existing.exists) return false;
         if (!currentRoom.exists || currentRoom.data()?.userId!==uid || currentRoom.data()?.worldId!==worldId ||
             String(currentRoom.data()?.activeRequestId||'').startsWith('reset_') || currentLease.data()?.token!==token ||
-            Number(latest.data()?.messageCount||0)!==checkpoint || !backfill.sameCursor(latest.data()?.sourceCursor,old.sourceCursor) ||
+            Number(latest.data()?.manualRevision||0)!==Number(old.manualRevision||0) || Number(latest.data()?.messageCount||0)!==checkpoint || !backfill.sameCursor(latest.data()?.sourceCursor,old.sourceCursor) ||
             !sourceDocs.every((d,i)=>backfill.sameVersion(d,batch.docs[i]))) return false;
         tx.create(entryRef,{userId:uid,worldId,sessionId,content:summary,createdAt:batch.cursor.at,
           generatedAt:FieldValue.serverTimestamp(),checkpoint:nextCheckpoint,sourceThrough:batch.cursor});

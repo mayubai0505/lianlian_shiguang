@@ -14,6 +14,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
 import 'package:image_picker/image_picker.dart';
+import 'account_birthday.dart';
 class ProfileService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -60,22 +61,37 @@ class ProfileService {
     // 上傳頭像 (調用私有方法)
     final String finalAvatarPath = await _uploadAvatar(currentUser.uid, avatarPath);
 
-    final profileData = {
-      'uid': currentUser.uid,
-      'nickname': nickname,
-      'playerID': playerID,
-      'avatarPath': finalAvatarPath,
-      'gender': gender,
-      'birthDate': birthDate?.toIso8601String(),
-      'createdAt': FieldValue.serverTimestamp(),
-      'isFirstBirthdayRewardClaimed': false,
-    };
-
-    // 使用 Batch 確保兩個文檔同時寫入成功
-    final batch = _db.batch();
-    batch.set(_db.collection('users').doc(currentUser.uid), profileData);
-    batch.set(_db.collection('playerIDs').doc(playerID), {'uid': currentUser.uid});
-    await batch.commit();
+    // Auth may have already created users/{uid}. Keep the existing balance,
+    // first-birthday claim and other server-managed fields intact.
+    final userRef = _db.collection('users').doc(currentUser.uid);
+    final idRef = _db.collection('playerIDs').doc(playerID);
+    await _db.runTransaction((transaction) async {
+      final account = await transaction.get(userRef);
+      final idSnapshot = await transaction.get(idRef);
+      if (idSnapshot.exists) {
+        throw Exception(l10n?.error_id_taken ?? "此 ID 已被使用，請換一個！");
+      }
+      final existing = account.data() ?? <String, dynamic>{};
+      final profileData = <String, dynamic>{
+        'uid': currentUser.uid,
+        'nickname': nickname,
+        'playerID': playerID,
+        'avatarPath': finalAvatarPath,
+        'gender': gender,
+        if (!account.exists) ...{
+          'createdAt': FieldValue.serverTimestamp(),
+          'flowerPoints': 50,
+          'isFirstBirthdayRewardClaimed': false,
+        },
+        if (birthDate != null && existing['isAgeSet'] != true &&
+            AccountBirthday.fromAccount(existing) == null) ...{
+          ...AccountBirthday.writeFields(birthDate),
+          'isAgeSet': true,
+        },
+      };
+      transaction.set(userRef, profileData, SetOptions(merge: true));
+      transaction.set(idRef, {'uid': currentUser.uid});
+    });
 
     // 同步到本地快取
     await _updateLocalPrefs(
@@ -121,7 +137,16 @@ class ProfileService {
     // 3. 處理性別與生日
     if (gender != prefs.getString('gender')) dataToUpdate['gender'] = gender;
     if (birthDate != null && isAgeEditable) {
-      dataToUpdate['birthDate'] = birthDate.toIso8601String();
+      final account = await _db.collection('users').doc(currentUser.uid)
+          .get(const GetOptions(source: Source.server));
+      final existing = account.data() ?? <String, dynamic>{};
+      final existingDay = AccountBirthday.fromAccount(existing);
+      if (existingDay == null && existing['isAgeSet'] != true) {
+        dataToUpdate.addAll(AccountBirthday.writeFields(birthDate));
+        dataToUpdate['isAgeSet'] = true;
+      } else if (existingDay != AccountBirthday.dayOf(birthDate)) {
+        throw StateError('Birthday is locked');
+      }
     }
 
     // 4. 處理 ID 變更 (涉及多表，使用 Transaction)

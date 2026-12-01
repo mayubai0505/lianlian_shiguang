@@ -6,6 +6,11 @@ import 'admin_social_promotion_page.dart';
 import 'admin_voice_bank_page.dart';
 import 'admin_world_chat_count_page.dart';
 import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'admin_memory_json_download_stub.dart'
+    if (dart.library.js_interop) 'admin_memory_json_download_web.dart';
 import 'dart:typed_data';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -246,6 +251,12 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
   bool _memoryHealthLoading = false;
   bool _memoryDebugUpdating = false;
   Map<String, dynamic>? _memoryHealthData;
+  String? _memoryHealthError;
+  String? _memoryDebugError;
+  bool? _memoryDebugEnabled;
+  bool _memoryExporting = false;
+
+  bool get _memoryBusy => _memoryHealthLoading || _memoryDebugUpdating || _memoryExporting;
 
   // ==========================================
   // ✨ 創作者計畫管理
@@ -10121,7 +10132,10 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
               ),
               _LazyAdminTab(builder: _buildAnalyticsTab),
               _LazyAdminTab(builder: _buildSystemHealthTab),
-              _LazyAdminTab(builder: _buildMemoryHealthTab),
+              _LazyAdminTab(
+                builder: _buildMemoryHealthTab,
+                cacheChild: false, // 健檢結果與操作狀態必須即時更新
+              ),
             ],
           ),
         ),
@@ -10130,26 +10144,95 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
   }
 
 
-  Future<void> _loadMemoryHealth() async {
+  void _memoryTargetChanged(String _) {
+    setState(() {
+      _memoryHealthData = null;
+      _memoryHealthError = null;
+      _memoryDebugError = null;
+      _memoryDebugEnabled = null;
+    });
+  }
+
+  String _memoryFailure(Object error) {
+    if (error is FirebaseFunctionsException) {
+      final message = error.message?.trim() ?? '';
+      return message.isEmpty ? error.code : '${error.code}：$message';
+    }
+    if (error is TimeoutException) return '請求逾時，請重新健檢。';
+    if (error is FormatException) return error.message.toString();
+    // 不將完整玩家資料或異常物件輸出到瀏覽器 console。
+    return '發生未預期錯誤（${error.runtimeType}）';
+  }
+
+  dynamic _memoryJsonValue(dynamic value) {
+    if (value is Map) {
+      return <String, dynamic>{
+        for (final entry in value.entries)
+          entry.key.toString(): _memoryJsonValue(entry.value),
+      };
+    }
+    if (value is List) return value.map(_memoryJsonValue).toList();
+    if (value == null || value is String || value is bool || value is num) {
+      return value;
+    }
+    throw const FormatException('健檢回傳了不支援的資料型別');
+  }
+
+  Map<String, dynamic> _memoryFilterResult(Map<String, dynamic> data) {
+    // 後端 jobs / debug logs 查詢目前是帳號級，且先限制筆數。
+    // 指定聊天室時，避免將其他聊天室的資料呈現在此案件或匯出。
+    final sessionId = _memorySessionIdController.text.trim();
+    if (sessionId.isEmpty) return data;
+    final rawJobs = data['jobs'];
+    if (rawJobs is Map) {
+      final jobs = Map<String, dynamic>.from(rawJobs);
+      final rawRows = jobs['rows'];
+      final rows = rawRows is List
+          ? rawRows.whereType<Map>().where((row) => row['sessionId'] == sessionId).toList()
+          : <Map>[];
+      final counts = <String, int>{};
+      for (final row in rows) {
+        final status = (row['status'] ?? 'unknown').toString();
+        counts[status] = (counts[status] ?? 0) + 1;
+      }
+      data['jobs'] = <String, dynamic>{
+        ...jobs,
+        'accountTotalLoaded': jobs['totalLoaded'],
+        'totalLoaded': rows.length,
+        'counts': counts,
+        'rows': rows,
+        'scopeLimited': true,
+      };
+    }
+    final logs = data['ragDebugLogs'];
+    if (logs is List) {
+      data['ragDebugLogs'] = logs.whereType<Map>()
+          .where((row) => row['sessionId'] == sessionId).toList();
+    }
+    return data;
+  }
+
+  Future<void> _loadMemoryHealth({bool afterDebugUpdate = false}) async {
+    if (_memoryHealthLoading || _memoryExporting ||
+        (_memoryDebugUpdating && !afterDebugUpdate)) return;
     final userId = _memoryUserIdController.text.trim();
     if (userId.isEmpty) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('請先輸入玩家 UID')),
-      );
+      setState(() => _memoryHealthError = '請先輸入玩家 UID');
       return;
     }
-
-    setState(() => _memoryHealthLoading = true);
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _memoryHealthLoading = true;
+      _memoryHealthData = null;
+      _memoryHealthError = null;
+      if (!afterDebugUpdate) _memoryDebugError = null;
+    });
 
     try {
       final callable = _usAdminFunctions.httpsCallable(
         'getMemoryHealthDiagnosticsUs',
-        options: HttpsCallableOptions(
-          timeout: const Duration(seconds: 60),
-        ),
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
       );
-
       final result = await callable.call({
         'userId': userId,
         'characterId': _memoryCharacterIdController.text.trim(),
@@ -10157,67 +10240,114 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
         'playerProfileId': _memoryProfileIdController.text.trim(),
         'appId': AppConfig.appId,
       });
-
       if (!mounted) return;
-
-      final raw = result.data;
-      setState(() {
-        _memoryHealthData = raw is Map
-            ? Map<String, dynamic>.from(raw)
-            : <String, dynamic>{};
-      });
-    } on FirebaseFunctionsException catch (e) {
-      if (!mounted) return;
-      ToastUtils.showCenterToast(
-        context,
-        e.message ?? '記憶健檢失敗：${e.code}',
-        isError: true,
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ToastUtils.showCenterToast(
-        context,
-        '記憶健檢失敗：$e',
-        isError: true,
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _memoryHealthLoading = false);
+      final raw = _memoryJsonValue(result.data);
+      if (raw is! Map<String, dynamic> || raw['success'] != true ||
+          raw['target'] is! Map || raw['target']['userId'] != userId ||
+          raw['debugEnabled'] is! bool) {
+        throw const FormatException('健檢回傳格式或玩家識別不符，請確認後端版本。');
       }
+      final data = _memoryFilterResult(raw);
+      setState(() {
+        _memoryHealthData = data;
+        _memoryDebugEnabled = data['debugEnabled'] == true;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _memoryHealthError = '記憶健檢失敗：${_memoryFailure(error)}');
+      debugPrint('Memory health failed: ${error is FirebaseFunctionsException ? error.code : error.runtimeType}');
+    } finally {
+      if (mounted) setState(() => _memoryHealthLoading = false);
     }
   }
 
   Future<void> _setMemoryDebugEnabled(bool enabled) async {
     final userId = _memoryUserIdController.text.trim();
-    if (userId.isEmpty || _memoryDebugUpdating) return;
-
-    setState(() => _memoryDebugUpdating = true);
-
+    if (userId.isEmpty || _memoryBusy || _memoryDebugEnabled == null) return;
+    if (enabled) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('開啟記憶追蹤？'),
+          content: const Text('追蹤以玩家帳號為單位，會記錄後續對話的檢索文字與選中記憶。僅在必要診斷且符合玩家隱私規範時啟用，完成後請關閉。'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('取消')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('確認開啟')),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true || _memoryBusy ||
+          _memoryUserIdController.text.trim() != userId || _memoryDebugEnabled != false) return;
+    }
+    setState(() {
+      _memoryDebugUpdating = true;
+      _memoryDebugError = null;
+    });
     try {
       final callable = _usAdminFunctions.httpsCallable(
         'setMemoryDebugEnabledUs',
-        options: HttpsCallableOptions(
-          timeout: const Duration(seconds: 30),
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 30)),
+      );
+      final result = await callable.call({'userId': userId, 'enabled': enabled});
+      if (!mounted) return;
+      final raw = _memoryJsonValue(result.data);
+      if (raw is! Map || raw['success'] != true || raw['enabled'] != enabled) {
+        throw const FormatException('追蹤設定未獲後端確認，請重新健檢。');
+      }
+      setState(() => _memoryDebugEnabled = enabled);
+      await _loadMemoryHealth(afterDebugUpdate: true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _memoryDebugEnabled = null;
+        _memoryHealthData = null;
+        _memoryDebugError = '更新記憶追蹤失敗或結果不明：${_memoryFailure(error)}；請重新健檢確認實際狀態。';
+      });
+    } finally {
+      if (mounted) setState(() => _memoryDebugUpdating = false);
+    }
+  }
+
+  Future<void> _exportMemoryHealth({required bool download}) async {
+    final data = _memoryHealthData;
+    if (data == null || _memoryBusy) return;
+    setState(() => _memoryExporting = true);
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(download ? '下載健檢 JSON？' : '複製健檢 JSON？'),
+          content: const Text('包含玩家記憶、原始檢索文字及相關識別碼。Profile／Character 記憶可能涵蓋其他聊天室；請先確認有診斷及分享權限，必要時去識別化。'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('取消')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('確認')),
+          ],
         ),
       );
-
-      await callable.call({
-        'userId': userId,
-        'enabled': enabled,
+      if (!mounted || confirmed != true || !identical(data, _memoryHealthData)) return;
+      final json = const JsonEncoder.withIndent('  ').convert({
+        ...data,
+        'exportedAt': DateTime.now().toUtc().toIso8601String(),
+        'exportNotes': [
+          '目前健檢快照，非歷史回覆生成時的完整 Prompt。',
+          '各資料來源有讀取上限；指定 Session 時，Jobs 和 RAG 紀錄在已回傳的帳號級資料內篩選。',
+          'Profile 與 Character 記憶可能包含其他聊天室。',
+        ],
       });
-
-      await _loadMemoryHealth();
-    } catch (e) {
-      if (!mounted) return;
-      ToastUtils.showCenterToast(
-        context,
-        '更新記憶追蹤失敗：$e',
-        isError: true,
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _memoryDebugUpdating = false);
+      if (download) {
+        await downloadMemoryDiagnosticsJson(
+          'memory_health_${DateTime.now().millisecondsSinceEpoch}.json', json,
+        );
+      } else {
+        await Clipboard.setData(ClipboardData(text: json));
       }
+      if (!mounted) return;
+      ToastUtils.showCenterToast(context, download ? '已發出 JSON 下載請求，請查看瀏覽器下載清單' : '已複製健檢 JSON');
+    } catch (error) {
+      if (!mounted) return;
+      ToastUtils.showCenterToast(context, '匯出失敗：${_memoryFailure(error)}', isError: true);
+    } finally {
+      if (mounted) setState(() => _memoryExporting = false);
     }
   }
 
@@ -10399,8 +10529,8 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
         ),
         subtitle: Text(
           rows.isEmpty
-              ? '尚無追蹤紀錄；先開啟記憶追蹤再實際聊一輪'
-              : '最近 ${rows.length} 輪',
+              ? '本次未取回符合條件的追蹤紀錄；不代表資料庫一定沒有紀錄'
+              : '本次載入 ${rows.length} 筆追蹤紀錄',
         ),
         children: [
           if (rows.isEmpty)
@@ -10423,7 +10553,7 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
               return ExpansionTile(
                 title: Text(
                   '${_memoryTime(row['createdAtMs'])} · '
-                      '${row['chatMode'] ?? ''}',
+                      '${row['chatMode'] ?? ''} · Session ${row['sessionId'] ?? ''}',
                 ),
                 subtitle: Text(
                   '候選 ${candidateCounts['sharedMemory'] ?? 0} '
@@ -10440,6 +10570,16 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                       ),
                     ),
                   ),
+                  if (row['selectedLores'] is List && (row['selectedLores'] as List).isNotEmpty)
+                    ExpansionTile(
+                      title: const Text('本輪選中的世界觀資料'),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: SelectableText(const JsonEncoder.withIndent('  ').convert(row['selectedLores'])),
+                        ),
+                      ],
+                    ),
                   ...selected.asMap().entries.map((entry) {
                     final item = entry.value is Map
                         ? Map<String, dynamic>.from(entry.value as Map)
@@ -10470,7 +10610,7 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
 
   Widget _buildMemoryHealthTab() {
     final data = _memoryHealthData;
-    final debugEnabled = data?['debugEnabled'] == true;
+    final debugEnabled = _memoryDebugEnabled == true;
     final limits = data?['limits'] is Map
         ? Map<String, dynamic>.from(data!['limits'] as Map)
         : <String, dynamic>{};
@@ -10494,6 +10634,8 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                 width: 300,
                 child: TextField(
                   controller: _memoryUserIdController,
+                  enabled: !_memoryBusy,
+                  onChanged: _memoryTargetChanged,
                   decoration: const InputDecoration(
                     labelText: '玩家 UID（必填）',
                     border: OutlineInputBorder(),
@@ -10504,6 +10646,8 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                 width: 300,
                 child: TextField(
                   controller: _memoryCharacterIdController,
+                  enabled: !_memoryBusy,
+                  onChanged: _memoryTargetChanged,
                   decoration: const InputDecoration(
                     labelText: '角色 ID（選填）',
                     border: OutlineInputBorder(),
@@ -10514,6 +10658,8 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                 width: 300,
                 child: TextField(
                   controller: _memorySessionIdController,
+                  enabled: !_memoryBusy,
+                  onChanged: _memoryTargetChanged,
                   decoration: const InputDecoration(
                     labelText: 'Session ID（建議填）',
                     border: OutlineInputBorder(),
@@ -10524,6 +10670,8 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                 width: 300,
                 child: TextField(
                   controller: _memoryProfileIdController,
+                  enabled: !_memoryBusy,
+                  onChanged: _memoryTargetChanged,
                   decoration: const InputDecoration(
                     labelText: 'Player Profile ID（選填）',
                     border: OutlineInputBorder(),
@@ -10540,7 +10688,7 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
             children: [
               FilledButton.icon(
                 onPressed:
-                _memoryHealthLoading ? null : _loadMemoryHealth,
+                _memoryBusy ? null : () => _loadMemoryHealth(),
                 icon: _memoryHealthLoading
                     ? const SizedBox(
                   width: 16,
@@ -10548,10 +10696,10 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
                     : const Icon(Icons.health_and_safety_outlined),
-                label: const Text('開始健檢'),
+                label: Text(_memoryHealthLoading ? '健檢中…' : '開始健檢'),
               ),
               OutlinedButton.icon(
-                onPressed: _memoryDebugUpdating ||
+                onPressed: _memoryBusy || _memoryDebugEnabled == null ||
                     _memoryUserIdController.text.trim().isEmpty
                     ? null
                     : () => _setMemoryDebugEnabled(!debugEnabled),
@@ -10561,10 +10709,23 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                       : Icons.visibility_outlined,
                 ),
                 label: Text(
-                  debugEnabled ? '關閉記憶追蹤' : '開啟記憶追蹤',
+                  _memoryDebugUpdating ? '更新追蹤中…' : (debugEnabled ? '關閉記憶追蹤' : '開啟記憶追蹤'),
                 ),
               ),
+              if (_memoryDebugEnabled != null)
+                _memoryInfoChip('帳號追蹤', debugEnabled ? '已開啟' : '已關閉'),
               if (data != null) ...[
+                if (kIsWeb)
+                  OutlinedButton.icon(
+                    onPressed: _memoryBusy ? null : () => _exportMemoryHealth(download: true),
+                    icon: const Icon(Icons.download_outlined),
+                    label: const Text('下載 JSON'),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: _memoryBusy ? null : () => _exportMemoryHealth(download: false),
+                  icon: const Icon(Icons.copy_outlined),
+                  label: const Text('複製 JSON'),
+                ),
                 _memoryInfoChip(
                   'RAG 每層候選讀取',
                   limits['currentRagCandidateReadPerScope'] ?? 20,
@@ -10581,16 +10742,34 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
             ],
           ),
           const SizedBox(height: 18),
-          if (data == null)
+          if (_memoryHealthLoading) ...[
+            const LinearProgressIndicator(),
+            const SizedBox(height: 8),
+            const Text('正在查詢記憶與檢索紀錄，請勿重複點擊。'),
+            const SizedBox(height: 12),
+          ],
+          for (final error in [_memoryHealthError, _memoryDebugError])
+            if (error != null)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: SelectableText(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ),
+              ),
+          if (data == null && !_memoryHealthLoading && _memoryHealthError == null)
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(18),
                 child: Text(
-                  '輸入玩家 UID 後按「開始健檢」。若要確認 RAG 本輪到底抓到哪幾條，先開啟記憶追蹤，再用該玩家實際聊天一輪後重新健檢。',
+                  '輸入玩家 UID 後按「開始健檢」。成功取得目前追蹤狀態後，才能開啟或關閉記憶追蹤。玩家同意後實際聊天一輪，再重新健檢。',
                 ),
               ),
-            )
-          else ...[
+            ),
+          if (data != null) ...[
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Text('資料有讀取上限；指定 Session 時，Jobs 與 RAG 僅顯示已回傳資料中符合該聊天室的紀錄。Profile／Character 記憶仍可能跨聊天室。'),
+            ),
             _buildMemoryScopeCard('Profile 記憶', data['profile']),
             _buildMemoryScopeCard('Character 記憶', data['character']),
             _buildMemoryScopeCard('Session 記憶', data['session']),

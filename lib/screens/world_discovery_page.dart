@@ -1,3 +1,4 @@
+// SHARED_WORK_LINKS_V2
 import 'package:lianlian_shiguang/l10n/app_l10n.dart';
 import 'dart:async';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
@@ -17,13 +18,15 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../services/app_constants.dart';
 import 'world_chat_page.dart';
+import '../services/shared_work_links.dart';
 import 'creator_profile_page.dart';
 import '../widgets/world_echo_wall.dart';
 import '../widgets/user_avatar_with_frame.dart';
 
 //開放世界介紹頁。
 class WorldDiscoveryPage extends StatefulWidget {
-  const WorldDiscoveryPage({super.key, required this.worldId, this.creatorPreview = false});
+  const WorldDiscoveryPage({super.key, required this.worldId, this.creatorPreview = false, this.startSharedStory = false});
+  final bool startSharedStory;
   final String worldId;
   final bool creatorPreview;
   @override
@@ -50,7 +53,7 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
         .doc(AppConfig.appId)
         .collection(collection)
         .doc(widget.worldId)
-        .get();
+        .get(widget.startSharedStory ? const GetOptions(source: Source.server) : const GetOptions());
   }
 
   void _retryWorldLoad() {
@@ -280,7 +283,8 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
   final GlobalKey _shareCardKey = GlobalKey();
   bool _sharing = false;
   bool _creatingRoom = false;
-  static const String _downloadLink = 'https://lianlianshiguang.web.app/download/';
+  String get _downloadLink => sharedWorkUrl('world', widget.worldId);
+  bool _sharedStartAttempted = false;
 
   String _shareDescription(Map<String, dynamic> world) {
     for (final key in ['shortPitch', 'summary', 'storyOpening']) {
@@ -293,7 +297,7 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
   String _shareText(Map<String, dynamic> world) {
     final title = _s(world, 'name').trim();
     final description = _shareDescription(world);
-    // 目前下載頁是已存在的公開連結；不捏造尚未支援的世界觀深層連結。
+    // Public work-specific link.
     return AppLocalizations.of(context)!.world_discovery_share_text1(title, description, _downloadLink);
   }
 
@@ -348,6 +352,7 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
   }
 
   Future<void> _showSharePreview(Map<String, dynamic> world) async {
+    if (!_canReact(world)) return;
     await showDialog<void>(context: context, builder: (dialogContext) {
       final screenWidth = MediaQuery.sizeOf(dialogContext).width;
       return Dialog(
@@ -356,6 +361,7 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
         child: SingleChildScrollView(child: Center(child: Column(
           mainAxisSize: MainAxisSize.min, children: [
           FittedBox(fit: BoxFit.scaleDown, child: _shareInvitationCard(world)),
+          sharedWorkShareActions(dialogContext, _downloadLink, _shareText(world)),
           const SizedBox(height: 14),
           SizedBox(width: screenWidth > 380 ? 340 : screenWidth - 32,
               child: Row(children: [
@@ -573,6 +579,39 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
     );
   }
 
+  Future<void> _startSharedWorldStory(bool canEnter) async {
+    if (_creatingRoom || !mounted) return;
+                if (FirebaseAuth.instance.currentUser == null) return;
+                if (!canEnter) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content:Text(AppLocalizations.of(context)!.world_discovery_not_playable1)));
+                  return;
+                }
+                setState(() => _creatingRoom = true);
+                try {
+                  final result = await FirebaseFunctions.instanceFor(region: 'asia-east1')
+                      .httpsCallable('worldPrivateTest').call({
+                    'worldId': widget.worldId, 'action': 'newRoom',
+                  });
+                  final data = Map<String, dynamic>.from(result.data as Map);
+                  final newSessionId = (data['sessionId'] ?? '').toString().trim();
+                  if (newSessionId.isEmpty) throw StateError('建立新房間失敗：沒有房間 ID');
+                  // Public entry should never use old deterministic 64-character SHA-256 room IDs.
+                  // This catches a stale deployment that accidentally returns the legacy room.
+                  if (RegExp(r'^[a-f0-9]{64}$').hasMatch(newSessionId)) {
+                    throw StateError('後端仍回傳舊版固定房間 ID，請更新 worldPrivateTest');
+                  }
+                  if (!mounted) return;
+                  await Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => WorldChatPage(worldId: widget.worldId, sessionId: newSessionId)));
+                } catch (e) {
+                  debugPrint('開始新世界觀劇情失敗：$e');
+                  if (mounted) ToastUtils.showCenterToast(context, AppLocalizations.of(context)!.world_new_story_failed, isError: true);
+                } finally {
+                  if (mounted) setState(() => _creatingRoom = false);
+                }
+                }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<DocumentSnapshot<Map<String,dynamic>>>(
     future:_worldFuture,builder:(context,snapshot){
@@ -613,6 +652,12 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
     final isOwner=FirebaseAuth.instance.currentUser?.uid==_s(d,'createdBy');
     // 非創作者需由公開核准標記允許；後端仍會再次驗證。
     final canEnter=isOwner || d['publicPlayable']==true;
+    if (widget.startSharedStory && !_sharedStartAttempted && _canReact(d)) {
+      _sharedStartAttempted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _startSharedWorldStory(canEnter);
+      });
+    }
     return Scaffold(
       appBar:AppBar(
         title: Text(_s(d, 'name').trim().isNotEmpty
@@ -628,7 +673,7 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
             icon: Icon((_pendingBookmark ?? _bookmarked) ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
               color: (_pendingBookmark ?? _bookmarked) ? theme.colorScheme.primary : null),
           ),
-          IconButton(
+          if (_canReact(d)) IconButton(
           tooltip: AppLocalizations.of(context)!.world_discovery_share_tooltip1,
           onPressed: () => _showSharePreview(d),
           icon: const Icon(Icons.ios_share_rounded),
@@ -666,36 +711,7 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
           SafeArea(top:false,child:Padding(
             padding:const EdgeInsets.fromLTRB(16,8,16,12),
             child:SizedBox(width:double.infinity,child:FilledButton(
-              onPressed: _creatingRoom ? null : () async {
-                if (!canEnter) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                      content:Text(AppLocalizations.of(context)!.world_discovery_not_playable1)));
-                  return;
-                }
-                setState(() => _creatingRoom = true);
-                try {
-                  final result = await FirebaseFunctions.instanceFor(region: 'asia-east1')
-                      .httpsCallable('worldPrivateTest').call({
-                    'worldId': widget.worldId, 'action': 'newRoom',
-                  });
-                  final data = Map<String, dynamic>.from(result.data as Map);
-                  final newSessionId = (data['sessionId'] ?? '').toString().trim();
-                  if (newSessionId.isEmpty) throw StateError('建立新房間失敗：沒有房間 ID');
-                  // Public entry should never use old deterministic 64-character SHA-256 room IDs.
-                  // This catches a stale deployment that accidentally returns the legacy room.
-                  if (RegExp(r'^[a-f0-9]{64}$').hasMatch(newSessionId)) {
-                    throw StateError('後端仍回傳舊版固定房間 ID，請更新 worldPrivateTest');
-                  }
-                  if (!mounted) return;
-                  await Navigator.push(context, MaterialPageRoute(
-                      builder: (_) => WorldChatPage(worldId: widget.worldId, sessionId: newSessionId)));
-                } catch (e) {
-                  debugPrint('開始新世界觀劇情失敗：$e');
-                  if (mounted) ToastUtils.showCenterToast(context, AppLocalizations.of(context)!.world_new_story_failed, isError: true);
-                } finally {
-                  if (mounted) setState(() => _creatingRoom = false);
-                }
-              },child: _creatingRoom ? const SizedBox(height: 20, width: 20,
+              onPressed: _creatingRoom ? null : () => _startSharedWorldStory(canEnter),child: _creatingRoom ? const SizedBox(height: 20, width: 20,
                 child: CircularProgressIndicator(strokeWidth: 2))
                 : Text(AppLocalizations.of(context)!.world_discovery_enter1),
             )),

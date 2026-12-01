@@ -110,6 +110,7 @@ class Character {
   final String coreCharacterSetting;
   final String detailedPersonality;
   final String customOutputFormat;
+  final String creatorMessage;
   final String appearance;
   final String gender;
   bool isPublic;
@@ -167,6 +168,7 @@ class Character {
     this.coreCharacterSetting = '',
     this.detailedPersonality = '',
     this.customOutputFormat = '',
+    this.creatorMessage = '',
     required this.toneAndStyle,
     required this.likes,
     required this.likesCount,
@@ -272,6 +274,7 @@ class Character {
     String? worldSetting,
     String? worldLore,
     String? customOutputFormat,
+    String? creatorMessage,
   }) {
     return Character(
       id: id,
@@ -310,6 +313,7 @@ class Character {
       customOutputFormat:
       customOutputFormat ??
           this.customOutputFormat,
+      creatorMessage: creatorMessage ?? this.creatorMessage,
       toneAndStyle: toneAndStyle,
       likes: likes,
       likesCount: likesCount,
@@ -440,6 +444,7 @@ class Character {
       _resolveCoreCharacterSetting(data),
       detailedPersonality: data['detailedPersonality'] ?? '',
       customOutputFormat: data['customOutputFormat']?.toString() ?? '',
+      creatorMessage: data['creatorMessage']?.toString() ?? '',
       appearance: data['appearance'] ?? '',
       gender: data['gender'] ?? '未選擇',
       isPublic: data['isPublic'] ?? true,
@@ -574,6 +579,7 @@ class Character {
       detailedPersonality: data['detailedPersonality'] ?? '',
       customOutputFormat:
       data['customOutputFormat']?.toString() ?? '',
+      creatorMessage: data['creatorMessage']?.toString() ?? '',
       appearance: data['appearance'] ?? '',
       gender: data['gender'] ?? '未選擇',
       isPublic: data['isPublic'] ?? true,
@@ -639,6 +645,7 @@ class Character {
       'coreCharacterSetting': coreCharacterSetting,
       'detailedPersonality': detailedPersonality,
       'customOutputFormat': customOutputFormat,
+      'creatorMessage': creatorMessage,
       'worldSetting': worldSetting,
       'worldLore': worldLore,
       'appearance': appearance,

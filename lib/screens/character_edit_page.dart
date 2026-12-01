@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' as fs show Source;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -132,6 +133,15 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
 // 創作者自訂狀態欄／固定回覆格式
   final _customOutputFormatController = TextEditingController();
   final _creatorMessageController = TextEditingController();
+  // Existing documents must be read from the server before editing this field.
+  bool _creatorMessageReady = true;
+  bool _creatorMessageLoading = false;
+  bool _creatorMessageEdited = false;
+  bool _isSavingCreatorDraft = false;
+  String _originalCreatorMessage = '';
+  bool get _hasCreatorMessageSource => isEditing || widget.draftDoc != null;
+  bool get _creatorMessageChanged => _creatorMessageEdited &&
+      _creatorMessageController.text.trim() != _originalCreatorMessage.trim();
   final _worldSettingController = TextEditingController();
   final _worldLoreController = TextEditingController();
   final _dialogueExamplesController = TextEditingController();
@@ -223,7 +233,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
           mapData['coreCharacterSetting']?.toString().trim() ?? '';
       _customOutputFormatController.text =
           mapData['customOutputFormat']?.toString() ?? '';
-      _creatorMessageController.text = mapData['creatorMessage']?.toString() ?? '';
+      _creatorMessageController.text = char.creatorMessage;
 
       _coreCharacterSettingController.text =
       savedCoreCharacterSetting.isNotEmpty
@@ -516,6 +526,64 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
         _loadDraftData();
       });
     }
+    if (_hasCreatorMessageSource) {
+      _creatorMessageReady = false;
+      unawaited(_loadExistingCreatorMessage());
+    }
+  }
+
+  DocumentReference<Map<String, dynamic>> _creatorMessageSource(String uid) {
+    if (isEditing) {
+      final character = widget.character!;
+      final base = _db.collection('artifacts').doc(AppConfig.appId);
+      return character.isPublic
+          ? base.collection('public_characters').doc(character.id)
+          : base.collection('users').doc(uid)
+              .collection('private_characters').doc(character.id);
+    }
+    return _db.collection('draft_characters').doc(widget.draftDoc!.id);
+  }
+
+  Future<String> _readOriginalCreatorMessage(String uid) async {
+    if (FirebaseAuth.instance.currentUser?.uid != uid) {
+      throw StateError('Character owner changed');
+    }
+    final snapshot = await _creatorMessageSource(uid)
+        .get(const GetOptions(source: fs.Source.server));
+    final data = snapshot.data();
+    if (FirebaseAuth.instance.currentUser?.uid != uid ||
+        !snapshot.exists || data == null ||
+        (data['createdBy'] ?? (!isEditing ? data['userId'] : null)) != uid) {
+      throw StateError('Character or draft source is unavailable');
+    }
+    final value = data['creatorMessage'];
+    if (value != null && value is! String) {
+      throw StateError('Invalid creatorMessage data');
+    }
+    return value as String? ?? '';
+  }
+
+  Future<void> _loadExistingCreatorMessage() async {
+    if (!_hasCreatorMessageSource || _creatorMessageLoading ||
+        _creatorMessageReady || !mounted) return;
+    setState(() => _creatorMessageLoading = true);
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) throw StateError('Not signed in');
+      final value = await _readOriginalCreatorMessage(uid);
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+      setState(() {
+        _creatorMessageController.text = value;
+        _originalCreatorMessage = value;
+        _creatorMessageEdited = false;
+        _creatorMessageReady = true;
+      });
+    } catch (error) {
+      // Never treat a failed read as an intentional empty message.
+      debugPrint('creatorMessage source read failed: $error');
+    } finally {
+      if (mounted) setState(() => _creatorMessageLoading = false);
+    }
   }
 
   Future<void> _loadExistingWorldLore(String characterId, bool isPublic) async {
@@ -669,19 +737,24 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     }
   }
 
-  Future<void> _saveToDraft() async {
+  Future<bool> _saveToDraft() async {
     debugPrint('🟣 進入 _saveToDraft：isEditing=$isEditing, currentDraftId=$_currentDraftId');
 
     final l10n = AppLocalizations.of(context)!;
     final user = FirebaseAuth.instance.currentUser;
+    if (_isSavingCreatorDraft) return false;
+    if (!_creatorMessageReady) {
+      ToastUtils.showCenterToast(context, l10n.save_error_detail('creatorMessage'), isError: true);
+      return false;
+    }
 
     if (user == null) {
       debugPrint('⛔ _saveToDraft 被擋：user == null');
-      return;
+      return false;
     }
 
     debugPrint('👤 _saveToDraft user=${user.uid}');
-    if (user == null) return;
+    _isSavingCreatorDraft = true;
     // ✨ 1. 聰明判斷玩家要存哪個聲音 ID
     final String finalVoiceIdToSave = _generatedVoiceId ?? _selectedVoiceId ?? '';
     try {
@@ -855,9 +928,22 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
 
       if (_currentDraftId != null) {
         final existing = await _db.collection('draft_characters')
-            .doc(_currentDraftId).get();
+            .doc(_currentDraftId).get(const GetOptions(source: fs.Source.server));
         if (existing.exists && existing.data()?['createdBy'] != user.uid) {
           throw StateError('草稿所屬帳號不符，已停止儲存');
+        }
+        if (_hasCreatorMessageSource && !_creatorMessageChanged && existing.exists) {
+          // Keep an existing draft's own message if no edit was made.
+          if (existing.data()!.containsKey('creatorMessage') || widget.draftDoc != null) {
+            draftData.remove('creatorMessage');
+          } else if (isEditing) {
+            draftData['creatorMessage'] = await _readOriginalCreatorMessage(user.uid);
+          }
+        } else if (_hasCreatorMessageSource && !_creatorMessageChanged) {
+          draftData['creatorMessage'] = await _readOriginalCreatorMessage(user.uid);
+        }
+        if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+          throw StateError('Character owner changed');
         }
         await _db
             .collection('draft_characters')
@@ -865,6 +951,12 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
             .set(draftData, SetOptions(merge: true));
       } else {
         debugPrint('🟣 新增草稿中...');
+        if (_hasCreatorMessageSource && !_creatorMessageChanged) {
+          draftData['creatorMessage'] = await _readOriginalCreatorMessage(user.uid);
+        }
+        if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+          throw StateError('Character owner changed');
+        }
 
         final docRef = await _db.collection('draft_characters').add({
           ...draftData,
@@ -882,6 +974,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
 
         );
       }
+      return true;
     } catch (e) {
       print("儲存草稿失敗: $e"); // 開發者除錯用，保留沒問題
       if (mounted) {
@@ -892,9 +985,9 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
           isError: true, // 💡 紅色驚嘆號，明確告知「現在離開會遺失資料喔」
         );
       }
+      return false;
     } finally {
-      if (mounted) {
-      }
+      _isSavingCreatorDraft = false;
     }
   }
 
@@ -965,7 +1058,8 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
             onPressed: () async {
               debugPrint('🟣 離開確認視窗：儲存草稿按鈕被點擊');
 
-              await _saveToDraft();
+              final saved = await _saveToDraft();
+              if (!saved) return;
 
               debugPrint('✅ _saveToDraft 已結束，準備關閉確認視窗');
 
@@ -1221,6 +1315,10 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     }
     if (_isSaving) return;
     final l10n = AppLocalizations.of(context)!;
+    if (!_creatorMessageReady) {
+      _showErrorDialog(l10n.cannot_save_title, l10n.save_error_detail('creatorMessage'));
+      return;
+    }
     // 🌟 1. 基礎防呆與字數檢查 (維持妳原本的優良設計)
     final allImages = _galleryPhotos.length;
     if (_nameController.text.trim().isEmpty || allImages == 0) {
@@ -1613,6 +1711,20 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
         'lastEditTime': FieldValue.serverTimestamp(),
       };
 
+      // An untouched existing field must not overwrite another device's edit.
+      // A move/new publication needs the source value because the target differs.
+      if (_hasCreatorMessageSource && !_creatorMessageChanged) {
+        if (isEditing && !isMovingFolder) {
+          characterData.remove('creatorMessage');
+        } else {
+          characterData['creatorMessage'] =
+              await _readOriginalCreatorMessage(currentUser.uid);
+        }
+      }
+      if (FirebaseAuth.instance.currentUser?.uid != currentUser.uid) {
+        throw StateError('Character owner changed');
+      }
+
       // 🌟 5. 區分編輯 vs 創建的寫入動作
       if (isEditing) {
         if (isMovingFolder) {
@@ -1945,6 +2057,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
 
   // ✨ 這也是只處理文字和狀態的版本
   Future<void> _saveDraft() async {
+    if (!_creatorMessageReady) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('temp_char_name', _nameController.text.trim());
     await prefs.setString('temp_char_gender', _gender);
@@ -3468,9 +3581,22 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(l10n.world_edit_creator_message_optional1),
+                          if (!_creatorMessageReady)
+                            Row(children: [
+                              Expanded(child: Text(_creatorMessageLoading
+                                  ? l10n.pleaseWait
+                                  : l10n.save_error_detail('creatorMessage'))),
+                              if (!_creatorMessageLoading)
+                                IconButton(
+                                  onPressed: _loadExistingCreatorMessage,
+                                  icon: const Icon(Icons.refresh),
+                                ),
+                            ]),
                           const SizedBox(height: 10),
                           TextField(
                             controller: _creatorMessageController,
+                            readOnly: !_creatorMessageReady,
+                            onChanged: (_) => _creatorMessageEdited = true,
                             minLines: 3,
                             maxLines: 5,
                             maxLength: 1000,

@@ -1,3 +1,5 @@
+import '../widgets/latest_message_arrow.dart';
+import '../services/chat_status_display.dart';
 import 'package:lianlian_shiguang/l10n/app_l10n.dart';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
 import 'dart:async';
@@ -15,6 +17,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'store_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/app_constants.dart';
+import '../services/birthday_chat_service.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -63,6 +66,9 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   String get _roomCacheKey => '${FirebaseAuth.instance.currentUser?.uid ?? 'signed_out'}:${widget.worldId}:${widget.sessionId ?? 'legacy'}';
   String get _roomSessionPrefKey => 'world_room_session_${FirebaseAuth.instance.currentUser?.uid ?? 'signed_out'}_${widget.worldId}_${widget.sessionId ?? 'legacy'}';
   bool _serverLoadCompleted = false;
+  bool _statusBarEnabled = true;
+  bool _statusSettingsBusy = false;
+  int _statusSettingsRevision = 0;
   bool _initialVisualsReady = false;
   String? _initialBackgroundPath;
   bool _loading = true;
@@ -245,6 +251,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     final sid = (data['sessionId'] ?? '').toString();
     if (sid.isEmpty) return;
     _sessionId = sid;
+    _statusBarEnabled = data['statusBarEnabled'] != false;
     _name = _safeWorldName(data['worldName']);
     _worldCoverImage = (data['coverImage'] ?? '').toString();
     _messages = List<dynamic>.from(data['messages'] as List? ?? const []);
@@ -279,6 +286,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       // 僅使用同一登入帳號下先前記錄的房間 ID；沒有離線快取就正常等待雲端。
       final cached = <String, dynamic>{
         'sessionId': sid,
+        'statusBarEnabled': prefs.getBool(_statusPreferenceKey(sid)) ?? true,
         'worldName': _name, // 離線訊息快取沒有世界名稱時，沿用畫面安全預設名稱。
         'coverImage': '',
         'messages': ordered.map((d) => <String, dynamic>{'id': d.id, ...d.data()}).toList(),
@@ -663,10 +671,22 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     return merged;
   }
 
+  String _statusPreferenceKey(String sid) =>
+      'world_status_enabled_${FirebaseAuth.instance.currentUser?.uid ?? 'signed_out'}_$sid';
+
+  void _cacheConfirmedStatus(String sid, bool enabled) {
+    final key = _statusPreferenceKey(sid);
+    unawaited(SharedPreferences.getInstance().then((prefs) => prefs.setBool(key, enabled))
+        .then<void>((_) {}, onError: (Object error) {
+      debugPrint('世界狀態欄偏好快取失敗：$error');
+    }));
+  }
+
   void _cacheCurrentRoom() {
     if (_sessionId == null || _sessionId!.isEmpty) return;
     _roomCache[_roomCacheKey] = {
       'sessionId': _sessionId,
+      'statusBarEnabled': _statusBarEnabled,
       'worldName': _name,
       'coverImage': _worldCoverImage,
       'messages': List<dynamic>.from(_messages),
@@ -974,6 +994,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       // before the new bubble has been laid out.
     }
     final requestIdAtStart = _pendingRequestId;
+    final statusRevisionAtStart = _statusSettingsRevision;
     try {
       // 先恢復偏好，再送出聊天，避免冷啟動時誤用預設模式與費率。
       await _modeRestoreFuture;
@@ -983,6 +1004,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         if(action=='send') 'message':message,
         if(action=='send' || action=='regenerate' || action=='continue') 'mode':_selectedMode,
         if(action=='regenerate') 'paidRegenerateConfirmed':_paidRegenerateConfirmed,
+        if(action=='send' || action=='regenerate' || action=='continue') 'birthdayExpectedFree':BirthdayChatService.cachedActive,
         if(action=='interact') ...?interaction,
         if(action=='send' || action=='interact' || action=='regenerate' || action=='continue') 'requestId':_pendingRequestId,
         // 僅新版 App 主動啟用。舊版後端會忽略此欄位並回傳完整訊息。
@@ -1060,6 +1082,10 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         }
       }
       setState(() {
+        if (action == 'load' && data['statusBarEnabled'] is bool &&
+            statusRevisionAtStart == _statusSettingsRevision && !_statusSettingsBusy) {
+          _statusBarEnabled = data['statusBarEnabled'] as bool;
+        }
         if (data['regenerateFreeRemaining'] is num) _regenerateFreeRemaining = (data['regenerateFreeRemaining'] as num).toInt().clamp(0, 3);
         if (loadedAffinity.isNotEmpty) _characterAffinity = {..._characterAffinity, ...loadedAffinity};
         _name=_safeWorldName(data['worldName']);
@@ -1073,6 +1099,10 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         _npcs=npcs;_names=names;_loading=false;_error='';
       });
       if (sid.isNotEmpty) {
+        if (action == 'load' && data['statusBarEnabled'] is bool &&
+            statusRevisionAtStart == _statusSettingsRevision && !_statusSettingsBusy) {
+          _cacheConfirmedStatus(sid, _statusBarEnabled);
+        }
         _listenMessages(sid);
         unawaited(_rememberWorldRoom());
         if (action == 'load') {
@@ -1188,7 +1218,9 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       _showCenterNotice(AppLocalizations.of(context)!.world_chat_no_regenerate1);
       return;
     }
-    if (_regenerateFreeRemaining <= 0) {
+    final birthdayFree = await BirthdayChatService.isActive();
+    if (!mounted || _sending || _loading) return;
+    if (_regenerateFreeRemaining <= 0 && !birthdayFree) {
       // 重新生成按原 AI 回覆的模式收費；後端仍是唯一計費權威。
       final latestAi = _messages.whereType<Map>().where((m) => m['sender'] == 'ai' && m['id'] != 'opening').lastOrNull;
       final originalMode = (latestAi?['chatMode'] ?? 'story').toString();
@@ -1210,7 +1242,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       );
       if (confirmed != true || !mounted) return;
     }
-    _paidRegenerateConfirmed = _regenerateFreeRemaining <= 0;
+    _paidRegenerateConfirmed = _regenerateFreeRemaining <= 0 && !birthdayFree;
     _pendingRequestId = 'r_${DateTime.now().microsecondsSinceEpoch}';
     _pendingRequestText = null;
     await _run('regenerate');
@@ -1223,7 +1255,9 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       _showCenterNotice(AppLocalizations.of(context)!.world_chat_no_continue1);
       return;
     }
-    final price = _modes[_selectedMode] ?? 5;
+    final birthdayFree = await BirthdayChatService.isActive();
+    if (!mounted || _sending || _loading) return;
+    final price = birthdayFree ? 0 : (_modes[_selectedMode] ?? 5);
     if (_flowerPoints < price) {
       _showCenterNotice('花花不足，需要 $price 朵', isError: true);
       return;
@@ -1653,7 +1687,9 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     _showCenterNotice('$feature 的正式資料與後端尚未串接，目前是聊天室介面預覽');
   }
 
-  void _pickMode() {
+  Future<void> _pickMode() async {
+    final birthdayFree = await BirthdayChatService.isActive();
+    if (!mounted) return;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -1664,7 +1700,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
           for (final entry in _modes.entries)
             ListTile(
               title: Text(worldModeLabel(entry.key)),
-              subtitle: Text(appL10n.world_mode_cost_success(entry.value)),
+              subtitle: Text(appL10n.world_mode_cost_success(birthdayFree ? 0 : entry.value)),
               trailing: _selectedMode == entry.key
                   ? Icon(Icons.check, color: Theme.of(context).colorScheme.primary) : null,
               onTap: () {
@@ -1735,16 +1771,26 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   }
 
   Future<void> _editWorldStatusSettings() async {
+    if (_statusSettingsBusy || _loading || _sending || _sessionId == null) return;
+    final sid = _sessionId!;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    _statusSettingsBusy = true;
+    _statusSettingsRevision++;
     final labels = <String, String>{
       'mood': AppLocalizations.of(context)!.world_chat_mood1, 'outfit': AppLocalizations.of(context)!.world_chat_outfit1, 'relationship': AppLocalizations.of(context)!.world_chat_relationship1, 'thought': AppLocalizations.of(context)!.world_chat_thought1,
       'weather': AppLocalizations.of(context)!.world_chat_weather1, 'currentState': AppLocalizations.of(context)!.world_chat_current_state1, 'action': AppLocalizations.of(context)!.world_chat_action1, 'affinity': AppLocalizations.of(context)!.world_chat_affinity1,
     };
     try {
-      final result = await _api.call({'worldId': widget.worldId, if (widget.sessionId != null) 'sessionId':widget.sessionId, 'action':'loadStatus'});
+      final result = await _api.call({'worldId': widget.worldId, 'sessionId':sid, 'action':'loadStatus'});
       if (!mounted) return;
       final response = Map<String, dynamic>.from(result.data as Map);
       final raw = Map<String, dynamic>.from(response['statusSettings'] as Map? ?? const {});
       final settings = <String, bool>{for (final key in labels.keys) key: raw[key] == true};
+      bool enabled = response['statusBarEnabled'] != false;
+      if (_sessionId != sid || FirebaseAuth.instance.currentUser?.uid != uid) return;
+      setState(() => _statusBarEnabled = enabled);
+      _cacheConfirmedStatus(sid, enabled);
+      _cacheCurrentRoom();
       final shouldSave = await showModalBottomSheet<bool>(context: context,
         showDragHandle: true, isScrollControlled: true,
         builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) => SafeArea(
@@ -1753,19 +1799,29 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
                 Text(AppLocalizations.of(context)!.world_chat_status_settings1, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
                 Flexible(child: ListView(shrinkWrap: true, children: [
+                  SwitchListTile(title: Text(statusMasterLabel(ctx)), subtitle: Text(statusMasterDescription(ctx)),
+                      value: enabled, onChanged: (v) => refresh(() => enabled = v)),
                   for (final entry in labels.entries)
                     SwitchListTile(title: Text(entry.value), value: settings[entry.key] ?? false,
-                        onChanged: (v) => refresh(() => settings[entry.key] = v)),
+                        onChanged: enabled ? (v) => refresh(() => settings[entry.key] = v) : null),
                 ])),
                 FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppLocalizations.of(context)!.world_chat_save_settings1)),
               ])),
         )),
       );
-      if (shouldSave != true || !mounted) return;
-      await _api.call({'worldId': widget.worldId, if (widget.sessionId != null) 'sessionId':widget.sessionId, 'action':'saveStatus', 'settings': settings});
-      if (mounted) _showCenterNotice(AppLocalizations.of(context)!.world_chat_status_saved1);
+      if (shouldSave != true || !mounted || _sessionId != sid || FirebaseAuth.instance.currentUser?.uid != uid) return;
+      final saved = await _api.call({'worldId': widget.worldId, 'sessionId':sid, 'action':'saveStatus', 'settings': settings, 'statusBarEnabled':enabled});
+      if (!mounted || _sessionId != sid || FirebaseAuth.instance.currentUser?.uid != uid) return;
+      if (saved.data is! Map || (saved.data as Map)['ok'] != true) throw StateError('狀態欄設定未確認');
+      setState(() => _statusBarEnabled = enabled);
+      _cacheConfirmedStatus(sid, enabled);
+      _cacheCurrentRoom();
+      _showCenterNotice(AppLocalizations.of(context)!.world_chat_status_saved1);
     } catch (e) {
       if (mounted) _showCenterNotice('狀態欄設定失敗：$e', isError: true);
+    } finally {
+      _statusSettingsBusy = false;
+      _statusSettingsRevision++;
     }
   }
 
@@ -1922,6 +1978,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   Widget _segment(Map<String,dynamic> value,ThemeData theme, Map<String,dynamic> parent, int segmentIndex) {
     final kind=(value['kind']??'').toString();
     final isStatusBar = value['isStatusBar'] == true;
+    if (!_statusBarEnabled && isStatusBar) return const SizedBox.shrink();
     final text=(value['text']??'').toString();
     final rawId=(value['npcId']??'').toString();
     final inlineName=(value['name']??'').toString();
@@ -1982,6 +2039,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   // 世界觀狀態欄屬於 AI 回覆附加資訊；不插入台詞、旁白或玩家訊息。
   Widget _worldNpcStatusCards(Map<String, dynamic> message, ThemeData theme) {
+    if (!_statusBarEnabled) return const SizedBox.shrink();
     final rawStatuses = message['npcStatuses'];
     if (rawStatuses is! List || rawStatuses.isEmpty) return const SizedBox.shrink();
     final labels = <String, String>{
@@ -2267,6 +2325,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         if (!_selectedMessageIds.contains(_worldSegmentKey(id, i))) continue;
         if (segments[i] is! Map) continue;
         final segment = Map<String, dynamic>.from(segments[i] as Map);
+        if (!_statusBarEnabled && segment['isStatusBar'] == true) continue;
         final npcId = _officialNpcId((segment['npcId'] ?? '').toString(),
             (segment['name'] ?? '').toString());
         final kind = (segment['kind'] ?? '').toString();
@@ -2656,7 +2715,10 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
                   child: (_messages.isEmpty && !_pendingVisible && !_sending)
                     ? Center(child: Text(_error.isEmpty ? AppLocalizations.of(context)!.world_chat_no_chat1 : appL10n.world_retry_after_back(_error),
                     textAlign: TextAlign.center))
-                    : ListView.builder(
+                    : LatestMessageArrow(
+                  controller: _scroll,
+                  enabled: !_worldSelectionMode && !_worldDeleteMode,
+                  child: ListView.builder(
                   controller: _scroll,
                   reverse: true, // Render the newest messages immediately; no opening-to-bottom jump.
                   padding: const EdgeInsets.all(16),
@@ -2710,7 +2772,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
                     ])),
                     );
                   },
-                ))),
+                )))),
                 if (_worldSelectionMode)
                   SafeArea(top:false,child:Padding(
                     padding:const EdgeInsets.symmetric(horizontal:12,vertical:6),

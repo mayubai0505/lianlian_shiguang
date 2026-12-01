@@ -1267,32 +1267,56 @@ class _CreatorMonthlyRewardPageState extends State<_CreatorMonthlyRewardPage> {
   Map<String,dynamic>? _data;
   bool _loading=false;
   bool _claiming=false;
+  String? _loadedUid;
+  String? _loadError;
+  Future<dynamic> _fetchProgress(String uid) async {
+    final callable=_functions.httpsCallable('getCreatorMonthlyRewardUs',options:HttpsCallableOptions(timeout:const Duration(seconds:60)));
+    try {
+      return await callable.call();
+    } on FirebaseFunctionsException catch(e) {
+      if(e.code!='unauthenticated')rethrow;
+      final user=FirebaseAuth.instance.currentUser;
+      if(user==null||user.uid!=uid)rethrow;
+      // Refresh the Firebase Auth token once; the callable SDK still supplies Auth/App Check.
+      await user.getIdToken(true);
+      if(FirebaseAuth.instance.currentUser?.uid!=uid)rethrow;
+      return await callable.call();
+    }
+  }
   @override
   void initState(){super.initState(); _load();}
   Future<void> _load() async {
     if(_loading)return;
-    setState(()=>_loading=true);
+    setState((){_loading=true;_data=null;_loadedUid=null;_loadError=null;});
     try{
-      final result=await _functions.httpsCallable('getCreatorMonthlyRewardUs',options:HttpsCallableOptions(timeout:const Duration(seconds:60))).call();
-      if(mounted)setState(()=>_data=Map<String,dynamic>.from(result.data as Map));
+      final user=FirebaseAuth.instance.currentUser ?? await FirebaseAuth.instance.authStateChanges().first.timeout(const Duration(seconds:5));
+      if(user==null)throw StateError('AUTH_REQUIRED');
+      final result=await _fetchProgress(user.uid);
+      if(!mounted||FirebaseAuth.instance.currentUser?.uid!=user.uid)return;
+      final data=Map<String,dynamic>.from(result.data as Map);
+      if(data['month'] is! String || data['claimed'] is! bool || data['qualifyingCount'] is! num)throw StateError('INVALID_REWARD_RESPONSE');
+      setState((){_data=data;_loadedUid=user.uid;});
     }on FirebaseFunctionsException catch(e){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message??AppLocalizations.of(context)!.official_studio_text_1431)));
+      debugPrint('CREATOR_MONTHLY_REWARD_LOAD code=${e.code}');
+      if(mounted)setState(()=>_loadError=AppLocalizations.of(context)!.official_studio_text_1431);
     }catch(e){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(AppLocalizations.of(context)!.official_studio_text_1441)));
+      debugPrint('CREATOR_MONTHLY_REWARD_LOAD ${e.runtimeType}');
+      if(mounted)setState(()=>_loadError=AppLocalizations.of(context)!.official_studio_text_1441);
     }finally{if(mounted)setState(()=>_loading=false);}
   }
   Future<void> _claim() async {
-    if(_claiming || (_data?['claimed']==true))return;
+    final uid=FirebaseAuth.instance.currentUser?.uid;
+    if(_loading||_claiming||_data==null||uid==null||_loadedUid!=uid||(_data?['claimed']==true))return;
     final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
         title:Text(AppLocalizations.of(context)!.official_studio_text_1451),
         content:Text(AppLocalizations.of(context)!.official_studio_text_1461),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:Text(AppLocalizations.of(context)!.official_studio_text_0431)),
           FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(AppLocalizations.of(context)!.official_studio_text_1471))]));
-    if(confirmed!=true || !mounted)return;
+    if(confirmed!=true || !mounted||FirebaseAuth.instance.currentUser?.uid!=uid||_loadedUid!=uid||_claiming)return;
     setState(()=>_claiming=true);
     try{
       final result=await _functions.httpsCallable('claimCreatorMonthlyRewardUs',options:HttpsCallableOptions(timeout:const Duration(seconds:90))).call();
-      if(!mounted)return;
+      if(!mounted||FirebaseAuth.instance.currentUser?.uid!=uid)return;
       final res=Map<String,dynamic>.from(result.data as Map);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(res['alreadyClaimed']==true?AppLocalizations.of(context)!.official_studio_text_1481:AppLocalizations.of(context)!.official_studio_text_1491)));
       await _load();
@@ -1306,7 +1330,7 @@ class _CreatorMonthlyRewardPageState extends State<_CreatorMonthlyRewardPage> {
   }
   @override
   Widget build(BuildContext context){
-    final d=_data;
+    final d=_loadedUid==FirebaseAuth.instance.currentUser?.uid?_data:null;
     // 後端新版可回傳 characterCount / worldCount；舊版仍只回 qualifyingCount。
     // qualifyingCount 應由伺服器計算為「公開角色 + 公開世界」合計，最多顯示 3。
     final characterCount=(d?['characterCount'] as num?)?.toInt();
@@ -1331,13 +1355,21 @@ class _CreatorMonthlyRewardPageState extends State<_CreatorMonthlyRewardPage> {
             Text(appL10n.creator_monthly_breakdown(characterCount ?? 0, worldCount ?? 0),
                 style:TextStyle(fontSize:12,color:Theme.of(context).colorScheme.onSurfaceVariant)),
           ],
+          if(d==null) ...[
+            const SizedBox(height:18),
+            if(_loading) const Center(child:CircularProgressIndicator())
+            else Row(children:[
+              Expanded(child:Text(_loadError??AppLocalizations.of(context)!.official_studio_text_1441)),
+              IconButton(onPressed:_load,icon:const Icon(Icons.refresh)),
+            ]),
+          ] else ...[
           const SizedBox(height:18),Text(appL10n.creator_monthly_progress(count.toInt()),style:const TextStyle(fontWeight:FontWeight.w600)),
           const SizedBox(height:8),LinearProgressIndicator(value:count/3,color:color,minHeight:9,borderRadius:BorderRadius.circular(8)),
           const SizedBox(height:18),SizedBox(width:double.infinity,child:FilledButton.icon(
               onPressed:_loading||_claiming||d==null||claimed||count<3?null:_claim,
               icon:_claiming?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.local_florist_outlined),
               label:Text(claimed?AppLocalizations.of(context)!.official_studio_text_1981:count<3?appL10n.creator_monthly_remaining((3-count).toInt()):appL10n.creator_monthly_claim))),
-          if(_loading)const Padding(padding:EdgeInsets.only(top:12),child:LinearProgressIndicator()),
+          ],
         ]))),
         const SizedBox(height:12),
         Text(appL10n.creator_monthly_count_rule,

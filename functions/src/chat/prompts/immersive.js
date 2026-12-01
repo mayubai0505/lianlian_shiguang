@@ -37,7 +37,7 @@ ${highFreedomWriterDirective}
 【人物】
 ${detailedPersonalityBlock}
 
-【目前關係】
+【創作者設定的初始關係（故事起點，非目前狀態）】
 ${relationship}
 
 【世界與相關記憶】

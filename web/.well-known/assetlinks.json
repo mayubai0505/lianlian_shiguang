@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.yubaimo.lianlian_shiguang",
+      "sha256_cert_fingerprints": [
+        "2A:24:94:56:E4:32:5D:06:30:CB:E4:FA:3D:26:68:20:5D:75:BB:C0:71:8F:BC:AF:71:57:19:44:A0:5D:A8:39"
+      ]
+    }
+  }
+]

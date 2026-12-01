@@ -1,3 +1,4 @@
+// SHARED_WORK_LINKS_V2
 import 'package:lianlian_shiguang/l10n/app_l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:lianlian_shiguang/screens/moment_detail_page.dart';
@@ -10,6 +11,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'services/purchase_service.dart';
 import 'services/auth_service.dart';
+import 'services/shared_work_links.dart';
 import 'services/push_device_binding.dart';
 import 'screens/onboarding_page.dart';
 import 'screens/login_page.dart';
@@ -373,6 +375,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
+  SharedWorkLinks.init();
 
   // Subscribe before Firebase initialization to reduce cold-start event loss.
   if (RoleAgreementNativeCalls.supported) {
@@ -1126,6 +1129,11 @@ class _AuthLandingPageState extends State<_AuthLandingPage> {
     super.initState();
     _authStream = FirebaseAuth.instance.authStateChanges();
     AuthService.interactiveLogin.addListener(_interactiveChanged);
+    SharedWorkLinks.pending.addListener(_sharedWorkChanged);
+  }
+
+  void _sharedWorkChanged() {
+    if (mounted) setState(() {});
   }
 
   void _interactiveChanged() {
@@ -1150,6 +1158,7 @@ class _AuthLandingPageState extends State<_AuthLandingPage> {
   @override
   void dispose() {
     AuthService.interactiveLogin.removeListener(_interactiveChanged);
+    SharedWorkLinks.pending.removeListener(_sharedWorkChanged);
     super.dispose();
   }
 
@@ -1163,6 +1172,10 @@ class _AuthLandingPageState extends State<_AuthLandingPage> {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
         final user = snapshot.data;
+        final share = SharedWorkLinks.pending.value;
+        if (user == null && !AuthService.interactiveLogin.value && share != null && !share.start) {
+          return SharedWorkGuestPage(key: ValueKey('${share.type}:${share.id}'), target: share);
+        }
         if (AuthService.interactiveLogin.value || user == null ||
             (_requiresInteractiveApproval && _approvedUid != user.uid)) {
           return LoginPage(onLoginComplete: _completeLogin);

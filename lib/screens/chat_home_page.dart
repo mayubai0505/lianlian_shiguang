@@ -41,6 +41,45 @@ class _ChatHomePageState extends State<ChatHomePage> {
   final Map<int, String> _desktopSelectedRoomKeys = <int, String>{};
   final Map<int, Widget> _desktopSelectedRooms = <int, Widget>{};
   bool _desktopSelectionTouched = false;
+  final Set<String> _deletingRoomKeys = <String>{};
+
+  // Detach only the room being deleted. The other category and any
+  // subsequently selected room must remain untouched.
+  bool _beginRoomDeletion(int category, String sessionId) {
+    if (!mounted) return false;
+    final key = '${category == 0 ? 'character' : 'world'}:$sessionId';
+    if (!_deletingRoomKeys.add(key)) return false;
+    if (kIsWeb) {
+      // Prevent a pending F5 restore from reopening a deleted room.
+      _desktopSelectionTouched = true;
+      if (_desktopSelectedRoomKeys[category] == key) {
+        setState(() {
+          _desktopSelectedRoomKeys.remove(category);
+          _desktopSelectedRooms.remove(category);
+        });
+      }
+    }
+    return true;
+  }
+
+  // Only clear the exact deleted room's saved restore key, after a
+  // successful deletion. Never reset another room or the main tab.
+  Future<void> _forgetDeletedDesktopRoom(int category, String sessionId) async {
+    final uid = _currentUser?.uid;
+    if (!kIsWeb || uid == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (FirebaseAuth.instance.currentUser?.uid != uid) return;
+      final key = category == 0
+          ? 'last_chat_session_$uid'
+          : 'last_chat_world_session_$uid';
+      if (prefs.getString(key) == sessionId) {
+        await prefs.remove(key);
+      }
+    } catch (error) {
+      debugPrint('清除已刪除聊天室的還原紀錄失敗：$error');
+    }
+  }
 
   // 只在桌面網頁使用：F5 後還原最後的右側聊天室，避免整頁覆蓋雙欄。
   Future<void> _restoreDesktopRoomAfterRefresh() async {
@@ -98,6 +137,7 @@ class _ChatHomePageState extends State<ChatHomePage> {
       kIsWeb && MediaQuery.sizeOf(context).width >= 900;
 
   void _selectDesktopWorldRoom(String worldId, String sessionId) {
+    if (!mounted || _deletingRoomKeys.contains('world:$sessionId')) return;
     _desktopSelectionTouched = true;
     if (_desktopSelectedRoomKey == 'world:$sessionId') return;
     setState(() {
@@ -507,7 +547,7 @@ class _ChatHomePageState extends State<ChatHomePage> {
       },
     );
 
-    if (confirmed != true) return;
+    if (confirmed != true || !_beginRoomDeletion(0, sessionId)) return;
 
     try {
       await FirebaseFirestore.instance
@@ -517,6 +557,7 @@ class _ChatHomePageState extends State<ChatHomePage> {
           .doc(sessionId)
           .delete();
 
+      unawaited(_forgetDeletedDesktopRoom(0, sessionId));
       if (!mounted) return;
 
       ToastUtils.showCenterToast(
@@ -524,6 +565,7 @@ class _ChatHomePageState extends State<ChatHomePage> {
         l10n.delete_success,
       );
     } catch (e) {
+      debugPrint('角色聊天室刪除失敗：$e');
       if (!mounted) return;
 
       ToastUtils.showCenterToast(
@@ -531,6 +573,8 @@ class _ChatHomePageState extends State<ChatHomePage> {
         l10n.chat_home_world_error_generic,
         isError: true,
       );
+    } finally {
+      _deletingRoomKeys.remove('character:$sessionId');
     }
   }
 
@@ -778,7 +822,7 @@ class _ChatHomePageState extends State<ChatHomePage> {
       String characterId,
       String avatarUrl,
       ) async {
-    if (!mounted) return;
+    if (!mounted || _deletingRoomKeys.contains('character:$sessionId')) return;
     if (_useDesktopChatLayout(context)) {
       _desktopSelectionTouched = true;
       // 右側的 Navigator 承載原有 ChatPage，讓其內部的路由與返回不影響左欄。
@@ -971,7 +1015,10 @@ class _ChatHomePageState extends State<ChatHomePage> {
     String? name,
     bool? pinned,
   }) async {
+    if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
+    final deleting = action == 'deleteRoom';
+    if (deleting && !_beginRoomDeletion(1, sessionId)) return;
     try {
       if (worldId.trim().isEmpty) throw StateError('世界觀 ID 不正確');
       await FirebaseFunctions.instanceFor(region: 'asia-east1')
@@ -984,6 +1031,7 @@ class _ChatHomePageState extends State<ChatHomePage> {
         if (name != null) 'roomName': name,
         if (pinned != null) 'pinned': pinned,
       });
+      if (deleting) unawaited(_forgetDeletedDesktopRoom(1, sessionId));
       if (!mounted) return;
       final message = switch (action) {
         'renameRoom' => l10n.room_name_updated,
@@ -1000,6 +1048,8 @@ class _ChatHomePageState extends State<ChatHomePage> {
       debugPrint('世界聊天室操作失敗：$e');
       if (mounted) ToastUtils.showCenterToast(context,
           l10n.chat_home_world_error_generic, isError: true);
+    } finally {
+      if (deleting) _deletingRoomKeys.remove('world:$sessionId');
     }
   }
 
@@ -1199,7 +1249,8 @@ class _ChatHomePageState extends State<ChatHomePage> {
                       displayRoomName: name, isPinned: worldPinned),
                   onTap: () {
                     final worldId = (data['worldId'] ?? '').toString();
-                    if (worldId.isEmpty) return;
+                    if (worldId.isEmpty ||
+                        _deletingRoomKeys.contains('world:${docs[index].id}')) return;
                     if (_useDesktopChatLayout(context)) {
                       _selectDesktopWorldRoom(worldId, docs[index].id);
                     } else {

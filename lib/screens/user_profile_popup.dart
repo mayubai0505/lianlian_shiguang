@@ -196,6 +196,27 @@ class _UserProfilePageState extends State<_UserProfilePage> {
     setState(() => _isEditingView = true);
   }
 
+  // A draft/test room is not a persisted chat session. Never create a room
+  // as a side effect of selecting an identity.
+  DocumentReference<Map<String, dynamic>>? _persistedRoomRef() {
+    final roomId = widget.roomId.trim();
+    if (roomId.isEmpty || roomId == 'draft_${widget.characterId}' ||
+        roomId.startsWith('TEST_')) return null;
+    return FirebaseFirestore.instance.collection('artifacts')
+        .doc('lianlianshiguang').collection('chat_sessions').doc(roomId);
+  }
+
+  Future<void> _verifyRoomBinding(Transaction tx,
+      DocumentReference<Map<String, dynamic>>? roomRef, String uid) async {
+    if (roomRef == null) return;
+    final room = await tx.get(roomRef);
+    final data = room.data();
+    if (!room.exists || data == null || data['userId'] != uid ||
+        data['characterId']?.toString() != widget.characterId) {
+      throw StateError('Chat room binding is unavailable');
+    }
+  }
+
   Future<void> _saveProfile() async {
     final l10n = AppLocalizations.of(context)!;
 
@@ -232,8 +253,13 @@ class _UserProfilePageState extends State<_UserProfilePage> {
 
       final selectedProfileId = newProfile['id'] as String;
       final userRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+      final roomRef = _persistedRoomRef();
       final updatedProfiles = await FirebaseFirestore.instance.runTransaction<List<Map<String, dynamic>>>((tx) async {
         final snapshot = await tx.get(userRef);
+        await _verifyRoomBinding(tx, roomRef, user.uid);
+        if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+          throw StateError('Account changed');
+        }
         final data = snapshot.data() ?? <String, dynamic>{};
         final profiles = List<Map<String, dynamic>>.from(data['profiles'] ?? const []);
         if (_editingProfileId != null) {
@@ -254,6 +280,7 @@ class _UserProfilePageState extends State<_UserProfilePage> {
           'hasSkippedProfile': true,
           'roomProfiles': rooms,
         }, SetOptions(merge: true));
+        if (roomRef != null) tx.update(roomRef, {'playerProfileId': selectedProfileId});
         return profiles;
       });
 
@@ -297,23 +324,23 @@ class _UserProfilePageState extends State<_UserProfilePage> {
           .collection('users')
           .doc(user.uid);
 
-      if (isDeselecting) {
-        // 明確儲存 default，避免舊 session 或 draft 身分被重新套用。
-        // 不刪除 profile 本身，之後仍可再次選取。
-        await userDoc.update({
-          'roomProfiles.${widget.roomId}': 'default',
-        });
-      } else {
-        try {
-          await userDoc.update({
-            'roomProfiles.${widget.roomId}': profileId,
-          });
-        } catch (_) {
-          await userDoc.set({
-            'roomProfiles': {widget.roomId: profileId},
-          }, SetOptions(merge: true));
+      final roomRef = _persistedRoomRef();
+      final selectedId = isDeselecting ? 'default' : profileId;
+      await FirebaseFirestore.instance.runTransaction<void>((tx) async {
+        final snapshot = await tx.get(userDoc);
+        await _verifyRoomBinding(tx, roomRef, user.uid);
+        if (!snapshot.exists || FirebaseAuth.instance.currentUser?.uid != user.uid) {
+          throw StateError('Account changed');
         }
-      }
+        final data = snapshot.data() ?? <String, dynamic>{};
+        final profiles = data['profiles'];
+        if (selectedId != 'default' && (profiles is! List || !profiles.any(
+            (p) => p is Map && p['id']?.toString() == selectedId))) {
+          throw StateError('This identity no longer exists');
+        }
+        tx.update(userDoc, {'roomProfiles.${widget.roomId}': selectedId});
+        if (roomRef != null) tx.update(roomRef, {'playerProfileId': selectedId});
+      });
 
       if (!mounted) return;
       setState(() => _isSaving = false);

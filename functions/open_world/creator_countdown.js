@@ -21,7 +21,31 @@ function rowOf(line) {
   const m=String(line).match(/^(\s*[^：:\n]{1,60}[：:][ \t]*)(.*)$/u);
   return m ? {prefix:m[1],value:m[2],key:keyOf(m[1].replace(/[：:][ \t]*$/u,''))} : null;
 }
-function updateCreatorCountdown({template,status,previous='',saved={},elapsedMinutes=0,backendDaysElapsed=0,regenerate=false}) {
+// Explicit confirmation only: do not assume sunrise from the real world or
+// from an arbitrary hour in a fictional setting. No quotes/future plans.
+function playerConfirmedDawn(message) {
+ const input=String(message||'').trim();
+ const clause=/(?:已經天亮了|已天亮|天已亮|天亮了|天色已亮|已經日出)(?:[。！!，,；;\s]*[）)]?\s*)$/u;
+ if(/^(?:[（(]\s*)?(?:已經天亮了|已天亮|天已亮|天亮了|天色已亮|已經日出)[。！!\s]*[）)]?$/u.test(input))return true;
+ return /^(?:[（(]\s*)?(?:故事時間|劇情時間|時間)\s*(?:設定(?:為|成)?|改成|改為|跳到|跳至)\s*[:：]?\s*(?:早上|上午|早晨|清晨)?\s*(?:[01]?\d|2[0-3])\s*[:：]\s*[0-5]\d\s*[，,；;]\s*/u.test(input) && clause.test(input) && !/(?:如果|假如|假設|還沒|沒有|未曾|希望|等到|「|『|“|\?|？)/u.test(input);
+}
+const dawnKey=key=>/^(?:距離|距|剩餘|剩下|倒數)\s*(?:天亮|日出|黎明)(?:時間|倒數|剩餘)?$/u.test(key);
+function alignDawnClockSuffix(value,clock) {
+ if(!clock || !Number.isInteger(clock.hour)||clock.hour<0||clock.hour>23)return value;
+ const branch='子丑寅卯辰巳午未申酉戌亥'[Math.floor(((clock.hour+1)%24)/2)];
+ const phase=(clock.hour+1)%2===0?'初':'正';
+ const minute=Number.isInteger(clock.minute)&&clock.minute>=0&&clock.minute<60?clock.minute:null;
+  return value.replace(/([（(])([子丑寅卯辰巳午未申酉戌亥])(時)?([初正])?([零一二三四五六七八]刻)?([）)])/gu,(full,a,b,shi,oldPhase,quarter,z)=>{
+    if(!shi&&!oldPhase)return full;
+    // A branch + 初/正 uses quarters within that hour (e.g. 未初三刻).
+    // Without 初/正, retain the existing branch-relative quarter convention.
+    if(quarter&&minute===null)return full;
+    const q=quarter?(oldPhase?Math.floor(minute/15):Math.floor(((clock.hour*60+minute+60)%120)/15)):0;
+    const shown=quarter?'零一二三四五六七八'[q]+'刻':'';
+    return a+branch+(shi||'')+(oldPhase?phase:'')+shown+z;
+  });
+}
+function updateCreatorCountdown({template,status,previous='',saved={},elapsedMinutes=0,backendDaysElapsed=0,regenerate=false,clock=null,playerMessage=''}) {
   const definitions=new Map(String(template||'').split(/\r?\n/u).map(rowOf).filter(r=>r &&
     /(?:^距離|^距|剩餘|剩下|倒數|倒计时|倒計時)/u.test(r.key) && /時辰|小時|分鐘|天|日/u.test(r.value))
     .map(r=>[r.key,r]));
@@ -43,7 +67,7 @@ function updateCreatorCountdown({template,status,previous='',saved={},elapsedMin
     const base=stored?state.remainingMinutes:old?old.minutes:initial?initial.minutes:current?.minutes;
     if(!Number.isFinite(base))return line;
     const decrement=format.factor===1440?Math.max(0,Number(backendDaysElapsed)||0)*1440:elapsed;
-     const remaining=regenerate?base:Math.max(0,base-(stored||old||initial?decrement:0));
+     const remaining=regenerate?base:dawnKey(row.key)&&playerConfirmedDawn(playerMessage)?0:Math.max(0,base-(stored||old||initial?decrement:0));
     entries.push([row.key,{remainingMinutes:remaining}]);changed=true;
     // Keep positive countdowns positive even inside the last display increment.
     const amount=remaining/format.factor;
@@ -52,7 +76,7 @@ function updateCreatorCountdown({template,status,previous='',saved={},elapsedMin
     if(/^[零一二兩三四五六七八九十]+$/u.test(format.raw) && /^\d+$/u.test(shown) && Number(shown)<100){const n=Number(shown),d='零一二三四五六七八九';shown=n<10?d[n]:(n<20?'十':d[Math.floor(n/10)]+'十')+(n%10?d[n%10]:'');}
      const spacing=format.matched.match(/\s+/u)?.[0]||'';
      const value=current?row.value.replace(duration,shown+spacing+format.unit):shown+spacing+format.unit;
-    return row.prefix+value;
+    return row.prefix+(dawnKey(row.key)?alignDawnClockSuffix(value,clock):value);
   }).join('\n');
   return {status:text,state:Object.fromEntries(entries),handled:changed};
 }
@@ -64,4 +88,4 @@ function explicitAncientElapsed(text) {
   const n=numberOf(m[1])+(m[2]?0.5:0);
   return Number.isFinite(n)&&n>0&&n<=720?n*120:null;
 }
-module.exports={updateCreatorCountdown,explicitAncientElapsed};
+module.exports={updateCreatorCountdown,explicitAncientElapsed,playerConfirmedDawn,alignDawnClockSuffix};
