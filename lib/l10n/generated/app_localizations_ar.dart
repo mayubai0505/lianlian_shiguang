@@ -14388,4 +14388,81 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get legal_web_open_document => 'فتح المستند الرسمي';
+
+  @override
+  String get sharedWorkUnavailable =>
+      'لا يمكن فتح هذا العمل. ربما أُلغي نشره أو حدثت مشكلة في الاتصال.';
+
+  @override
+  String get sharedWorkCopyLink => 'نسخ الرابط';
+
+  @override
+  String get sharedWorkCopied => 'تم نسخ رابط العمل';
+
+  @override
+  String get sharedWorkCopyFailed => 'تعذّر نسخ الرابط';
+
+  @override
+  String get sharedWorkSignIn => 'سجّل الدخول لتبدأ قصتك!';
+
+  @override
+  String get sharedWorkEnterWorld => 'ادخل العالم';
+
+  @override
+  String get statusMasterLabelText => 'تفعيل شريط الحالة';
+
+  @override
+  String get statusMasterDescriptionText =>
+      'يشمل شريط الحالة المخصص الذي أعدّه المنشئ. تستمر القصة حتى عند إخفائه.';
+
+  @override
+  String get worldModeSyncFailed =>
+      'حُفظ الوضع على هذا الجهاز، لكن المزامنة بين الأجهزة فشلت. أعد الاتصال ثم اختره مجدداً.';
+
+  @override
+  String get worldReplyUnconfirmed => 'لم يتم تأكيد هذا الرد بعد.';
+
+  @override
+  String get worldReplyRetrySame =>
+      'لم يتم تأكيد الرد الجديد. أعد محاولة الطلب نفسه لتجنب خصم الزهور مرتين.';
+
+  @override
+  String get worldRoomMismatch =>
+      'بيانات الغرفة غير متطابقة. توقف التحميل لتجنب عرض قصة أخرى. حاول مرة أخرى لاحقاً.';
+
+  @override
+  String get worldResetWait =>
+      'انتظر انتهاء الرد الحالي قبل إعادة ضبط الذاكرة.';
+
+  @override
+  String get worldResetFailed =>
+      'تعذّرت إعادة ضبط الذاكرة. حاول مرة أخرى لاحقاً.';
+
+  @override
+  String get worldStatusSaveFailed =>
+      'تعذّر حفظ إعدادات شريط الحالة. حاول مرة أخرى لاحقاً.';
+
+  @override
+  String get worldProfileSynced =>
+      'تمت مزامنة ملفك في العالم وسيُستخدم في المحادثة التالية مع الذكاء الاصطناعي.';
+
+  @override
+  String get sharedWorkStoryBegins => 'قصتك تبدأ هنا.';
+
+  @override
+  String get sharedWorkOpenApp => 'فتح تطبيق ليانليان شيغوانغ';
+
+  @override
+  String get sharedWorkAndroidHint =>
+      'افتح العمل في التطبيق المثبّت أو ثبّت التطبيق من Google Play.';
+
+  @override
+  String get sharedWorkGooglePlay => 'فتح Google Play';
+
+  @override
+  String get sharedWorkDownloadApp => 'تنزيل تطبيق ليانليان شيغوانغ';
+
+  @override
+  String get sharedWorkReadFailed =>
+      'تعذّر تحميل العمل الآن. حاول مرة أخرى لاحقاً.';
 }

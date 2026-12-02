@@ -1,4 +1,5 @@
 const {LATEST_SETTINGS_DIRECTIVE} = require('../src/characters/live_settings');
+const {createReplyReceipts} = require('../src/chat/reply_receipts'); // CHAT_REPLY_RELIABILITY_V1
 const {replacePlayerName,hasPlayerNamePlaceholder,openingPlayerName} = require('../src/text/player_name_placeholders');
 const {updateCreatorCountdown} = require('./creator_countdown');
 const {isContinueRequest, progressionInstruction} = require('../src/chat/story_progression');
@@ -1061,6 +1062,8 @@ exports.worldPrivateTest = onCall({
       throw new HttpsError('permission-denied','無法存取此世界觀房間');
   }
   const msgs = room.collection('messages');
+  const replyReceipts=createReplyReceipts({db,FieldValue,appId:APP_ID});
+  let committedWorldResponse=null;
   const now = FieldValue.serverTimestamp();
   // Safe, idempotent startup; opening is saved once per world/owner.
   await db.runTransaction(async tx => {
@@ -1481,17 +1484,22 @@ exports.worldPrivateTest = onCall({
     if (!/^[a-zA-Z0-9_-]{8,90}$/.test(requestId)) {
       throw new HttpsError('invalid-argument','缺少有效的請求識別碼');
     }
+    const receiptRef=replyReceipts.ref(uid,'world',sessionId,requestId);
+    const receiptOwner=crypto.randomUUID();
     let reserved = false;
     await db.runTransaction(async tx => {
+      // The callback may retry; reset local flags on each attempt.
+      reserved=false;
       const old = await tx.get(msgs.doc(requestId));
-      if (old.exists) return; // idempotent replay; return stored history below
+      const receipt=await tx.get(receiptRef);
+      if (old.exists || receipt.data()?.status==='success') return; // idempotent replay; never charge again
       const snap = await tx.get(room);
       const d = snap.data() || {};
       if (d.cancelledRequestId === requestId)
         throw new HttpsError('cancelled','這次生成已被停止');
       if (d.processing === true) {
         const lockedAt = d.lockedAt?.toMillis?.() || 0;
-        if (Date.now() - lockedAt < 180000) {
+        if (Date.now() - lockedAt < 210000) {
           throw new HttpsError('failed-precondition','上一則回覆仍在生成中');
         }
       }
@@ -1500,6 +1508,7 @@ exports.worldPrivateTest = onCall({
         if (!target.exists || target.data()?.sender !== 'ai')
           throw new HttpsError('failed-precondition','原回覆已不存在');
       }
+      replyReceipts.start(tx,receiptRef,{uid,kind:'world',sid:sessionId,id:requestId,owner:receiptOwner});
       tx.update(room,{processing:true,lockedAt:now,activeRequestId:requestId});
       reserved = true;
     });
@@ -3365,6 +3374,8 @@ exports.worldPrivateTest = onCall({
       // Snapshot contains only already-visible creator scalar fields, never
       // raw template, hidden fields, or the combined player/query status.
       const creatorStatusContinuity=publicCreatorSnapshot(newCreatorStatusForPersistence,continuityPublicLabels);
+      // Check the final segments, after creator-status filtering, before billing.
+      if(!segments.some(s=>String(s?.text||'').trim()))throw new HttpsError('internal','AI 回覆為空');
       // 只有 AI 成功生成及通過格式驗證後才在同一筆 Firestore 交易扣花花、寫聊天與好感度。
       // Firestore 交易讀到即時餘額；扣款不足時整筆不會寫入。
       const regenDate = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -3377,11 +3388,11 @@ exports.worldPrivateTest = onCall({
         .collection('public_worlds').doc(worldId);
       writerStage = 'commit_firestore_transaction';
       const billingAudit = await db.runTransaction(async tx => {
-        const [roomState, existing, userSnap, regenUsageSnap, counterWorldSnap, publicCountSnap, ...affinitySnaps] = await Promise.all([
+        const [roomState, existing, userSnap, regenUsageSnap, counterWorldSnap, publicCountSnap, receiptSnap, ...affinitySnaps] = await Promise.all([
           tx.get(room),
           tx.get(msgs.doc(requestId)),tx.get(userRef),
           action === 'regenerate' ? tx.get(regenUsageRef) : Promise.resolve(null),
-          tx.get(worldSnap.ref), tx.get(publicCountRef),
+          tx.get(worldSnap.ref), tx.get(publicCountRef), tx.get(receiptRef),
           ...affinityRefs.map(x => tx.get(x.ref))
         ]);
         const regenUsed = action === 'regenerate' ? Number(regenUsageSnap?.data()?.usedCount || 0) : 0;
@@ -3392,7 +3403,8 @@ exports.worldPrivateTest = onCall({
             roomState.data()?.processing !== true) {
           throw new HttpsError('cancelled','這次生成已被停止');
         }
-        if (existing.exists) return {committed:false}; // 不重複扣款，也不輸出成功收費紀錄
+        if (existing.exists || receiptSnap.data()?.status==='success') return {committed:false}; // 不重複扣款
+        replyReceipts.assertProcessing(receiptSnap,receiptOwner);
         if (action === 'regenerate') {
           const current = await tx.get(msgs.doc(regenerateTargetId));
           if (!current.exists || current.data()?.sender !== 'ai')
@@ -3405,7 +3417,7 @@ exports.worldPrivateTest = onCall({
           if (effectiveCost > 0) {
             tx.update(userRef,{flowerPoints:FieldValue.increment(-effectiveCost)});
             tx.create(chargeRef,{amount:-effectiveCost,type:'world_regenerate',title:'世界觀重新生成',
-              worldId,sessionId,requestId,chatMode:worldMode,createdAt:now});
+              worldId,sessionId,requestId,messageId:regenerateTargetId,chatMode:worldMode,createdAt:now});
           } else if (!birthdayFree) {
             tx.set(regenUsageRef,{usedCount:FieldValue.increment(1),dateKey:regenDate,limit:3},{merge:true});
           }
@@ -3421,7 +3433,8 @@ exports.worldPrivateTest = onCall({
               lastCreatorStatus:newCreatorStatusForPersistence,
               lastCreatorStatusTemplateHash:creatorStatusTemplateHash,
             } : {})});
-          return {committed:true,chargedFlowers:effectiveCost, balanceBefore:Number(userSnap.data()?.flowerPoints || 0)};
+          replyReceipts.success(tx,receiptRef,{messageId:regenerateTargetId,cost:effectiveCost});
+          return {committed:true,chargedFlowers:effectiveCost, balanceBefore:Number(userSnap.data()?.flowerPoints || 0),regenFreeRemaining:Math.max(0,3-regenUsed-(effectiveCost===0&&!birthdayFree?1:0))};
         }
         if (!userSnap.exists) throw new HttpsError('failed-precondition','玩家帳號不存在');
         const balance = Number(userSnap.data()?.flowerPoints || 0);
@@ -3464,7 +3477,7 @@ exports.worldPrivateTest = onCall({
           tx.update(userRef,{flowerPoints:FieldValue.increment(-chargeCost)});
           tx.create(chargeRef,{amount:-chargeCost,type:billingType === 'chat' ? 'world_chat' : `world_${billingType}`,
             title:billingType === 'chat' ? `世界觀${worldMode}回覆` : '世界觀互動玩法',
-            worldId,sessionId,requestId,chatMode:worldMode,interactionNpcId,interactionType,giftType,createdAt:now});
+            worldId,sessionId,requestId,messageId:`ai_${requestId}`,chatMode:worldMode,interactionNpcId,interactionType,giftType,createdAt:now});
         }
         tx.set(usageRef,{userId:uid,worldId,sessionId,chatMode:worldMode,billingType,
           interactionType,giftType,chargedFlowers:chargeCost,createdAt:now,
@@ -3492,13 +3505,23 @@ exports.worldPrivateTest = onCall({
         recordPublicChatSend({tx, action, room:roomState.data(),
           world:counterWorldSnap.exists ? counterWorldSnap.data() : null,
           worldRef:worldSnap.ref, publicRef:publicCountRef, publicExists:publicCountSnap.exists});
+        replyReceipts.success(tx,receiptRef,{messageId:`ai_${requestId}`,cost:chargeCost});
         return {committed:true,chargedFlowers:chargeCost,balanceBefore:balance};
       });
       // Audit only after a successful Firestore commit. Firestore may retry the
       // transaction callback; logging inside it could falsely claim a charge.
       // Never include full chat transcripts, world secrets, or API prompts here.
       if (billingAudit?.committed === true) {
-        await finishChatHealth("success");
+        // Exact committed delta, available even if later history/summary reads fail.
+        committedWorldResponse={responseMode:'delta_v1',status:'success',sessionId,worldId,
+          requestId,messageId:action==='regenerate'?regenerateTargetId:`ai_${requestId}`,
+          charged:billingAudit.chargedFlowers>0,cost:billingAudit.chargedFlowers,
+          worldName:String(world.name||'未命名世界'),coverImage:String(world.coverImage||''),
+          npcs:(Array.isArray(world.npcCharacters)?world.npcCharacters:[]).map(n=>({id:String(n.id||''),name:String(n.name||''),avatarUrl:String(n.avatarUrl||'')})),
+          ...(billingAudit.regenFreeRemaining!==undefined?{regenerateFreeRemaining:billingAudit.regenFreeRemaining}:{}),
+          messages:[...(action==='send'||action==='interact'?[{id:requestId,sender:'user',text:rawMessage,chatMode:worldMode,billingType,interactionNpcId,interactionType,giftType,chargedFlowers:billingAudit.chargedFlowers}]:[]),
+            {id:action==='regenerate'?regenerateTargetId:`ai_${requestId}`,sender:'ai',segments,chatMode:worldMode,modelId:actualWriterModelId,...(action==='regenerate'?{regenerationRequestId:requestId}:{})}]};
+        try { await finishChatHealth("success"); } catch(e) { logger.warn('WORLD_CHAT_HEALTH_AFTER_COMMIT',e?.code||'error'); }
         logWorldTrace('info', '完成與扣花', {
           ...traceBase, modelId:actualWriterModelId,
           chargedFlowers:billingAudit.chargedFlowers,
@@ -3530,7 +3553,7 @@ exports.worldPrivateTest = onCall({
       }
       // 舊事件漸進補索引：每次成功聊天最多 2 筆，不需一次性大量重建。
       // 更新前再核對原事實，避免覆蓋玩家修改過的事件。
-      if (queryEmbedding) {
+      if (queryEmbedding && Date.now()-functionStartedAt<135000) {
         const missing = worldEventSnapshot.docs.filter(d =>
           !d.data()?.embeddingVersion || d.data()?.embeddingVersion !== WORLD_EMBED_VERSION).slice(0,2);
         await Promise.all(missing.map(async doc => {
@@ -3549,11 +3572,24 @@ exports.worldPrivateTest = onCall({
         })).catch(e=>logger.warn('world memory indexing skipped',e?.code||'error'));
       }
     } catch(err) {
+      if(committedWorldResponse) {
+        logger.warn('WORLD_REPLY_POSTCOMMIT_ERROR',{sessionId,requestId,code:err?.code||'error'});
+        if(payload.responseMode==='delta_v1')return committedWorldResponse;
+        // Old clients require full history; keep their original error path if unreadable.
+        throw new HttpsError('unavailable','回覆已儲存，請重新進入聊天室同步');
+      }
+      const receipt=await replyReceipts.read(uid,'world',sessionId,requestId).catch(()=>null);
+      if(receipt?.status==='success') {
+        logger.warn('WORLD_REPLY_COMMIT_CONFIRMED_AFTER_ERROR',{sessionId,requestId});
+        // Query exact receipt on the client; never claim the transaction failed.
+        throw new HttpsError('unavailable','回覆已儲存，請重新進入聊天室同步');
+      }
+      await replyReceipts.finish(receiptRef,receiptOwner,isWriterCancelled(err)?'cancelled':'failed').catch(()=>null);
       if (isWriterCancelled(err)) await finishChatHealth("cancelled");
       else if (!["resource-exhausted","failed-precondition","permission-denied","unauthenticated","invalid-argument"].includes(err?.code)) await finishChatHealth("failure");
       if (reserved) await db.runTransaction(async tx => {
-        const current = await tx.get(room);
-        if (current.data()?.activeRequestId !== requestId) return;
+        const [current,receipt]=await Promise.all([tx.get(room),tx.get(receiptRef)]);
+        if (current.data()?.activeRequestId !== requestId || receipt.data()?.owner!==receiptOwner) return;
         tx.update(room,{processing:false,lockedAt:FieldValue.delete(),activeRequestId:FieldValue.delete()});
       }).catch(e=>logger.warn('world test lock release failed',e));
       if (err instanceof HttpsError) {
@@ -3608,6 +3644,7 @@ exports.worldPrivateTest = onCall({
     await worldMemoryTools.enqueueWorldSummary({room,uid,worldId,sessionId,worldName:world.name}).catch(error=>
       logger.warn('world summary enqueue failed',{code:String(error?.code||error?.name||'unknown').slice(0,64)}));
   }
+  try {
   const messageReadLimit = useCompactResponse ? 6 : 200;
   const historySnap=await msgs.orderBy('timestamp','desc').limit(messageReadLimit).get();
   const orderedHistory = historySnap.docs.slice().sort((a,b) => {
@@ -3648,6 +3685,13 @@ exports.worldPrivateTest = onCall({
     affinities:Object.fromEntries((await room.collection('character_affinities').get()).docs
       .map(d => [d.id, Number(d.data()?.score || 0)])),
   };
+  } catch(error) {
+    if(committedWorldResponse && useCompactResponse) {
+      logger.warn('WORLD_REPLY_HISTORY_AFTER_COMMIT',{sessionId,requestId:committedWorldResponse.requestId,code:error?.code||'error'});
+      return committedWorldResponse;
+    }
+    throw error;
+  }
 });
 
 

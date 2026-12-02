@@ -14657,4 +14657,82 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get legal_web_open_document => 'Abrir documento oficial';
+
+  @override
+  String get sharedWorkUnavailable =>
+      'Não foi possível abrir esta obra. Ela pode ter sido retirada de publicação ou pode haver um problema de conexão.';
+
+  @override
+  String get sharedWorkCopyLink => 'Copiar link';
+
+  @override
+  String get sharedWorkCopied => 'Link da obra copiado';
+
+  @override
+  String get sharedWorkCopyFailed => 'Não foi possível copiar o link';
+
+  @override
+  String get sharedWorkSignIn =>
+      'Entre na sua conta para começar sua história!';
+
+  @override
+  String get sharedWorkEnterWorld => 'Entrar no mundo';
+
+  @override
+  String get statusMasterLabelText => 'Ativar barra de status';
+
+  @override
+  String get statusMasterDescriptionText =>
+      'Inclui a barra de status personalizada do criador. A história continua mesmo quando ela está oculta.';
+
+  @override
+  String get worldModeSyncFailed =>
+      'O modo foi salvo neste dispositivo, mas a sincronização entre dispositivos falhou. Reconecte-se e selecione-o novamente.';
+
+  @override
+  String get worldReplyUnconfirmed => 'Esta resposta ainda não foi confirmada.';
+
+  @override
+  String get worldReplyRetrySame =>
+      'A nova resposta ainda não foi confirmada. Tente novamente a mesma solicitação para evitar cobranças duplicadas de Flores.';
+
+  @override
+  String get worldRoomMismatch =>
+      'Os dados da sala não correspondem. O carregamento foi interrompido para evitar mostrar outra história. Tente novamente mais tarde.';
+
+  @override
+  String get worldResetWait =>
+      'Aguarde o fim da resposta atual antes de redefinir a memória.';
+
+  @override
+  String get worldResetFailed =>
+      'Não foi possível redefinir a memória. Tente novamente mais tarde.';
+
+  @override
+  String get worldStatusSaveFailed =>
+      'Não foi possível salvar as configurações da barra de status. Tente novamente mais tarde.';
+
+  @override
+  String get worldProfileSynced =>
+      'Seu perfil do mundo foi sincronizado e será usado na próxima conversa com a IA.';
+
+  @override
+  String get sharedWorkStoryBegins => 'Sua história começa aqui.';
+
+  @override
+  String get sharedWorkOpenApp => 'Abrir o app Lianlian Shiguang';
+
+  @override
+  String get sharedWorkAndroidHint =>
+      'Abra a obra no app instalado ou instale-o pelo Google Play.';
+
+  @override
+  String get sharedWorkGooglePlay => 'Abrir Google Play';
+
+  @override
+  String get sharedWorkDownloadApp => 'Baixar o app Lianlian Shiguang';
+
+  @override
+  String get sharedWorkReadFailed =>
+      'Não foi possível carregar a obra agora. Tente novamente mais tarde.';
 }

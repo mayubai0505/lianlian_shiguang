@@ -14540,4 +14540,81 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get legal_web_open_document => 'आधिकारिक दस्तावेज़ खोलें';
+
+  @override
+  String get sharedWorkUnavailable =>
+      'यह रचना नहीं खुल पा रही है। हो सकता है इसे अप्रकाशित किया गया हो या नेटवर्क में समस्या हो।';
+
+  @override
+  String get sharedWorkCopyLink => 'लिंक कॉपी करें';
+
+  @override
+  String get sharedWorkCopied => 'रचना का लिंक कॉपी हो गया';
+
+  @override
+  String get sharedWorkCopyFailed => 'लिंक कॉपी नहीं हो सका';
+
+  @override
+  String get sharedWorkSignIn => 'अपनी कहानी शुरू करने के लिए साइन इन करें!';
+
+  @override
+  String get sharedWorkEnterWorld => 'दुनिया में प्रवेश करें';
+
+  @override
+  String get statusMasterLabelText => 'स्टेटस बार चालू करें';
+
+  @override
+  String get statusMasterDescriptionText =>
+      'इसमें रचनाकार का कस्टम स्टेटस बार भी शामिल है। इसे छिपाने पर भी कहानी जारी रहती है।';
+
+  @override
+  String get worldModeSyncFailed =>
+      'मोड इस डिवाइस पर सेव है, लेकिन डिवाइसों के बीच सिंक नहीं हो सका। दोबारा कनेक्ट करके फिर चुनें।';
+
+  @override
+  String get worldReplyUnconfirmed => 'इस जवाब की अभी पुष्टि नहीं हुई है।';
+
+  @override
+  String get worldReplyRetrySame =>
+      'नए जवाब की अभी पुष्टि नहीं हुई है। फूल दो बार न कटें, इसके लिए उसी अनुरोध को फिर आज़माएँ।';
+
+  @override
+  String get worldRoomMismatch =>
+      'रूम का डेटा मेल नहीं खाता। दूसरी कहानी दिखने से रोकने के लिए लोडिंग बंद कर दी गई है। बाद में फिर कोशिश करें।';
+
+  @override
+  String get worldResetWait =>
+      'मेमोरी रीसेट करने से पहले मौजूदा जवाब पूरा होने दें।';
+
+  @override
+  String get worldResetFailed =>
+      'मेमोरी रीसेट नहीं हो सकी। बाद में फिर कोशिश करें।';
+
+  @override
+  String get worldStatusSaveFailed =>
+      'स्टेटस बार की सेटिंग सेव नहीं हो सकी। बाद में फिर कोशिश करें।';
+
+  @override
+  String get worldProfileSynced =>
+      'आपकी दुनिया की प्रोफ़ाइल सिंक हो गई है और अगली AI बातचीत में इस्तेमाल होगी।';
+
+  @override
+  String get sharedWorkStoryBegins => 'आपकी कहानी यहाँ से शुरू होती है।';
+
+  @override
+  String get sharedWorkOpenApp => 'लियानलिआन शिगुआंग ऐप खोलें';
+
+  @override
+  String get sharedWorkAndroidHint =>
+      'इंस्टॉल किए गए ऐप में रचना खोलें या Google Play से ऐप इंस्टॉल करें।';
+
+  @override
+  String get sharedWorkGooglePlay => 'Google Play खोलें';
+
+  @override
+  String get sharedWorkDownloadApp => 'लियानलिआन शिगुआंग ऐप डाउनलोड करें';
+
+  @override
+  String get sharedWorkReadFailed =>
+      'अभी रचना लोड नहीं हो सकी। बाद में फिर कोशिश करें।';
 }

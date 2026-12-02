@@ -7603,5 +7603,27 @@
     }
   },
   "character_edit_confirm_voice_selection_message_save_failed_select": "========== Falha ao salvar a seleção do Voice Bank ==========",
-  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Falha ao selecionar a voz do Voice Bank =========="
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Falha ao selecionar a voz do Voice Bank ==========",
+  "sharedWorkUnavailable": "Não foi possível abrir esta obra. Ela pode ter sido retirada de publicação ou pode haver um problema de conexão.",
+  "sharedWorkCopyLink": "Copiar link",
+  "sharedWorkCopied": "Link da obra copiado",
+  "sharedWorkCopyFailed": "Não foi possível copiar o link",
+  "sharedWorkSignIn": "Entre na sua conta para começar sua história!",
+  "sharedWorkEnterWorld": "Entrar no mundo",
+  "statusMasterLabelText": "Ativar barra de status",
+  "statusMasterDescriptionText": "Inclui a barra de status personalizada do criador. A história continua mesmo quando ela está oculta.",
+  "worldModeSyncFailed": "O modo foi salvo neste dispositivo, mas a sincronização entre dispositivos falhou. Reconecte-se e selecione-o novamente.",
+  "worldReplyUnconfirmed": "Esta resposta ainda não foi confirmada.",
+  "worldReplyRetrySame": "A nova resposta ainda não foi confirmada. Tente novamente a mesma solicitação para evitar cobranças duplicadas de Flores.",
+  "worldRoomMismatch": "Os dados da sala não correspondem. O carregamento foi interrompido para evitar mostrar outra história. Tente novamente mais tarde.",
+  "worldResetWait": "Aguarde o fim da resposta atual antes de redefinir a memória.",
+  "worldResetFailed": "Não foi possível redefinir a memória. Tente novamente mais tarde.",
+  "worldStatusSaveFailed": "Não foi possível salvar as configurações da barra de status. Tente novamente mais tarde.",
+  "worldProfileSynced": "Seu perfil do mundo foi sincronizado e será usado na próxima conversa com a IA.",
+  "sharedWorkStoryBegins": "Sua história começa aqui.",
+  "sharedWorkOpenApp": "Abrir o app Lianlian Shiguang",
+  "sharedWorkAndroidHint": "Abra a obra no app instalado ou instale-o pelo Google Play.",
+  "sharedWorkGooglePlay": "Abrir Google Play",
+  "sharedWorkDownloadApp": "Baixar o app Lianlian Shiguang",
+  "sharedWorkReadFailed": "Não foi possível carregar a obra agora. Tente novamente mais tarde."
 }

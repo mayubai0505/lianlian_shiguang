@@ -1,5 +1,6 @@
 import '../widgets/latest_message_arrow.dart';
 import '../services/chat_status_display.dart';
+import '../services/chat_reply_recovery.dart';
 import 'dart:async';
 import 'dart:io';
 import 'chat_search_page.dart';
@@ -169,7 +170,7 @@ class ChatPage extends StatefulWidget {
   State<ChatPage> createState() => _ChatPageState();
 }
 
-class _ChatPageState extends State<ChatPage> {
+class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   final GlobalKey _replyModelMenuShowcaseKey = GlobalKey();
   final GlobalKey _regenerateBottomShowcaseKey = GlobalKey();
   final GlobalKey _continueBottomShowcaseKey = GlobalKey();
@@ -213,6 +214,54 @@ class _ChatPageState extends State<ChatPage> {
   Timer? _inheritedGenerationTimer;
   String? _inheritedGenerationRequest;
   ModalRoute<dynamic>? _chatRoute;
+
+  bool get _canShowChatNotice => mounted && _chatRoute?.isCurrent != false &&
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+      FirebaseAuth.instance.currentUser?.uid == _userId;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if(state != AppLifecycleState.resumed) { _dismissChatNotice(); return; }
+    final sid = _sessionId;
+    if(sid != null && !widget.isTestMode && _activeAiRequestId == null) unawaited(_restorePendingReply(sid));
+  }
+
+  bool _restoringReply = false;
+  Future<void> _restorePendingReply(String sid) async {
+    final uid = _userId;
+    if (uid == null || widget.isTestMode || _restoringReply || !mounted || _activeAiRequestId != null) return;
+    _restoringReply = true;
+    String? requestId;
+    final key = '$uid:$sid';
+    try {
+      final pending=await ChatReplyRecovery.pending(uid,'regular',sid);
+      if(pending==null || !mounted || _sessionId!=sid || _activeAiRequestId!=null || FirebaseAuth.instance.currentUser?.uid!=uid) return;
+      requestId=pending.id;
+      final existing=_roomGenerationRequests[key];
+      if(existing!=null && existing!=pending.id)return;
+      _inheritedGenerationTimer?.cancel();
+      _roomGenerationRequests[key]=pending.id;
+      generatingRooms.add(key);
+      _inheritedGenerationRequest=pending.id;
+      setState(()=>_isGenerating=true);
+      final result=await ChatReplyRecovery.wait(uid,'regular',sid,pending,keepWaiting:()=>mounted && _sessionId==sid && _activeAiRequestId==null && !_cancelledAiRequestIds.contains(pending.id));
+      if(ChatReplyRecovery.isTerminal(result)) {
+        await ChatReplyRecovery.clear(uid,'regular',sid,pending.id);
+        if(result?['status']=='success' && mounted && _sessionId==sid && _activeAiRequestId==null) {
+          final t=(result?['storyTime']??'').toString();final l=(result?['storyLocation']??'').toString();
+          setState(() { if(t.isNotEmpty)_currentStoryTime=t;if(l.isNotEmpty)_currentStoryLocation=l; });
+        }
+      }
+      // Re-entry is intentionally silent, including confirmed old failures.
+    } finally {
+      _restoringReply=false;
+      if(requestId!=null && mounted && _sessionId==sid && _activeAiRequestId==null && _inheritedGenerationRequest==requestId) {
+        _releaseGeneration(key,requestId);
+        _inheritedGenerationRequest=null;
+        setState(()=>_isGenerating=false);
+      }
+    }
+  }
 
   void _claimGeneration(String roomKey, String requestId) {
     _inheritedGenerationTimer?.cancel();
@@ -266,7 +315,7 @@ class _ChatPageState extends State<ChatPage> {
     required String requestId,
     required bool isQixiOpening,
   }) async {
-    if (widget.isTestMode || sessionId.isEmpty || requestId.isEmpty ||
+    if (_replyWidget.isTestMode || sessionId.isEmpty || requestId.isEmpty ||
         FirebaseAuth.instance.currentUser?.uid != uid) return null;
     final hash = sha256.convert(utf8.encode('$uid|$sessionId|$requestId')).toString();
     final id = isQixiOpening ? 'qixi_opening_ai' : 'req_${hash.substring(0, 40)}';
@@ -288,6 +337,7 @@ class _ChatPageState extends State<ChatPage> {
         'statusBarChanges': data['statusBarChanges'],
         'creatorStatusBodyEnd': data['creatorStatusBodyEnd'],
         'creatorStatusTextHash': data['creatorStatusTextHash'],
+        'atomicRegenerate':data['atomicRegenerate']==true,
       };
     }
     // The active message stream may already have delivered the committed reply.
@@ -513,8 +563,14 @@ class _ChatPageState extends State<ChatPage> {
   String? _runtimeCharacterTranslationLocale;
   bool _runtimeCharacterTranslationLoading = false;
 
+  // CHAT_REQUEST_LIFECYCLE_V1_3: cache inherited data while the route is alive.
+  // A submitted turn must not depend on State.context after an await.
+  late Locale _replyLocale;
+  late AppLocalizations _replyLocalizations;
+  late ChatPage _replyWidget;
+
   String _currentContentLocaleKey() {
-    final locale = Localizations.localeOf(context);
+    final locale = _replyLocale;
 
     if (locale.languageCode == 'zh') {
       final script = locale.scriptCode?.toLowerCase();
@@ -657,9 +713,9 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   String get _roomLockKey {
-    final sid = (_sessionId ?? widget.sessionId ?? '').trim();
+    final sid = (_sessionId ?? _replyWidget.sessionId ?? '').trim();
     final uid = _userId ?? FirebaseAuth.instance.currentUser?.uid ?? 'anonymous';
-    return '$uid:${sid.isNotEmpty ? sid : widget.character.id}';
+    return '$uid:${sid.isNotEmpty ? sid : _replyWidget.character.id}';
   }
 
   // 🌟 在 _ChatPageState 裡面補上這個工具
@@ -958,6 +1014,8 @@ class _ChatPageState extends State<ChatPage> {
   @override
   void initState() {
     super.initState();
+    _replyWidget = widget;
+    WidgetsBinding.instance.addObserver(this);
     _testSessionId =
     'TEST_${FirebaseAuth.instance.currentUser?.uid ?? 'anonymous'}_'
         '${widget.character.id}_'
@@ -1062,7 +1120,11 @@ class _ChatPageState extends State<ChatPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _replyLocale = Localizations.localeOf(context);
+    _replyLocalizations = AppLocalizations.of(context)!;
+    _replyWidget = widget;
     _chatRoute = ModalRoute.of(context);
+    if (_chatRoute?.isCurrent == false) _dismissChatNotice();
 
     // 3. 檢查是不是第一次進來
     if (!_isInit) {
@@ -1086,6 +1148,7 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     // 如果玩家是正常返回聊天列表，清掉「最後聊天室」；
     // App 被系統直接關閉時通常不會走 dispose，因此仍能保留最後所在房間。
     unawaited(_clearRememberedChatIfCurrent());
@@ -2106,6 +2169,7 @@ class _ChatPageState extends State<ChatPage> {
         if (!mounted) return;
         roomReady = true;
         stage = 'post_entry';
+        unawaited(_restorePendingReply(sessionId));
         unawaited(_rememberCurrentChat(sessionId));
         unawaited(_triggerStorySummary(onEntry: true));
         await _checkProfileCompletion(sessionId, widget.characterId);
@@ -2545,7 +2609,7 @@ class _ChatPageState extends State<ChatPage> {
         bool isError = false,
         IconData? customIcon,
       }) {
-    if (!mounted) return;
+    if (!_canShowChatNotice) return;
     _dismissChatNotice();
 
     // 不再掛到 root navigator 的 DialogRoute：
@@ -2594,11 +2658,11 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> _incrementCharacterPlayCount() async {
-    if (widget.isTestMode) return;
+    if (_replyWidget.isTestMode) return;
 
     final characterId = _currentCharacter.id.trim().isNotEmpty
         ? _currentCharacter.id.trim()
-        : widget.character.id.trim();
+        : _replyWidget.character.id.trim();
 
     if (characterId.isEmpty) return;
 
@@ -2849,7 +2913,8 @@ class _ChatPageState extends State<ChatPage> {
     String? giftType,
     bool? paidChatConfirmed,
   }) async {
-    final l10n = AppLocalizations.of(context)!;
+    if (!mounted) return;
+    final l10n = _replyLocalizations;
     final messageText = text.trim();
     final roomLockKey = _roomLockKey;
 
@@ -3940,14 +4005,22 @@ class _ChatPageState extends State<ChatPage> {
       ) async {
     final currentUser = FirebaseAuth.instance.currentUser;
 
-    if (currentUser == null || _statusSettingsSaving || _isGenerating || _sessionId == null) {
+    if (!mounted || currentUser == null || currentUser.uid != _userId || _statusSettingsSaving || _isGenerating || _sessionId == null) {
       return false;
     }
 
     final String clientRequestId = _createAiRequestId();
     _activeAiRequestId = clientRequestId;
+    final regenRoomKey=_roomLockKey;
+    final regenSid=_sessionId!;
+    _claimGeneration(regenRoomKey,clientRequestId);
+    bool regenerationDispatched=false;
+    bool regenerationCommitted=false;
+    http.Client? regenerationHttpClient;
 
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _replyLocalizations;
+    final requestLocale = _currentContentLocaleKey();
+    final requestLanguage = _currentAiLanguageName();
     final userId = currentUser.uid;
     final characterId = _currentCharacter.id;
 
@@ -4151,8 +4224,8 @@ class _ChatPageState extends State<ChatPage> {
 
       final Map<String, dynamic> requestBody = {
         'clientRequestId': clientRequestId,
-        'language': _currentAiLanguageName(),
-        'responseLocale': _currentContentLocaleKey(),
+        'language': requestLanguage,
+        'responseLocale': requestLocale,
         'audioUrl': '',
         'userMessage': lastUserText,
         'chatMode': _currentMode?.name ?? 'daily',
@@ -4162,10 +4235,11 @@ class _ChatPageState extends State<ChatPage> {
         'isRegenerate': true,
         'regenerateOriginalResponse': regenerateOriginalResponse,
         'regenerateTargetMessageId': aiMessageId,
+        'replyRecoveryVersion': 1,
         'regeneratePaidConfirmed': paidRegenerateConfirmed,
         'isBirthdayFreebie': false,
         'overrideSystemPrompt': '',
-        'sessionId': _sessionId,
+        'sessionId': regenSid,
         'playerProfileId': _activePlayerProfileId,
         'memoryScopeVersion': 1,
         'playerName': _playerNickname,
@@ -4312,29 +4386,22 @@ class _ChatPageState extends State<ChatPage> {
         'chatHistory': actualChatHistory,
       };
 
-      _httpClient = http.Client();
-
-      final response = await _httpClient!
-          .post(
-        Uri.parse(
-          'https://asia-east1-'
-              'lianlianshiguang.cloudfunctions.net/'
-              'getAiResponse',
-        ),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $idToken',
-        },
-        body: jsonEncode(requestBody),
-      )
-          .timeout(
-        // Backend supports a 300s generation/repair path; 45s caused
-        // premature client failure while the server could still finish.
-        const Duration(seconds: 300),
-      );
+      if (_activeAiRequestId != clientRequestId ||
+          FirebaseAuth.instance.currentUser?.uid != userId || _sessionId != regenSid) return false;
+      final regenClient=http.Client();
+      regenerationHttpClient=regenClient;
+      _httpClient=regenClient;
+      regenerationDispatched=true;
+      final response=await ChatReplyRecovery.regularExchange(uid:userId,sid:regenSid,id:clientRequestId,
+        send:()=>regenClient.post(Uri.parse('https://asia-east1-lianlianshiguang.cloudfunctions.net/getAiResponse'),
+          headers:{'Content-Type':'application/json','Authorization':'Bearer $idToken'},body:jsonEncode(requestBody)).timeout(const Duration(seconds:320)),
+        keepWaiting:()=>_activeAiRequestId==clientRequestId && FirebaseAuth.instance.currentUser?.uid==userId,
+        allowPolling:()=>mounted,
+        localCommit:()=>_findCommittedReply(uid:userId,sessionId:regenSid,requestId:clientRequestId,isQixiOpening:false));
+      if(response==null)return false;
 
       // 玩家已停止，安靜結束，不扣除次數
-      if (_activeAiRequestId != clientRequestId) {
+      if (_activeAiRequestId != clientRequestId || FirebaseAuth.instance.currentUser?.uid != userId) {
         debugPrint('🛑 重新生成已停止，忽略 HTTP 結果');
         return false;
       }
@@ -4345,9 +4412,15 @@ class _ChatPageState extends State<ChatPage> {
           '⚠️ 重新生成 HTTP 錯誤碼：${response.statusCode}',
         );
 
-        _handleGenerationError(
-          l10n.error_msg_send_failed,
-        );
+        // PROVIDER_FAILURE_DETAILS_V1_2
+        String failureMessage=l10n.error_msg_send_failed;
+        if (response.statusCode==400) {
+          try {
+            final failure=jsonDecode(utf8.decode(response.bodyBytes));
+            if (failure is Map && failure['error']=='CENSORED') failureMessage=l10n.chatAiResponseBlocked;
+          } catch (_) {}
+        }
+        _handleGenerationError(failureMessage);
 
         return false;
       }
@@ -4367,6 +4440,7 @@ class _ChatPageState extends State<ChatPage> {
         return false;
       }
 
+      if(decoded['status']=='already_generated')return true;
       // 後端沒有成功，不扣除次數
       if (decoded['status'] != 'success') {
         _handleGenerationError(
@@ -4376,6 +4450,7 @@ class _ChatPageState extends State<ChatPage> {
         return false;
       }
 
+      regenerationCommitted=true;
       // 取得真正的新 AI 回覆
       final String regeneratedText =
       (decoded['response'] ?? '').toString().trim();
@@ -4400,8 +4475,10 @@ class _ChatPageState extends State<ChatPage> {
         );
       }
 
-      // 確定新回覆成功產生後，才刪除原本的舊回覆
-      await _messagesCollection!.doc(aiMessageId).delete();
+      // New server replaces atomically. Legacy server still needs the old client cleanup.
+      if(decoded['atomicRegenerate']!=true && FirebaseAuth.instance.currentUser?.uid==userId) {
+        try { await _messagesCollection!.doc(aiMessageId).delete(); } catch (_) { /* never report a committed reply as failed */ }
+      }
 
       final int finalAffectionChange = decoded['affectionChange'] is num
           ? (decoded['affectionChange'] as num).toInt()
@@ -4465,16 +4542,21 @@ class _ChatPageState extends State<ChatPage> {
           _isRegenerating = false;
         });
 
-        _showCenterToast(
+        if(!regenerationDispatched && !regenerationCommitted)_showCenterToast(
           l10n.chatPageRegenerateFailed,
           isError: true,
         );
       }
 
-      return false;
+      return regenerationCommitted;
     } finally {
-      _httpClient?.close();
-      _httpClient = null;
+      regenerationHttpClient?.close();
+      if (identical(_httpClient, regenerationHttpClient)) _httpClient = null;
+      _releaseGeneration(regenRoomKey,clientRequestId);
+      if(_activeAiRequestId==clientRequestId) {
+        _activeAiRequestId=null;
+        if(mounted)setState(() { _isGenerating=false;_isRegenerating=false; });
+      }
     }
   }
 
@@ -4600,7 +4682,7 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> _dropEggToBackpack(dynamic egg) async {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _replyLocalizations;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
@@ -4610,12 +4692,12 @@ class _ChatPageState extends State<ChatPage> {
           .collection('users')
           .doc(user.uid)
           .collection('characters') // 👈 加上這層
-          .doc(widget.character!.id) // 👈 指定男神 ID
+          .doc(_replyWidget.character!.id) // 👈 指定男神 ID
           .collection('backpack')
           .add({
         'type': 'easter_egg',
-        'characterId': widget.character!.id,
-        'characterName': widget.character!.name,
+        'characterId': _replyWidget.character!.id,
+        'characterName': _replyWidget.character!.name,
         'title': egg.title,
         'keyword': egg.keyword,
         // 🌟 確保這裡有存 prompt 跟 setScene，這樣在背包點擊使用時才有劇本！
@@ -5571,7 +5653,7 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> _generateCustomSceneOpening() async {
-    if (_sessionId == null ||
+    if (!mounted || _sessionId == null ||
         _isGenerating ||
         generatingRooms.contains(_roomLockKey)) {
       return;
@@ -5579,7 +5661,8 @@ class _ChatPageState extends State<ChatPage> {
 
     final String clientRequestId = _createAiRequestId();
     _activeAiRequestId = clientRequestId;
-    _claimGeneration(_roomLockKey, clientRequestId);
+    final requestRoomKey = _roomLockKey;
+    _claimGeneration(requestRoomKey, clientRequestId);
 
     if (mounted) {
       setState(() {
@@ -5600,7 +5683,7 @@ class _ChatPageState extends State<ChatPage> {
     } catch (e) {
       debugPrint('❌ 自行創建劇場開場生成失敗：$e');
     } finally {
-      _releaseGeneration(_roomLockKey, clientRequestId);
+      _releaseGeneration(requestRoomKey, clientRequestId);
 
       if (mounted) {
         setState(() {
@@ -5912,22 +5995,28 @@ class _ChatPageState extends State<ChatPage> {
   }) async {
     // 🌟 1. 身分檢查
     final currentUser = FirebaseAuth.instance.currentUser;
-    if (currentUser == null) {
+    if (currentUser == null || currentUser.uid != _userId ||
+        _activeAiRequestId != clientRequestId) {
       _removePendingMediaMessage(pendingMediaId);
       return;
     }
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = _replyLocalizations;
+    final requestWidget = _replyWidget;
+    final requestLocale = _currentContentLocaleKey();
+    final requestLanguage = _currentAiLanguageName();
     final userId = currentUser.uid;
     final characterId = _currentCharacter.id;
     final roomLockKey = _roomLockKey;
-    final requestSessionId = (_sessionId ?? widget.sessionId ?? '').trim();
+    final requestSessionId = (_sessionId ?? requestWidget.sessionId ?? '').trim();
+    bool confirmedReply = false;
+    bool dispatchedReply = false;
     http.Client? requestHttpClient;
     try {
       // 🌟 2. 暴力現抓點數：解決 9325 點卻報不夠的問題
       final int myActualFlowers = _flowerPoints;
 
 // 先取得生日免費狀態，再判斷是否需要扣點。
-      final bool isFreeToday = !widget.isTestMode && billingType == 'chat' && await BirthdayChatService.isActive();
+      final bool isFreeToday = !requestWidget.isTestMode && billingType == 'chat' && await BirthdayChatService.isActive();
       _isBirthdayFreeToday = isFreeToday;
       _hasLoadedBirthdayFreeStatus = true;
 
@@ -6067,7 +6156,7 @@ class _ChatPageState extends State<ChatPage> {
       // 🌟 改良後的等待機制：只檢查 Firebase 是否準備好，不管 shouldSave 了
       // 正式聊天室才需要等待 Firestore 訊息集合。
 // 測試聊天室使用 _testMessages，因此沒有 _messagesCollection 是正常的。
-      if (!widget.isTestMode && _messagesCollection == null) {
+      if (!requestWidget.isTestMode && _messagesCollection == null) {
         await Future.delayed(
           const Duration(milliseconds: 500),
         );
@@ -6418,10 +6507,10 @@ class _ChatPageState extends State<ChatPage> {
 
       final Map<String, dynamic> requestBody = {
         "clientRequestId": clientRequestId,
-        "language": _currentAiLanguageName(),
-        "responseLocale": _currentContentLocaleKey(),
+        "language": requestLanguage,
+        "responseLocale": requestLocale,
         "userMessageId": userMessageId ?? "",
-        "isTestMode": widget.isTestMode,
+        "isTestMode": requestWidget.isTestMode,
         "billingType": billingType,
         "casualBillingVersion": 1,
         "interactionType": interactionType ?? "",
@@ -6461,7 +6550,7 @@ class _ChatPageState extends State<ChatPage> {
         "birthdayExpectedFree": isFreeToday,
         "isQixiOpening": isQixiOpening,
         "overrideSystemPrompt": overridePrompt ?? "",
-        "sessionId": widget.isTestMode ? _testSessionId : _sessionId,
+        "sessionId": requestWidget.isTestMode ? _testSessionId : requestSessionId,
         "playerProfileId": _activePlayerProfileId,
         "memoryScopeVersion": 1,
         "playerName": _playerNickname,
@@ -6601,77 +6690,27 @@ class _ChatPageState extends State<ChatPage> {
         "chatHistory": actualChatHistory,
       };
 
+      // Leaving the page is not cancellation. Only explicit stop/account change
+      // or an invalid room identity may prevent this already accepted request.
+      if (_activeAiRequestId != clientRequestId ||
+          FirebaseAuth.instance.currentUser?.uid != userId ||
+          (!requestWidget.isTestMode && (requestSessionId.isEmpty || _sessionId != requestSessionId))) return;
       final client = http.Client();
       requestHttpClient = client;
       _httpClient = client;
-      late http.Response response;
-      Map<String, dynamic>? committedReply;
-      try {
-        response = await client
-            .post(
-          Uri.parse(
-              'https://asia-east1-lianlianshiguang.cloudfunctions.net/getAiResponse'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $idToken'
-          },
-          body: jsonEncode(requestBody),
-        )
-            .timeout(
-          const Duration(seconds: 110), // ⏳ 總裁級防護：最多只等 110 秒！
-          onTimeout: () {
-            // 超時的話，丟出一個特製的 TimeoutException
-            throw TimeoutException('他思考太久了');
-          },
-        );
-        if (response.statusCode == 408 || response.statusCode == 502 ||
-            response.statusCode == 503 || response.statusCode == 504) {
-          // These transport/gateway failures can occur after the reply commit.
-          committedReply = await _findCommittedReply(
-            uid: userId, sessionId: requestSessionId,
-            requestId: clientRequestId, isQixiOpening: isQixiOpening,
-          );
-          if (committedReply != null) response = http.Response('', 200);
-        }
-      } catch (e) {
-        // 玩家按下停止會關閉 HTTP Client，
-        // 這是正常取消，不可顯示系統繁忙。
-        if (_activeAiRequestId != clientRequestId) {
-          debugPrint(
-            '🛑 訊息生成已停止，忽略連線中斷：$e',
-          );
-          return;
-        }
-        // HTTP can time out while the server has already committed the reply.
-        // Reconcile only the exact request; no second AI call and no second charge.
-        committedReply = await _findCommittedReply(
-          uid: userId, sessionId: requestSessionId,
-          requestId: clientRequestId, isQixiOpening: isQixiOpening,
-        );
-        if (_activeAiRequestId != clientRequestId ||
-            FirebaseAuth.instance.currentUser?.uid != userId) return;
-        if (committedReply != null) {
-          debugPrint('[AI_REPLY_RECOVERY] committed reply recovered after HTTP failure');
-          // Reuse the original success path, without issuing another HTTP request.
-          response = http.Response('', 200);
-        } else {
-          _releaseGeneration(roomLockKey, clientRequestId);
-          if (mounted) {
-            setState(() {
-              _isGenerating = false;
-              _isLoading = false;
-            });
-            // Never display a stale toast over a notification-opened route or
-            // while the app is backgrounded. A missing confirmation is not
-            // evidence of a successful generation.
-            if (_chatRoute?.isCurrent != false &&
-                WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-              _showCenterToast(l10n.chatAiThinkingTimeout, isError: true);
-            }
-          }
-          return;
-        }
-      }
+      final Future<http.Response> Function() sendRequest = () => client.post(
+        Uri.parse('https://asia-east1-lianlianshiguang.cloudfunctions.net/getAiResponse'),
+        headers:{'Content-Type':'application/json','Authorization':'Bearer $idToken'},
+        body:jsonEncode(requestBody),
+      ).timeout(const Duration(seconds:320));
+      dispatchedReply=true;
+      final response = requestWidget.isTestMode ? await sendRequest() : await ChatReplyRecovery.regularExchange(
+        uid:userId,sid:requestSessionId,id:clientRequestId,send:sendRequest,
+        keepWaiting:()=>_activeAiRequestId==clientRequestId && FirebaseAuth.instance.currentUser?.uid==userId,
+        allowPolling:()=>mounted,
+        localCommit:()=>_findCommittedReply(uid:userId,sessionId:requestSessionId,requestId:clientRequestId,isQixiOpening:isQixiOpening),
+      );
+      if(response==null)return; // transport outcome unknown; no error and no resend
 
       if (_activeAiRequestId != clientRequestId ||
           FirebaseAuth.instance.currentUser?.uid != userId) {
@@ -6683,7 +6722,7 @@ class _ChatPageState extends State<ChatPage> {
 
       // --- 🎯 E. 接收 API 的直接回覆 (告別舊版監聽器！) ---
       if (response.statusCode == 200) {
-        final responseData = committedReply ?? jsonDecode(utf8.decode(response.bodyBytes));
+        final responseData = jsonDecode(utf8.decode(response.bodyBytes));
         if (responseData['status'] == 'cancelled') {
           debugPrint('🛑 後端確認訊息生成已取消');
           return;
@@ -6703,6 +6742,7 @@ class _ChatPageState extends State<ChatPage> {
           return;
         }
         if (responseData['status'] == 'success') {
+          confirmedReply=true;
           final String aiResponseText =
               responseData['response']?.toString().trim() ?? '';
 
@@ -6744,7 +6784,7 @@ class _ChatPageState extends State<ChatPage> {
                 _isLoading = false;
               });
 
-              _showCenterToast(
+              if(requestWidget.isTestMode)_showCenterToast(
                 l10n.error_system_busy,
                 isError: true,
               );
@@ -6757,9 +6797,9 @@ class _ChatPageState extends State<ChatPage> {
           // 🟢 第一區：【資料庫鐵血執行】不管玩家在不在畫面，這段必須強行過水、記帳！
           // ========================================================
 
-          //  同步更新全域最高好感度 (widget.shouldSave 整個邏輯搬到 mounted 外面)
+          //  同步更新全域最高好感度 (requestWidget.shouldSave 整個邏輯搬到 mounted 外面)
           // 測試聊天室不能修改正式好感度或正式角色紀錄
-          if (!widget.isTestMode) {
+          if (!requestWidget.isTestMode) {
             try {
               final userCharRef = FirebaseFirestore.instance
                   .collection('users')
@@ -6825,7 +6865,7 @@ class _ChatPageState extends State<ChatPage> {
 
           // 🖼️ 桌面小工具：AI 回覆成功後，把這一輪最新狀態同步到桌面。
           // 測試聊天室不更新正式 Widget。
-          if (!widget.isTestMode && aiStatusBar.isNotEmpty) {
+          if (!requestWidget.isTestMode && aiStatusBar.isNotEmpty) {
             unawaited(
               DesktopWidgetNativeService
                   .refreshCharacterStatusWidgetsForCharacter(
@@ -6840,7 +6880,7 @@ class _ChatPageState extends State<ChatPage> {
           }
 
           // 💬 桌面小工具「今日一句」：從這次 AI 回覆擷取角色真正說出口的台詞。
-          if (!widget.isTestMode && aiResponseText.trim().isNotEmpty) {
+          if (!requestWidget.isTestMode && aiResponseText.trim().isNotEmpty) {
             unawaited(
               DesktopWidgetNativeService.refreshDailyQuoteWidgetsForCharacter(
                 characterId: characterId,
@@ -6868,7 +6908,7 @@ class _ChatPageState extends State<ChatPage> {
               }
               // 測試聊天室沒有 Firestore 訊息監聽，
               // 所以要自行將 AI 回覆加入本機訊息列表。
-              if (widget.isTestMode) {
+              if (requestWidget.isTestMode) {
                 _testMessages.insert(
                   0,
                   ChatMessage(
@@ -6923,7 +6963,7 @@ class _ChatPageState extends State<ChatPage> {
               showInChat && !userMessageAlreadySaved &&
               secretPrompt == null && overridePrompt == null &&
               userText.trim().isNotEmpty && _currentMode == ChatMode.gemini &&
-              !widget.isTestMode && _sessionId != null) {
+              !requestWidget.isTestMode && _sessionId != null) {
             unawaited(_handleRoleAgreementAfterReply(
               playerText: userText,
               aiText: aiResponseText,
@@ -6962,7 +7002,7 @@ class _ChatPageState extends State<ChatPage> {
           if (isFreeLimit) {
             // 後端是最終裁判。若因跨聊天室同步送出剛好撞到第 10 次，
             // 把本次已暫存的玩家訊息撤回，避免「取消付費但訊息已送出」。
-            if (!widget.isTestMode && userMessageId != null && _messagesCollection != null) {
+            if (!requestWidget.isTestMode && userMessageId != null && _messagesCollection != null) {
               try {
                 await _messagesCollection!.doc(userMessageId).delete();
               } catch (e) {
@@ -6981,6 +7021,7 @@ class _ChatPageState extends State<ChatPage> {
 
             if (agreed && mounted) {
               await _savePaidGeminiConsentToday();
+              if (!mounted || FirebaseAuth.instance.currentUser?.uid != userId) return;
 
               // 先釋放本輪 UI lock，才可以重新走完整送出流程。
               setState(() {
@@ -7081,7 +7122,7 @@ class _ChatPageState extends State<ChatPage> {
           _isLoading = false;
         });
         // ✨ 總裁級：優雅地攔截崩潰，用輕量小彈窗安撫玩家！
-        _showCenterToast(l10n.error_system_confusion, isError: true);
+        if(!confirmedReply && (!dispatchedReply || requestWidget.isTestMode)) _showCenterToast(l10n.error_system_confusion, isError: true);
       }
     } finally {
       _removePendingMediaMessage(pendingMediaId);
@@ -7090,8 +7131,9 @@ class _ChatPageState extends State<ChatPage> {
 
       _releaseGeneration(roomLockKey, clientRequestId);
 
-      if (mounted && _activeAiRequestId == clientRequestId) {
-        setState(() {
+      if (_activeAiRequestId == clientRequestId) {
+        _activeAiRequestId=null;
+        if(mounted)setState(() {
           _isGenerating = false;
           _isLoading = false;
         });
@@ -7175,7 +7217,7 @@ class _ChatPageState extends State<ChatPage> {
   // ==========================================
   void _scrollToBottom() {
     // 確保控制器有綁定到畫面上的 ListView，避免報錯
-    if (_chatScrollController.hasClients) {
+    if (mounted && _chatScrollController.hasClients) {
       _chatScrollController.animateTo(
         0.0, // 因為清單是反向的，所以 0.0 就是最底部！
         duration: const Duration(milliseconds: 300),
@@ -7315,6 +7357,7 @@ class _ChatPageState extends State<ChatPage> {
     final l10n = AppLocalizations.of(context)!;
 
     final String? requestId = _activeAiRequestId ?? _inheritedGenerationRequest;
+    final cancellationSid=(_sessionId??widget.sessionId??'').trim();
 
     // 先讓畫面立刻恢復，不必等待取消 API。
     _activeAiRequestId = null;
@@ -7336,9 +7379,7 @@ class _ChatPageState extends State<ChatPage> {
         _isRegenerating = false;
       });
 
-      _showCenterToast(
-        l10n.chat_stop_generating_msg,
-      );
+      // Do not claim cancellation succeeded before the backend confirms it.
     }
 
     if (requestId == null || requestId.isEmpty) {
@@ -7365,18 +7406,26 @@ class _ChatPageState extends State<ChatPage> {
         },
         body: jsonEncode({
           'clientRequestId': requestId,
-          'sessionId': _sessionId ?? widget.sessionId ?? '',
+          'sessionId': cancellationSid,
         }),
       )
           .timeout(
         const Duration(seconds: 10),
       );
 
-      debugPrint(
-        '🛑 AI 取消通知結果：'
-            '${response.statusCode} '
-            '${response.body}',
-      );
+      debugPrint('AI cancellation acknowledgement: ${response.statusCode}');
+      final sid=cancellationSid;
+      if(sid.isNotEmpty && FirebaseAuth.instance.currentUser?.uid==currentUser.uid) {
+        final pending=await ChatReplyRecovery.pending(currentUser.uid,'regular',sid);
+        if(pending?.id==requestId) {
+          final result=await ChatReplyRecovery.wait(currentUser.uid,'regular',sid,pending!,
+              keepWaiting:()=>mounted && _activeAiRequestId==null && (_sessionId??widget.sessionId)==sid);
+          if(ChatReplyRecovery.isTerminal(result)) {
+            await ChatReplyRecovery.clear(currentUser.uid,'regular',sid,requestId);
+            if(result?['status']=='cancelled' && _activeAiRequestId==null && _canShowChatNotice)_showCenterToast(l10n.chat_stop_generating_msg);
+          }
+        }
+      }
     } catch (e) {
       // 取消通知失敗不重新開啟生成畫面。
       debugPrint(
@@ -7401,7 +7450,7 @@ class _ChatPageState extends State<ChatPage> {
     }
     // 聊天室底部有輸入框與鍵盤，floating SnackBar 若再加大 bottom margin
     // 可能會被 Flutter 判定已經被推到畫面外。改用 App 既有的 root Overlay Toast。
-    if (!mounted) return;
+    if (!_canShowChatNotice) return;
 
     ToastUtils.showCenterToast(
       context,
@@ -7610,14 +7659,14 @@ class _ChatPageState extends State<ChatPage> {
 
   String? _storySummaryRoomKey() {
     final uid = FirebaseAuth.instance.currentUser?.uid;
-    final sid = (_sessionId ?? widget.sessionId ?? '').trim();
+    final sid = (_sessionId ?? _replyWidget.sessionId ?? '').trim();
     if (uid == null || uid != _userId || sid.isEmpty ||
         _sessionDocRef?.id != sid) return null;
     return '$uid/$sid';
   }
 
   void _scheduleStorySummary() {
-    if (widget.isTestMode) return;
+    if (_replyWidget.isTestMode) return;
     final key = _storySummaryRoomKey();
     if (key == null) return;
     final pending = (_pendingStorySummaryTurns[key] ?? 0) + 1;
@@ -7628,7 +7677,7 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> _triggerStorySummary({bool onEntry = false}) async {
-    if (widget.isTestMode) return;
+    if (_replyWidget.isTestMode) return;
     final user = FirebaseAuth.instance.currentUser;
     final roomKey = _storySummaryRoomKey();
     if (roomKey == null || _storySummaryInFlightRooms.contains(roomKey)) return;
@@ -7647,8 +7696,8 @@ class _ChatPageState extends State<ChatPage> {
     final String? summarySessionId =
     (_sessionId != null && _sessionId!.trim().isNotEmpty)
         ? _sessionId!.trim()
-        : (widget.sessionId != null && widget.sessionId!.trim().isNotEmpty)
-        ? widget.sessionId!.trim()
+        : (_replyWidget.sessionId != null && _replyWidget.sessionId!.trim().isNotEmpty)
+        ? _replyWidget.sessionId!.trim()
         : null;
 
     // 沒有真實聊天室 ID 時不建立摘要，避免不同房間混在一起
@@ -7659,7 +7708,7 @@ class _ChatPageState extends State<ChatPage> {
       return;
     }
 
-    final summaryCharacterId = widget.characterId;
+    final summaryCharacterId = _replyWidget.characterId;
     final summaryCharacterName = _currentCharacter.name;
     final summaryPlayerName = _playerNickname;
     _storySummaryBackfillTimer?.cancel();
@@ -12589,11 +12638,9 @@ class _ChatPageState extends State<ChatPage> {
                       final snapshotData = snapshot.data!;
                       if (!identical(snapshotData, _lastParsedMessageSnapshot) ||
                           _lastParsedCancelledCount != _cancelledAiRequestIds.length) {
-                        _localMessages = snapshotData.docs.where((doc) {
-                          final data = doc.data() as Map<String, dynamic>;
-                          final requestId = (data['clientRequestId'] ?? '').toString();
-                          return !_cancelledAiRequestIds.contains(requestId);
-                        }).map(ChatMessage.fromFirestore).toList();
+                        // A local stop request can lose the race with the atomic commit.
+                        // Persisted replies must remain visible; only stale HTTP callbacks are ignored.
+                        _localMessages = snapshotData.docs.map(ChatMessage.fromFirestore).toList();
                         _lastParsedMessageSnapshot = snapshotData;
                         _lastParsedCancelledCount = _cancelledAiRequestIds.length;
                         _entryPreviewMessages = [];

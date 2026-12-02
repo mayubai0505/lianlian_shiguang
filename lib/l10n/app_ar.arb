@@ -7714,5 +7714,27 @@
     }
   },
   "character_edit_confirm_voice_selection_message_save_failed_select": "========== فشل حفظ اختيار Voice Bank ==========",
-  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== فشل اختيار صوت Voice Bank =========="
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== فشل اختيار صوت Voice Bank ==========",
+  "sharedWorkUnavailable": "لا يمكن فتح هذا العمل. ربما أُلغي نشره أو حدثت مشكلة في الاتصال.",
+  "sharedWorkCopyLink": "نسخ الرابط",
+  "sharedWorkCopied": "تم نسخ رابط العمل",
+  "sharedWorkCopyFailed": "تعذّر نسخ الرابط",
+  "sharedWorkSignIn": "سجّل الدخول لتبدأ قصتك!",
+  "sharedWorkEnterWorld": "ادخل العالم",
+  "statusMasterLabelText": "تفعيل شريط الحالة",
+  "statusMasterDescriptionText": "يشمل شريط الحالة المخصص الذي أعدّه المنشئ. تستمر القصة حتى عند إخفائه.",
+  "worldModeSyncFailed": "حُفظ الوضع على هذا الجهاز، لكن المزامنة بين الأجهزة فشلت. أعد الاتصال ثم اختره مجدداً.",
+  "worldReplyUnconfirmed": "لم يتم تأكيد هذا الرد بعد.",
+  "worldReplyRetrySame": "لم يتم تأكيد الرد الجديد. أعد محاولة الطلب نفسه لتجنب خصم الزهور مرتين.",
+  "worldRoomMismatch": "بيانات الغرفة غير متطابقة. توقف التحميل لتجنب عرض قصة أخرى. حاول مرة أخرى لاحقاً.",
+  "worldResetWait": "انتظر انتهاء الرد الحالي قبل إعادة ضبط الذاكرة.",
+  "worldResetFailed": "تعذّرت إعادة ضبط الذاكرة. حاول مرة أخرى لاحقاً.",
+  "worldStatusSaveFailed": "تعذّر حفظ إعدادات شريط الحالة. حاول مرة أخرى لاحقاً.",
+  "worldProfileSynced": "تمت مزامنة ملفك في العالم وسيُستخدم في المحادثة التالية مع الذكاء الاصطناعي.",
+  "sharedWorkStoryBegins": "قصتك تبدأ هنا.",
+  "sharedWorkOpenApp": "فتح تطبيق ليانليان شيغوانغ",
+  "sharedWorkAndroidHint": "افتح العمل في التطبيق المثبّت أو ثبّت التطبيق من Google Play.",
+  "sharedWorkGooglePlay": "فتح Google Play",
+  "sharedWorkDownloadApp": "تنزيل تطبيق ليانليان شيغوانغ",
+  "sharedWorkReadFailed": "تعذّر تحميل العمل الآن. حاول مرة أخرى لاحقاً."
 }

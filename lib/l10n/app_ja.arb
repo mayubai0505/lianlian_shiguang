@@ -7654,5 +7654,27 @@
     }
   },
   "character_edit_confirm_voice_selection_message_save_failed_select": "========== Voice Bank の選択内容の保存に失敗しました ==========",
-  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Voice Bank の音声選択に失敗しました =========="
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Voice Bank の音声選択に失敗しました ==========",
+  "sharedWorkUnavailable": "作品を開けません。公開終了、または通信エラーの可能性があります。",
+  "sharedWorkCopyLink": "リンクをコピー",
+  "sharedWorkCopied": "作品リンクをコピーしました",
+  "sharedWorkCopyFailed": "リンクをコピーできませんでした",
+  "sharedWorkSignIn": "ログインして物語を始めよう！",
+  "sharedWorkEnterWorld": "世界へ入る",
+  "statusMasterLabelText": "ステータス欄を表示",
+  "statusMasterDescriptionText": "クリエイター設定のステータス欄も含みます。非表示でも物語は進行します。",
+  "worldModeSyncFailed": "モードは端末に保存されましたが、端末間の同期に失敗しました。接続後にもう一度選択してください。",
+  "worldReplyUnconfirmed": "今回の返信はまだ確認できていません。",
+  "worldReplyRetrySame": "新しい返信が未確認です。お花の二重消費を防ぐため、同じリクエストを再試行してください。",
+  "worldRoomMismatch": "ルーム情報が一致しないため、別の物語の表示を防ぐ目的で読み込みを停止しました。後でもう一度お試しください。",
+  "worldResetWait": "現在の返信が完了してから記憶をリセットしてください。",
+  "worldResetFailed": "記憶のリセットに失敗しました。後でもう一度お試しください。",
+  "worldStatusSaveFailed": "ステータス欄の設定を保存できませんでした。後でもう一度お試しください。",
+  "worldProfileSynced": "世界のプロフィールが同期されました。次のAI会話に反映されます。",
+  "sharedWorkStoryBegins": "あなたの物語はここから始まります。",
+  "sharedWorkOpenApp": "恋恋拾光アプリを開く",
+  "sharedWorkAndroidHint": "インストール済みなら作品紹介を開きます。未インストールの場合はGoogle Playへ進みます。",
+  "sharedWorkGooglePlay": "Google Playを開く",
+  "sharedWorkDownloadApp": "恋恋拾光アプリをダウンロード",
+  "sharedWorkReadFailed": "作品を読み込めませんでした。後でもう一度お試しください。"
 }

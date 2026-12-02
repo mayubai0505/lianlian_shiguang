@@ -43,6 +43,10 @@ function isSafetyFailure(error) {
 }
 // Both regular chat and world tiers share one decision table.
 function mayFallbackProvider(error, signal) {
+  // PROVIDER_FAILURE_DETAILS_V1_2
+  const {explicitRefusal,explicitOperational403}=require('./provider_failure_details');
+  if (!error || signal?.aborted || isCancelled(error,signal) || ['PLAYER_CANCELLED','PLAYER_DISCONNECTED'].includes(error.code) || ['PLAYER_CANCELLED','PLAYER_DISCONNECTED'].includes(error.message) || isSafetyFailure(error) || explicitRefusal(error)) return false;
+  if (explicitOperational403(error)) return true;
   return classifyProviderFailure(error, signal).allowFallback;
 }
 function classifyProviderFailure(error, signal) {

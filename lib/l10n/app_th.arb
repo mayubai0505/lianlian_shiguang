@@ -7603,5 +7603,27 @@
     }
   },
   "character_edit_confirm_voice_selection_message_save_failed_select": "========== บันทึกการเลือก Voice Bank ไม่สำเร็จ ==========",
-  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== เลือกเสียง Voice Bank ไม่สำเร็จ =========="
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== เลือกเสียง Voice Bank ไม่สำเร็จ ==========",
+  "sharedWorkUnavailable": "ไม่สามารถเปิดผลงานนี้ได้ อาจยกเลิกการเผยแพร่แล้วหรือเครือข่ายมีปัญหา",
+  "sharedWorkCopyLink": "คัดลอกลิงก์",
+  "sharedWorkCopied": "คัดลอกลิงก์ผลงานแล้ว",
+  "sharedWorkCopyFailed": "ไม่สามารถคัดลอกลิงก์ได้",
+  "sharedWorkSignIn": "เข้าสู่ระบบเพื่อเริ่มเรื่องราวของคุณ!",
+  "sharedWorkEnterWorld": "เข้าสู่โลก",
+  "statusMasterLabelText": "เปิดแถบสถานะ",
+  "statusMasterDescriptionText": "รวมแถบสถานะที่ผู้สร้างกำหนดเอง เรื่องราวยังดำเนินต่อแม้ซ่อนแถบนี้",
+  "worldModeSyncFailed": "บันทึกโหมดบนอุปกรณ์นี้แล้ว แต่ซิงค์ระหว่างอุปกรณ์ไม่สำเร็จ โปรดเชื่อมต่อใหม่แล้วเลือกอีกครั้ง",
+  "worldReplyUnconfirmed": "ยังไม่ได้ยืนยันคำตอบรอบนี้",
+  "worldReplyRetrySame": "ยังไม่ได้ยืนยันคำตอบใหม่ โปรดลองคำขอเดิมอีกครั้งเพื่อป้องกันการหักดอกไม้ซ้ำ",
+  "worldRoomMismatch": "ข้อมูลห้องไม่ตรงกัน จึงหยุดโหลดเพื่อป้องกันการแสดงเรื่องราวอื่น โปรดลองใหม่ภายหลัง",
+  "worldResetWait": "โปรดรอคำตอบปัจจุบันให้เสร็จก่อนรีเซ็ตความทรงจำ",
+  "worldResetFailed": "รีเซ็ตความทรงจำไม่สำเร็จ โปรดลองใหม่ภายหลัง",
+  "worldStatusSaveFailed": "บันทึกการตั้งค่าแถบสถานะไม่สำเร็จ โปรดลองใหม่ภายหลัง",
+  "worldProfileSynced": "ซิงค์โปรไฟล์โลกแล้ว และจะใช้ในการสนทนากับ AI ครั้งถัดไป",
+  "sharedWorkStoryBegins": "เรื่องราวของคุณเริ่มต้นที่นี่",
+  "sharedWorkOpenApp": "เปิดแอป Lianlian Shiguang",
+  "sharedWorkAndroidHint": "เปิดผลงานในแอปที่ติดตั้งแล้ว หรือติดตั้งจาก Google Play",
+  "sharedWorkGooglePlay": "เปิด Google Play",
+  "sharedWorkDownloadApp": "ดาวน์โหลดแอป Lianlian Shiguang",
+  "sharedWorkReadFailed": "ไม่สามารถโหลดผลงานได้ในขณะนี้ โปรดลองใหม่ภายหลัง"
 }

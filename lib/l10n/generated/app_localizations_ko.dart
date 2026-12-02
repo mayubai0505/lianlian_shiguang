@@ -13903,4 +13903,76 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get legal_web_open_document => '공식 문서 열기';
+
+  @override
+  String get sharedWorkUnavailable =>
+      '작품을 열 수 없습니다. 공개가 중단되었거나 네트워크에 문제가 있을 수 있습니다.';
+
+  @override
+  String get sharedWorkCopyLink => '링크 복사';
+
+  @override
+  String get sharedWorkCopied => '작품 링크를 복사했습니다';
+
+  @override
+  String get sharedWorkCopyFailed => '링크를 복사할 수 없습니다';
+
+  @override
+  String get sharedWorkSignIn => '로그인하고 이야기를 시작하세요!';
+
+  @override
+  String get sharedWorkEnterWorld => '세계로 들어가기';
+
+  @override
+  String get statusMasterLabelText => '상태 표시줄 사용';
+
+  @override
+  String get statusMasterDescriptionText =>
+      '창작자가 설정한 상태 표시줄도 포함됩니다. 숨겨도 이야기는 계속 진행됩니다.';
+
+  @override
+  String get worldModeSyncFailed =>
+      '모드는 기기에 저장되었지만 기기 간 동기화에 실패했습니다. 연결 후 다시 선택해 주세요.';
+
+  @override
+  String get worldReplyUnconfirmed => '이번 답변은 아직 확인되지 않았습니다.';
+
+  @override
+  String get worldReplyRetrySame =>
+      '새 답변이 확인되지 않았습니다. 꽃이 중복 차감되지 않도록 같은 요청을 다시 시도해 주세요.';
+
+  @override
+  String get worldRoomMismatch =>
+      '방 정보가 일치하지 않아 다른 이야기가 표시되지 않도록 로딩을 중단했습니다. 잠시 후 다시 시도해 주세요.';
+
+  @override
+  String get worldResetWait => '현재 답변이 끝난 후 기억을 초기화해 주세요.';
+
+  @override
+  String get worldResetFailed => '기억 초기화에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+
+  @override
+  String get worldStatusSaveFailed => '상태 표시줄 설정 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+
+  @override
+  String get worldProfileSynced => '세계 프로필이 동기화되어 다음 AI 대화에 반영됩니다.';
+
+  @override
+  String get sharedWorkStoryBegins => '당신만의 이야기가 여기서 시작됩니다.';
+
+  @override
+  String get sharedWorkOpenApp => '연련습광 앱 열기';
+
+  @override
+  String get sharedWorkAndroidHint =>
+      '앱이 설치되어 있으면 작품 소개를 엽니다. 설치되어 있지 않으면 Google Play로 이동하세요.';
+
+  @override
+  String get sharedWorkGooglePlay => 'Google Play 열기';
+
+  @override
+  String get sharedWorkDownloadApp => '연련습광 앱 다운로드';
+
+  @override
+  String get sharedWorkReadFailed => '작품을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.';
 }

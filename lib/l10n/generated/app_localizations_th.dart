@@ -14431,4 +14431,79 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get legal_web_open_document => 'เปิดเอกสารอย่างเป็นทางการ';
+
+  @override
+  String get sharedWorkUnavailable =>
+      'ไม่สามารถเปิดผลงานนี้ได้ อาจยกเลิกการเผยแพร่แล้วหรือเครือข่ายมีปัญหา';
+
+  @override
+  String get sharedWorkCopyLink => 'คัดลอกลิงก์';
+
+  @override
+  String get sharedWorkCopied => 'คัดลอกลิงก์ผลงานแล้ว';
+
+  @override
+  String get sharedWorkCopyFailed => 'ไม่สามารถคัดลอกลิงก์ได้';
+
+  @override
+  String get sharedWorkSignIn => 'เข้าสู่ระบบเพื่อเริ่มเรื่องราวของคุณ!';
+
+  @override
+  String get sharedWorkEnterWorld => 'เข้าสู่โลก';
+
+  @override
+  String get statusMasterLabelText => 'เปิดแถบสถานะ';
+
+  @override
+  String get statusMasterDescriptionText =>
+      'รวมแถบสถานะที่ผู้สร้างกำหนดเอง เรื่องราวยังดำเนินต่อแม้ซ่อนแถบนี้';
+
+  @override
+  String get worldModeSyncFailed =>
+      'บันทึกโหมดบนอุปกรณ์นี้แล้ว แต่ซิงค์ระหว่างอุปกรณ์ไม่สำเร็จ โปรดเชื่อมต่อใหม่แล้วเลือกอีกครั้ง';
+
+  @override
+  String get worldReplyUnconfirmed => 'ยังไม่ได้ยืนยันคำตอบรอบนี้';
+
+  @override
+  String get worldReplyRetrySame =>
+      'ยังไม่ได้ยืนยันคำตอบใหม่ โปรดลองคำขอเดิมอีกครั้งเพื่อป้องกันการหักดอกไม้ซ้ำ';
+
+  @override
+  String get worldRoomMismatch =>
+      'ข้อมูลห้องไม่ตรงกัน จึงหยุดโหลดเพื่อป้องกันการแสดงเรื่องราวอื่น โปรดลองใหม่ภายหลัง';
+
+  @override
+  String get worldResetWait => 'โปรดรอคำตอบปัจจุบันให้เสร็จก่อนรีเซ็ตความทรงจำ';
+
+  @override
+  String get worldResetFailed => 'รีเซ็ตความทรงจำไม่สำเร็จ โปรดลองใหม่ภายหลัง';
+
+  @override
+  String get worldStatusSaveFailed =>
+      'บันทึกการตั้งค่าแถบสถานะไม่สำเร็จ โปรดลองใหม่ภายหลัง';
+
+  @override
+  String get worldProfileSynced =>
+      'ซิงค์โปรไฟล์โลกแล้ว และจะใช้ในการสนทนากับ AI ครั้งถัดไป';
+
+  @override
+  String get sharedWorkStoryBegins => 'เรื่องราวของคุณเริ่มต้นที่นี่';
+
+  @override
+  String get sharedWorkOpenApp => 'เปิดแอป Lianlian Shiguang';
+
+  @override
+  String get sharedWorkAndroidHint =>
+      'เปิดผลงานในแอปที่ติดตั้งแล้ว หรือติดตั้งจาก Google Play';
+
+  @override
+  String get sharedWorkGooglePlay => 'เปิด Google Play';
+
+  @override
+  String get sharedWorkDownloadApp => 'ดาวน์โหลดแอป Lianlian Shiguang';
+
+  @override
+  String get sharedWorkReadFailed =>
+      'ไม่สามารถโหลดผลงานได้ในขณะนี้ โปรดลองใหม่ภายหลัง';
 }

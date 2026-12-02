@@ -1,5 +1,6 @@
 import '../widgets/latest_message_arrow.dart';
 import '../services/chat_status_display.dart';
+import '../services/chat_reply_recovery.dart';
 import 'package:lianlian_shiguang/l10n/app_l10n.dart';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
 import 'dart:async';
@@ -52,7 +53,31 @@ class WorldChatPage extends StatefulWidget {
   State<WorldChatPage> createState() => _WorldChatPageState();
 }
 
+// A write belongs to the authenticated room, not the lifetime of a route.
+class _WorldActiveWrite {
+  _WorldActiveWrite(this.id, this.action, this.playerText);
+  final String id;
+  final String action;
+  // Only retained in memory during the current request. Never persisted to prefs.
+  final String playerText;
+  List<dynamic> committedMessages = const [];
+  final Completer<void> done = Completer<void>();
+}
+
 class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserver {
+  static final Map<String, _WorldActiveWrite> _activeWorldWrites = {};
+  static String _worldWriteKey(String uid, String sid) => '$uid:$sid';
+  _WorldActiveWrite? get _roomActiveWrite {
+    final uid = _modeOwnerUid;
+    final sid = _sessionId;
+    if (uid == null || sid == null) return null;
+    return _activeWorldWrites[_worldWriteKey(uid, sid)];
+  }
+  bool get _worldWriteBusy => _sending || _roomActiveWrite != null;
+  bool get _canSubmitWorldWrite => mounted && !_loading && !_worldWriteBusy &&
+      _sessionId != null && _modeOwnerUid != null &&
+      FirebaseAuth.instance.currentUser?.uid == _modeOwnerUid;
+
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final _focus = FocusNode();
@@ -175,7 +200,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         .then<void>((_) {}, onError: (Object error, StackTrace stack) {
       debugPrint('世界觀模式雲端儲存失敗：$error');
       if (mounted && FirebaseAuth.instance.currentUser?.uid == _modeOwnerUid) {
-        _showCenterNotice('模式已在本機保留，但跨裝置同步失敗，請連線後重新選擇一次。', isError: true);
+        _showCenterNotice(appL10n.worldModeSyncFailed, isError: true);
       }
     }).whenComplete(() { _pendingModeCloudWrites--; }));
   }
@@ -212,7 +237,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   Map<String,String> _npcs = {};
   Map<String,String> _names = {};
   late final HttpsCallable _api = FirebaseFunctions.instanceFor(region:'asia-east1')
-      .httpsCallable('worldPrivateTest', options: HttpsCallableOptions(timeout:const Duration(seconds:170)));
+      .httpsCallable('worldPrivateTest', options: HttpsCallableOptions(timeout:const Duration(seconds:205)));
 
   @override
   void initState() {
@@ -237,6 +262,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _listenMessages(_sessionId!);
+        unawaited(_restoreWorldReply(_sessionId!));
         _scrollToLatest();
       });
     } else {
@@ -298,6 +324,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       if (_messages.isNotEmpty) _loading = false;
       setState(() {});
       _listenMessages(sid);
+      unawaited(_restoreWorldReply(sid));
       _scrollToLatest();
     } catch (e) {
       // 磁碟快取不是必需項：不存在、關閉或損毀時走原本首次讀取。
@@ -331,6 +358,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if(state!=AppLifecycleState.resumed) { _centerNotice?.remove();_centerNotice?.dispose();_centerNotice=null;return; }
     if (state == AppLifecycleState.resumed && !_sending && mounted) {
       unawaited(_refreshModeOnResume());
     }
@@ -417,17 +445,24 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   bool _hasCommittedAiReply(String? requestId) {
     if (requestId == null || requestId.isEmpty) return false;
-    return _messages.any((m) => m is Map &&
-        m['id'] == 'ai_$requestId' && m['sender'] == 'ai');
+    return _messages.any((m) => m is Map && m['sender']=='ai' &&
+        (m['id']=='ai_$requestId' || m['regenerationRequestId']==requestId) &&
+        (m['segments'] as List? ?? const []).whereType<Map>().any((segment) => (segment['text'] ?? '').toString().trim().isNotEmpty));
   }
 
+  bool _hasWorldPlayerMessage(String requestId) => _messages.any((m) =>
+      m is Map && m['id'] == requestId && m['sender'] == 'user' &&
+      (m['text'] ?? '').toString().trim().isNotEmpty);
+
+  bool _hasCommittedWorldTurn(String requestId) => _hasCommittedAiReply(requestId) &&
+      (!requestId.startsWith('m_') || _hasWorldPlayerMessage(requestId));
+
   void _confirmPendingMessageFromServer(String requestId) {
-    if (_pendingRequestId != requestId || !_hasCommittedAiReply(requestId)) return;
-    final submittedText = _pendingRequestText;
-    if (submittedText != null && _input.text == submittedText) {
-      _input.clear();
-      _clearDraftNow();
-    }
+    if (_pendingRequestId != requestId || !_hasCommittedWorldTurn(requestId)) return;
+    final uid=_modeOwnerUid;final sid=_sessionId;
+    if(uid!=null&&sid!=null)unawaited(ChatReplyRecovery.clear(uid,'world',sid,requestId));
+    // The composer was cleared at submission. Never erase a new draft,
+    // even if the player happened to type the same text again.
     _pendingRequestId = null;
     _pendingRequestText = null;
     _pendingVisible = false;
@@ -662,8 +697,17 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
           ...Map<String, dynamic>.from(raw),
         };
       } else {
-        positions[id] = merged.length;
-        merged.add(raw);
+        final aiIndex = raw['sender'] == 'user' ? positions['ai_$id'] : null;
+        if (aiIndex != null) {
+          merged.insert(aiIndex, raw);
+          for (final key in positions.keys.toList()) {
+            if (positions[key]! >= aiIndex) positions[key] = positions[key]! + 1;
+          }
+          positions[id] = aiIndex;
+        } else {
+          positions[id] = merged.length;
+          merged.add(raw);
+        }
       }
     }
     // 與既有 200 筆聊天室視窗一致；新回合追加在後，不改動舊訊息順序。
@@ -786,7 +830,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         .collection('messages')
         .orderBy('timestamp', descending: true).limit(200)
         .snapshots().listen((snapshot) {
-      if (!mounted) return;
+      if (!mounted || _sessionId != sessionId || FirebaseAuth.instance.currentUser?.uid != _modeOwnerUid) return;
       final docs = snapshot.docs.toList().reversed.toList();
       // The user and AI message of one request share a server timestamp.
       // Firestore's ID tie-break otherwise places ai_ before the user input.
@@ -806,11 +850,12 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         if (_pendingRequestId != null) {
           _confirmPendingMessageFromServer(_pendingRequestId!);
         }
-        _hasStreamData = true;
+        _hasStreamData = !snapshot.metadata.isFromCache;
         _error = '';
         // The server has committed this exact request. Do not show two user bubbles.
-        if (_pendingRequestId != null && next.any((m) => m['id'] == _pendingRequestId)) {
-          _pendingVisible = false;
+        if (_pendingRequestId != null) {
+          _pendingVisible = (_pendingRequestText ?? '').isNotEmpty &&
+              !_hasWorldPlayerMessage(_pendingRequestId!);
         }
         // The matching AI reply is already committed to Firestore.
         // Stop showing the generating indicator even if the callable response
@@ -861,7 +906,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   // Best-effort idle summary when the user leaves the world chat.
   // The server applies minimum-turn rules and an idempotent lease.
   void _requestExitSummary() {
-    if (_sessionId == null || _sending || _loading) return;
+    if (_sessionId == null || _worldWriteBusy || _loading) return;
     unawaited(FirebaseFunctions.instanceFor(region: 'asia-east1')
         .httpsCallable('worldStoryMemory', options: HttpsCallableOptions(timeout: const Duration(seconds: 120)))
         .call({'worldId': widget.worldId, if (widget.sessionId != null) 'sessionId':widget.sessionId, 'action': 'generate'})
@@ -899,7 +944,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   /// 世界觀聊天室統一使用畫面中央提示，不使用底部 SnackBar。
   void _showCenterNotice(String message, {bool isError = false}) {
-    if (!mounted) return;
+    if (!mounted || ModalRoute.of(context)?.isCurrent==false || WidgetsBinding.instance.lifecycleState!=AppLifecycleState.resumed || FirebaseAuth.instance.currentUser?.uid!=_modeOwnerUid) return;
     _centerNotice?.remove();
     _centerNotice?.dispose();
     _centerNotice = null;
@@ -953,19 +998,23 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   Future<void> _stopWorldGeneration() async {
     final requestId = _pendingRequestId;
-    if (!_sending || _stoppingGeneration || requestId == null) return;
+    final sidAtStop = _sessionId;
+    final uidAtStop = _modeOwnerUid;
+    if (!mounted || !_sending || _stoppingGeneration || requestId == null || sidAtStop == null || uidAtStop == null || FirebaseAuth.instance.currentUser?.uid != uidAtStop) return;
     setState(() => _stoppingGeneration = true);
     try {
       final result = await _api.call({
         'worldId': widget.worldId,
-        if (widget.sessionId != null) 'sessionId': widget.sessionId,
+        'sessionId': sidAtStop,
         'action': 'cancel',
         'requestId': requestId,
       });
-      if (!mounted) return;
+      if (!mounted || _sessionId != sidAtStop || FirebaseAuth.instance.currentUser?.uid != uidAtStop || _pendingRequestId != requestId) return;
       final cancelled = (result.data as Map?)?['cancelled'] == true;
       if (cancelled) {
         _cancelledLocalRequests.add(requestId);
+        final uid=_modeOwnerUid;final sid=_sessionId;
+        if(uid!=null&&sid!=null)unawaited(ChatReplyRecovery.clear(uid,'world',sid,requestId));
         setState(() {
           _sending = false;
           _pendingVisible = false;
@@ -978,7 +1027,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         _showCenterNotice(AppLocalizations.of(context)!.world_chat_cannot_stop1);
       }
     } on FirebaseFunctionsException catch (e) {
-      if (mounted) _showCenterNotice('停止失敗：${e.message ?? '請再試一次'}', isError: true);
+      if (mounted) _showCenterNotice(appL10n.world_chat_stop_retry1, isError: true);
     } catch (e) {
       if (mounted) _showCenterNotice(AppLocalizations.of(context)!.world_chat_stop_retry1, isError: true);
     } finally {
@@ -986,34 +1035,166 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     }
   }
 
-  Future<void> _run(String action, {String message='', bool silent=false, Map<String,dynamic>? interaction}) async {
-    if(action=='send' || action=='interact' || action=='regenerate' || action=='continue') {
-      if(_sending || _loading)return;
-      setState(() { _sending = true; _pendingFailed = false; });
-      // Sending is followed by a message/layout update; avoid a second scroll
-      // before the new bubble has been laid out.
+  bool _recoveringWorldReply=false;
+  Future<void> _restoreWorldReply(String sid) async {
+    final uid=_modeOwnerUid;
+    if(uid==null || !mounted || _recoveringWorldReply || _sending || _sessionId!=sid || FirebaseAuth.instance.currentUser?.uid!=uid)return;
+    // Re-entry can occur before the old route finishes persisting its ID.
+    // Join that existing in-process write; never start another writer here.
+    final active = _activeWorldWrites[_worldWriteKey(uid, sid)];
+    if (active != null) {
+      if (_pendingRequestId != null && _pendingRequestId != active.id) return;
+      if (_hasCommittedWorldTurn(active.id)) return;
+      setState(() {
+        _pendingRequestId = active.id;
+        _pendingRequestText = active.action == 'send' ? active.playerText : null;
+        _pendingVisible = active.action == 'send' && active.playerText.isNotEmpty &&
+            !_hasWorldPlayerMessage(active.id);
+        _sending = !_hasCommittedAiReply(active.id);
+        _pendingFailed = false;
+      });
+      await active.done.future;
+      if (!mounted || _sessionId != sid || FirebaseAuth.instance.currentUser?.uid != uid ||
+          (_pendingRequestId != null && _pendingRequestId != active.id)) return;
+      setState(() {
+        // The disposed route can receive the committed response before this
+        // route's Firestore stream. Transfer only this exact committed turn.
+        if (active.committedMessages.isNotEmpty && !_hasCommittedWorldTurn(active.id)) {
+          _messages = _mergeWorldMessageDelta(_messages, active.committedMessages);
+        }
+        _confirmPendingMessageFromServer(active.id);
+        _sending = false;
+      });
+      _cacheCurrentRoom();
+      // Load is read-only. If the callable ended with an uncertain result,
+      // the existing durable receipt recovery will take over after load.
+      await _run('load', silent: true);
+      if (mounted && _sessionId == sid && FirebaseAuth.instance.currentUser?.uid == uid && _pendingRequestId == active.id && !_sending && _roomActiveWrite == null) {
+        final remaining = await ChatReplyRecovery.pending(uid,'world',sid);
+        if (remaining == null && mounted && _sessionId == sid && FirebaseAuth.instance.currentUser?.uid == uid && _pendingRequestId == active.id && !_sending &&
+            (!_hasCommittedAiReply(active.id) || _hasCommittedWorldTurn(active.id))) {
+          setState(() { _pendingRequestId=null; _pendingRequestText=null; _pendingVisible=false; _pendingFailed=false; });
+        }
+      }
+      return;
     }
-    final requestIdAtStart = _pendingRequestId;
+    final p=await ChatReplyRecovery.pending(uid,'world',sid);
+    if(!mounted || _sessionId!=sid || _sending || _recoveringWorldReply || FirebaseAuth.instance.currentUser?.uid!=uid)return;
+    if (_roomActiveWrite != null) { unawaited(_restoreWorldReply(sid)); return; }
+    if (p == null) return;
+    if(_pendingRequestId!=null && _pendingRequestId!=p.id)return;
+    if(_hasCommittedWorldTurn(p.id)) { await ChatReplyRecovery.clear(uid,'world',sid,p.id);if(mounted&&_pendingRequestId==p.id)setState(()=>_confirmPendingMessageFromServer(p.id));return; }
+    setState(() { _pendingRequestId=p.id;_sending=true;_pendingFailed=false; });
+    try { await _recoverWorldReply(uid,sid,p,quiet:true); }
+    finally { if(mounted && _sessionId==sid && (_pendingRequestId==null||_pendingRequestId==p.id))setState(()=>_sending=false); }
+  }
+  Future<bool> _recoverWorldReply(String uid,String sid,PendingChatReply p,{bool quiet=false}) async {
+    if(!mounted || _sessionId!=sid || FirebaseAuth.instance.currentUser?.uid!=uid)return true;
+    if(_hasCommittedWorldTurn(p.id)) { await ChatReplyRecovery.clear(uid,'world',sid,p.id);if(mounted&&_pendingRequestId==p.id)setState(()=>_confirmPendingMessageFromServer(p.id));return true; }
+    _recoveringWorldReply=true;
+    try {
+      final result=await ChatReplyRecovery.wait(uid,'world',sid,p,keepWaiting:()=>mounted && _sessionId==sid && _pendingRequestId==p.id && !_cancelledLocalRequests.contains(p.id));
+      if(!mounted || _sessionId!=sid || FirebaseAuth.instance.currentUser?.uid!=uid || (_pendingRequestId!=null&&_pendingRequestId!=p.id))return true;
+      if(_hasCommittedWorldTurn(p.id)) { await ChatReplyRecovery.clear(uid,'world',sid,p.id);if(mounted&&_pendingRequestId==p.id)setState(()=>_confirmPendingMessageFromServer(p.id));return true; }
+      if(ChatReplyRecovery.isTerminal(result)) {
+        await ChatReplyRecovery.clear(uid,'world',sid,p.id);
+        if(!mounted || (_pendingRequestId!=null && _pendingRequestId!=p.id))return true;
+        if(result?['status']=='success') {
+          // Receipt success is not the same as having both message documents.
+          // Keep the pending ID/text while a read-only history refresh completes.
+          setState(() { _pendingFailed=false;_sending=false;_error=''; });
+          await _run('load',silent:true);
+          if (mounted && _sessionId==sid && FirebaseAuth.instance.currentUser?.uid==uid && _pendingRequestId==p.id) {
+            setState(() => _confirmPendingMessageFromServer(p.id));
+          }
+          return true;
+        }
+        if(result?['status']=='cancelled'||quiet) {
+          setState(() { _pendingRequestId=null;_pendingRequestText=null;_pendingVisible=false;_pendingFailed=false;_sending=false;_error=''; });return true;
+        }
+        return false; // confirmed backend failure; use existing localized error UI
+      }
+      // Unknown is not failed. Retain exact request ID for any explicit retry.
+      if(mounted && _pendingRequestId==p.id)setState(() { _pendingVisible=false;_pendingFailed=true;_error=''; });
+      return true;
+    } finally { _recoveringWorldReply=false; }
+  }
+
+  Future<void> _run(String action, {String message='', bool silent=false, Map<String,dynamic>? interaction}) async {
+    if (!mounted) return;
+    final isWrite=const ['send','interact','regenerate','continue'].contains(action);
+    final requestIdAtStart = isWrite ? _pendingRequestId : null;
+    final uidAtStart = _modeOwnerUid;
+    final sidAtStart = _sessionId;
+    final worldIdAtStart = widget.worldId;
+    final expectedRoomId = widget.sessionId?.trim() ?? '';
+    final apiAtStart = _api;
+    final replyL10n = AppLocalizations.of(context)!;
+    if (uidAtStart == null || FirebaseAuth.instance.currentUser?.uid != uidAtStart) return;
+    final String? writeKey = isWrite && sidAtStart != null ? _worldWriteKey(uidAtStart, sidAtStart) : null;
+    _WorldActiveWrite? activeWrite;
+    if (isWrite) {
+      if (!_canSubmitWorldWrite || requestIdAtStart == null || writeKey == null) return;
+      activeWrite = _WorldActiveWrite(requestIdAtStart, action, action == 'send' ? message : '');
+      _activeWorldWrites[writeKey] = activeWrite;
+      setState(() { _sending = true; _pendingFailed = false; });
+    }
+    // Capture displayed mode, exact room, consent, and input while the route
+    // is alive. No context/widget/controller reads are needed to send later.
+    final payload = <String, dynamic>{
+      if(action=='interact') ...?interaction,
+      'action':action, 'worldId':worldIdAtStart,
+      if(isWrite) 'sessionId':sidAtStart,
+      if(!isWrite && expectedRoomId.isNotEmpty) 'sessionId':expectedRoomId,
+      if(action=='send') 'message':message,
+      if(action=='send' || action=='regenerate' || action=='continue') 'mode':_selectedMode,
+      if(action=='regenerate') 'paidRegenerateConfirmed':_paidRegenerateConfirmed,
+      if(action=='send' || action=='regenerate' || action=='continue') 'birthdayExpectedFree':BirthdayChatService.cachedActive,
+      if(isWrite) 'requestId':requestIdAtStart,
+      if(isWrite) 'responseMode':'delta_v1',
+    };
+    PendingChatReply? pendingAtStart;
+    bool writeCommitted=false;
     final statusRevisionAtStart = _statusSettingsRevision;
     try {
-      // 先恢復偏好，再送出聊天，避免冷啟動時誤用預設模式與費率。
-      await _modeRestoreFuture;
-      if (!mounted) return;
-      final result = await _api.call({
-        'action':action,'worldId':widget.worldId, if (widget.sessionId != null) 'sessionId':widget.sessionId,
-        if(action=='send') 'message':message,
-        if(action=='send' || action=='regenerate' || action=='continue') 'mode':_selectedMode,
-        if(action=='regenerate') 'paidRegenerateConfirmed':_paidRegenerateConfirmed,
-        if(action=='send' || action=='regenerate' || action=='continue') 'birthdayExpectedFree':BirthdayChatService.cachedActive,
-        if(action=='interact') ...?interaction,
-        if(action=='send' || action=='interact' || action=='regenerate' || action=='continue') 'requestId':_pendingRequestId,
-        // 僅新版 App 主動啟用。舊版後端會忽略此欄位並回傳完整訊息。
-        if(action=='send' || action=='interact' || action=='regenerate' || action=='continue') 'responseMode':'delta_v1',
-      });
+      if (isWrite) {
+        pendingAtStart = await ChatReplyRecovery.remember(uidAtStart,'world',sidAtStart!,requestIdAtStart!);
+        // Leaving a page is not cancellation. Only account change or an
+        // explicitly confirmed stop may prevent this accepted submission.
+        if (FirebaseAuth.instance.currentUser?.uid != uidAtStart ||
+            _cancelledLocalRequests.contains(requestIdAtStart)) {
+          await ChatReplyRecovery.clear(uidAtStart,'world',sidAtStart!,requestIdAtStart!);
+          return;
+        }
+      } else {
+        await _modeRestoreFuture;
+        if (!mounted || FirebaseAuth.instance.currentUser?.uid != uidAtStart) return;
+      }
+      final result = await apiAtStart.call(payload);
       final data=Map<String,dynamic>.from(result.data as Map);
+      if(isWrite && requestIdAtStart!=null) {
+        final returned=(data['messages'] as List? ?? const []);
+        writeCommitted=(data['sessionId']?.toString()==sidAtStart) && (returned.any((m)=>m is Map && m['sender']=='ai' && (m['id']=='ai_$requestIdAtStart'||m['regenerationRequestId']==requestIdAtStart)) || (mounted && _sessionId==sidAtStart && _hasCommittedAiReply(requestIdAtStart)));
+        if (writeCommitted && activeWrite != null) {
+          // Retain only authoritative response documents belonging to this turn.
+          final exact = returned.where((m) => m is Map &&
+              ((m['sender'] == 'user' && m['id'] == requestIdAtStart) ||
+               (m['sender'] == 'ai' && (m['id'] == 'ai_$requestIdAtStart' ||
+                   m['regenerationRequestId'] == requestIdAtStart)))).toList();
+          final hasAi = exact.any((m) => m is Map && m['sender'] == 'ai');
+          final hasUser = exact.any((m) => m is Map && m['sender'] == 'user');
+          if (hasAi && (!requestIdAtStart.startsWith('m_') || hasUser)) {
+            activeWrite.committedMessages = exact;
+          }
+        }
+        if(writeCommitted && uidAtStart!=null && sidAtStart!=null)await ChatReplyRecovery.clear(uidAtStart,'world',sidAtStart,requestIdAtStart);
+        if(!writeCommitted)throw FormatException(replyL10n.worldReplyUnconfirmed);
+      }
       final isMessageDelta = data['responseMode'] == 'delta_v1';
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != uidAtStart ||
+          (isWrite && _sessionId != sidAtStart) ||
+          (requestIdAtStart != null && _cancelledLocalRequests.contains(requestIdAtStart))) return;
       _traceWorldText('callable', List<dynamic>.from(data['messages'] as List? ?? []));
-      if (!mounted || (requestIdAtStart != null && _cancelledLocalRequests.contains(requestIdAtStart))) return;
       // Firestore may confirm turn A before its callable returns. If the player
       // already started turn B, A's late response must not clear B's pending ID,
       // hide B's bubble, or apply an older message snapshot over B.
@@ -1025,7 +1206,6 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       }
       // Explicitly opened rooms MUST never silently fall back to the legacy world room.
       // Reject the response before preloading images, applying messages or switching listeners.
-      final expectedRoomId = widget.sessionId?.trim() ?? '';
       final returnedRoomId = (data['sessionId'] ?? '').toString().trim();
       if (expectedRoomId.isNotEmpty && returnedRoomId != expectedRoomId) {
         _messageSubscription?.cancel();
@@ -1035,7 +1215,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
           _sending = false;
           _messages = [];
           _hasStreamData = false;
-          _error = '房間資料不一致，為避免顯示其他劇情，已停止載入。請確認世界觀後端已更新。';
+          _error = replyL10n.worldRoomMismatch;
         });
         debugPrint('世界觀房間不一致: expected=$expectedRoomId, returned=$returnedRoomId, action=$action');
         return;
@@ -1051,7 +1231,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         if (!replyInResponse && !_hasCommittedAiReply(requestIdAtStart)) {
           debugPrint('[WORLD_CONTINUE_UNCONFIRMED] requestId=$requestIdAtStart '
               'returnedMessages=${returned.length}');
-          throw const FormatException('尚未確認本輪新回覆，請重試同一筆請求以避免重複扣花。');
+          throw FormatException(replyL10n.worldReplyRetrySame);
         }
       }
       final npcs = <String,String>{};
@@ -1095,6 +1275,22 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
           _messages = isMessageDelta && _sessionId == sid
               ? _mergeWorldMessageDelta(_messages, responseMessages)
               : responseMessages;
+        } else if (action == 'load' && _pendingRequestId != null &&
+            !_hasCommittedWorldTurn(_pendingRequestId!)) {
+          final id = _pendingRequestId!;
+          final exact = (data['messages'] as List? ?? const []).where((m) =>
+              m is Map && ((m['sender']=='user' && m['id']==id) ||
+              (m['sender']=='ai' && (m['id']=='ai_$id' || m['regenerationRequestId']==id)))).toList();
+          if (exact.any((m) => m is Map && m['sender']=='ai') &&
+              (!id.startsWith('m_') || exact.any((m) => m is Map && m['sender']=='user'))) {
+            _messages = _mergeWorldMessageDelta(_messages, exact);
+          }
+        }
+        if (action == 'load' && _pendingRequestId != null) {
+          _confirmPendingMessageFromServer(_pendingRequestId!);
+          if (_pendingRequestId != null && _hasWorldPlayerMessage(_pendingRequestId!)) {
+            _pendingVisible = false;
+          }
         }
         _npcs=npcs;_names=names;_loading=false;_error='';
       });
@@ -1107,6 +1303,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         unawaited(_rememberWorldRoom());
         if (action == 'load') {
           _serverLoadCompleted = true;
+          unawaited(_restoreWorldReply(sid));
           // Session ID 可復原 Firestore 的裝置離線快取；不儲存明文對話。
           unawaited(SharedPreferences.getInstance().then(
                 (prefs) => prefs.setString(_roomSessionPrefKey, sid),
@@ -1120,39 +1317,41 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         final serverMessages = List<dynamic>.from(data['messages'] as List? ?? []);
         // `continue` has to confirm its own AI message, not merely any old
         // history. Regeneration legitimately updates an existing AI message.
-        final confirmed = action == 'regenerate' ||
-            (action == 'continue'
-                ? (requestIdAtStart != null &&
-                    (serverMessages.any((m) => m is Map &&
-                        m['id'] == 'ai_$requestIdAtStart' && m['sender'] == 'ai') ||
-                     _hasCommittedAiReply(requestIdAtStart)))
-                : serverMessages.any((m) => m is Map && m['id'] == requestIdAtStart));
+        final confirmed = writeCommitted;
         if (confirmed) {
           setState(() {
             _pendingVisible = false;
             // Fallback when the Firestore listener has not delivered the new pair yet.
-            if (action == 'regenerate' || action == 'continue' || !_messages.any((m) => m is Map && m['id'] == _pendingRequestId)) {
+            if (action == 'regenerate' || action == 'continue' || (requestIdAtStart != null && !_hasCommittedWorldTurn(requestIdAtStart))) {
               _messages = isMessageDelta && _sessionId == sid
                   ? _mergeWorldMessageDelta(_messages, serverMessages)
                   : serverMessages;
             }
           });
         }
-        // The input was cleared immediately on send. Never clear text typed afterwards.
-        if (action == 'send' && _pendingRequestText != null &&
-            _input.text == _pendingRequestText) {
-          _input.clear();
-          _clearDraftNow();
-        }
+        // The composer was cleared at submission; any current text is a new draft.
         if (confirmed) {
           _pendingRequestId = null;
           _pendingRequestText = null;
           _pendingFailed = false;
         }
+        _cacheCurrentRoom();
       }
       _scrollToLatest();
     } on FirebaseFunctionsException catch(e) {
-      if(!mounted || (requestIdAtStart != null && _cancelledLocalRequests.contains(requestIdAtStart)))return;
+      if(writeCommitted) { if(mounted && FirebaseAuth.instance.currentUser?.uid==uidAtStart && _sessionId==sidAtStart && (_pendingRequestId==null||_pendingRequestId==requestIdAtStart)) { setState(() { _pendingRequestId=null;_pendingRequestText=null;_pendingVisible=false;_pendingFailed=false;_error=''; });unawaited(_run('load',silent:true)); }return; }
+      if(isWrite && pendingAtStart!=null && uidAtStart!=null && sidAtStart!=null) {
+        if(!mounted || _sessionId!=sidAtStart || FirebaseAuth.instance.currentUser?.uid!=uidAtStart)return;
+        final explicit=const ['invalid-argument','permission-denied','unauthenticated','resource-exhausted','failed-precondition','cancelled'].contains(e.code);
+        final receipt=explicit?await ChatReplyRecovery.probe(uidAtStart,'world',sidAtStart,pendingAtStart.id):null;
+        if(!explicit || receipt?['status']=='processing' || receipt?['status']=='success') {
+          if(await _recoverWorldReply(uidAtStart,sidAtStart,pendingAtStart)) {
+            if(mounted && action=='send' && _pendingRequestId==requestIdAtStart && _input.text.isEmpty) { _input.text=message;_scheduleDraftSave(message); }
+            return;
+          }
+        } else { await ChatReplyRecovery.clear(uidAtStart,'world',sidAtStart,pendingAtStart.id); }
+      }
+      if(!mounted || FirebaseAuth.instance.currentUser?.uid!=uidAtStart || (isWrite && _sessionId!=sidAtStart) || (requestIdAtStart != null && _cancelledLocalRequests.contains(requestIdAtStart)))return;
       if (requestIdAtStart != null && _pendingRequestId != null &&
           _pendingRequestId != requestIdAtStart) return;
       // Firestore may have committed the reply after the HTTP connection dropped.
@@ -1176,7 +1375,15 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       });
       if (!silent) _showCenterNotice(_error, isError: true);
     } catch(e) {
-      if(!mounted || (requestIdAtStart != null && _cancelledLocalRequests.contains(requestIdAtStart)))return;
+      if(writeCommitted) { if(mounted && FirebaseAuth.instance.currentUser?.uid==uidAtStart && _sessionId==sidAtStart && (_pendingRequestId==null||_pendingRequestId==requestIdAtStart)) { setState(() { _pendingRequestId=null;_pendingRequestText=null;_pendingVisible=false;_pendingFailed=false;_error=''; });unawaited(_run('load',silent:true)); }return; }
+      if(isWrite && pendingAtStart!=null && uidAtStart!=null && sidAtStart!=null) {
+        if(!mounted || _sessionId!=sidAtStart || FirebaseAuth.instance.currentUser?.uid!=uidAtStart)return;
+        if(await _recoverWorldReply(uidAtStart,sidAtStart,pendingAtStart)) {
+          if(mounted && action=='send' && _pendingRequestId==requestIdAtStart && _input.text.isEmpty) { _input.text=message;_scheduleDraftSave(message); }
+          return;
+        }
+      }
+      if(!mounted || FirebaseAuth.instance.currentUser?.uid!=uidAtStart || (isWrite && _sessionId!=sidAtStart) || (requestIdAtStart != null && _cancelledLocalRequests.contains(requestIdAtStart)))return;
       if (requestIdAtStart != null && _pendingRequestId != null &&
           _pendingRequestId != requestIdAtStart) return;
       // Firestore may have committed the reply after the HTTP connection dropped.
@@ -1201,9 +1408,13 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       });
       if (!silent) _showCenterNotice(_error, isError: true);
     } finally {
+      if (activeWrite != null && writeKey != null) {
+        if (identical(_activeWorldWrites[writeKey], activeWrite)) _activeWorldWrites.remove(writeKey);
+        if (!activeWrite.done.isCompleted) activeWrite.done.complete();
+      }
       // A successful call clears _pendingRequestId before reaching finally.
       // Comparing it with requestIdAtStart here leaves _sending stuck at true.
-      if (mounted && (action == 'send' || action == 'interact' ||
+      if (mounted && FirebaseAuth.instance.currentUser?.uid==uidAtStart && _sessionId==sidAtStart && (action == 'send' || action == 'interact' ||
           action == 'regenerate' || action == 'continue') &&
           (_pendingRequestId == null || _pendingRequestId == requestIdAtStart)) {
         setState(() => _sending = false);
@@ -1213,13 +1424,13 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   // 重新生成：後端直接替換最新 AI 回覆，不重複收費或修改原回合好感度。
   Future<void> _regenerateWorld() async {
-    if (_sending || _loading || _sessionId == null) return;
+    if (!_canSubmitWorldWrite) return;
     if (!_messages.any((m) => m is Map && m['sender'] == 'ai' && m['id'] != 'opening')) {
       _showCenterNotice(AppLocalizations.of(context)!.world_chat_no_regenerate1);
       return;
     }
     final birthdayFree = await BirthdayChatService.isActive();
-    if (!mounted || _sending || _loading) return;
+    if (!_canSubmitWorldWrite) return;
     if (_regenerateFreeRemaining <= 0 && !birthdayFree) {
       // 重新生成按原 AI 回覆的模式收費；後端仍是唯一計費權威。
       final latestAi = _messages.whereType<Map>().where((m) => m['sender'] == 'ai' && m['id'] != 'opening').lastOrNull;
@@ -1240,7 +1451,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
           ],
         ),
       );
-      if (confirmed != true || !mounted) return;
+      if (confirmed != true || !_canSubmitWorldWrite) return;
     }
     _paidRegenerateConfirmed = _regenerateFreeRemaining <= 0 && !birthdayFree;
     _pendingRequestId = 'r_${DateTime.now().microsecondsSinceEpoch}';
@@ -1250,16 +1461,16 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   // 繼續：不替玩家做動作；依當前模式產生下一段，按模式扣花花。
   Future<void> _continueWorld() async {
-    if (_sending || _loading || _sessionId == null) return;
+    if (!_canSubmitWorldWrite) return;
     if (!_messages.any((m) => m is Map && m['sender'] == 'ai' && m['id'] != 'opening')) {
       _showCenterNotice(AppLocalizations.of(context)!.world_chat_no_continue1);
       return;
     }
     final birthdayFree = await BirthdayChatService.isActive();
-    if (!mounted || _sending || _loading) return;
+    if (!_canSubmitWorldWrite) return;
     final price = birthdayFree ? 0 : (_modes[_selectedMode] ?? 5);
     if (_flowerPoints < price) {
-      _showCenterNotice('花花不足，需要 $price 朵', isError: true);
+      _showCenterNotice(appL10n.chat_gift_points_needed(price.toString()), isError: true);
       return;
     }
     // On an uncertain network result retry the SAME request ID, so the
@@ -1274,7 +1485,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   void _send(){
     final text=_input.text.trim();
-    if(text.isEmpty || _sending || _loading)return;
+    if(text.isEmpty || !_canSubmitWorldWrite)return;
     // Retry an uncertain network result with the same ID; never charge/generate twice.
     if (_pendingRequestText != text || _pendingRequestId == null) {
       _pendingRequestId = 'm_${DateTime.now().microsecondsSinceEpoch}';
@@ -1542,8 +1753,8 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   // 同一般角色聊天室：取消／僅對話／完全重置。重置由後端授權並清除本房間資料。
   Future<void> _resetWorldMemory() async {
-    if (_resettingWorldRoom || _sending || _loading || _stoppingGeneration) {
-      _showCenterNotice('請先等目前的回覆完成，再重製記憶。');
+    if (_resettingWorldRoom || _worldWriteBusy || _loading || _stoppingGeneration) {
+      _showCenterNotice(appL10n.worldResetWait);
       return;
     }
     final l10n = AppLocalizations.of(context)!;
@@ -1566,7 +1777,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         ],
       ),
     );
-    if (resetType == null || !mounted || _resettingWorldRoom || _sending || _loading) return;
+    if (resetType == null || !mounted || _resettingWorldRoom || _worldWriteBusy || _loading) return;
     setState(() => _resettingWorldRoom = true);
     try {
       final result = await _api.call({
@@ -1593,10 +1804,10 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       _showCenterNotice(resetType == 'full_reset'
           ? l10n.chat_reset_full_msg : l10n.chat_reset_chat_msg);
     } on FirebaseFunctionsException catch (e) {
-      if (mounted) _showCenterNotice('重製記憶失敗：${e.message ?? '請稍後再試'}', isError: true);
+      if (mounted) _showCenterNotice(appL10n.worldResetFailed, isError: true);
     } catch (e) {
       debugPrint('開放世界重製記憶失敗：$e');
-      if (mounted) _showCenterNotice('重製記憶失敗，請稍後再試。', isError: true);
+      if (mounted) _showCenterNotice(appL10n.worldResetFailed, isError: true);
     } finally {
       if (mounted) setState(() => _resettingWorldRoom = false);
     }
@@ -1755,7 +1966,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(AppLocalizations.of(context)!.world_chat_got_it1))],
       ));
     } catch (e) {
-      if (mounted) _showCenterNotice('無法開啟手機相簿：$e', isError: true);
+      if (mounted) _showCenterNotice(appL10n.reportImageCannotSelect, isError: true);
     }
   }
 
@@ -1765,7 +1976,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       context,
       worldId: widget.worldId, sessionId: _sessionId,
       onSaved: () {
-        if (mounted) _showCenterNotice('世界觀拾光檔案已同步，下一輪 AI 對話將使用');
+        if (mounted) _showCenterNotice(appL10n.worldProfileSynced);
       },
     );
   }
@@ -1818,7 +2029,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       _cacheCurrentRoom();
       _showCenterNotice(AppLocalizations.of(context)!.world_chat_status_saved1);
     } catch (e) {
-      if (mounted) _showCenterNotice('狀態欄設定失敗：$e', isError: true);
+      if (mounted) _showCenterNotice(appL10n.worldStatusSaveFailed, isError: true);
     } finally {
       _statusSettingsBusy = false;
       _statusSettingsRevision++;
@@ -1827,7 +2038,8 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   // 互動玩法使用獨立 action=interact，避免被當成一般聊天模式再次扣 12 朵。
   Future<void> _sendWorldInteraction(Map<String,dynamic> event) async {
-    if (_loading || _sending || _sessionId == null) {
+    if (!mounted) return;
+    if (!_canSubmitWorldWrite) {
       _showCenterNotice(AppLocalizations.of(context)!.world_chat_not_ready1, isError:true);
       return;
     }
@@ -1835,7 +2047,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     final gift = (event['giftType'] ?? '').toString();
     final price = type == 'gift' ? const {'heart':1,'flower':1,'sun':1,'confetti':3,'coffee':5,'cake':5}[gift] ?? 0 : 3;
     if (_flowerPoints < price) {
-      _showCenterNotice('花花不足，需要 $price 朵', isError:true);
+      _showCenterNotice(appL10n.chat_gift_points_needed(price.toString()), isError:true);
       return;
     }
     _pendingRequestId = 'm_${DateTime.now().microsecondsSinceEpoch}';
@@ -2221,8 +2433,8 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       if(text==null||text.isEmpty||text==(segment['text']??'').toString())return;
       await _api.call({'worldId':widget.worldId, if (widget.sessionId != null) 'sessionId':widget.sessionId,'action':'editSegment',
         'messageId':messageId,'segmentIndex':index,'message':text});
-      if(mounted)_showCenterNotice('段落已更新');
-    }catch(e){if(mounted)_showCenterNotice('編輯失敗：$e',isError:true);}
+      if(mounted)_showCenterNotice(appL10n.world_chat_updated1);
+    }catch(e){if(mounted)_showCenterNotice(appL10n.common_update_failed_try_again,isError:true);}
     finally{controller.dispose();}
   }
 
@@ -2237,7 +2449,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       await _api.call({'worldId':widget.worldId, if (widget.sessionId != null) 'sessionId':widget.sessionId,'action':'deleteSegment',
         'messageId':messageId,'segmentIndex':index});
       if(mounted)_showCenterNotice(AppLocalizations.of(context)!.world_chat_deleted_segment1);
-    }catch(e){if(mounted)_showCenterNotice('刪除失敗：$e',isError:true);}
+    }catch(e){if(mounted)_showCenterNotice(appL10n.scene_delete_failed,isError:true);}
   }
 
   Future<void> _editWorldMessage(Map<String, dynamic> data) async {
@@ -2258,7 +2470,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       await _api.call({'worldId':widget.worldId, if (widget.sessionId != null) 'sessionId':widget.sessionId,'action':'edit','messageId':id,'message':edited});
       if (mounted) _showCenterNotice(AppLocalizations.of(context)!.world_chat_updated1);
     } catch (e) {
-      if (mounted) _showCenterNotice('編輯失敗：$e',isError:true);
+      if (mounted) _showCenterNotice(appL10n.common_update_failed_try_again,isError:true);
     } finally {controller.dispose();}
   }
 

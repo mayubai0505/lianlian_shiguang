@@ -7654,5 +7654,27 @@
     }
   },
   "character_edit_confirm_voice_selection_message_save_failed_select": "========== Voice Bank चयन सहेजना विफल ==========",
-  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Voice Bank की आवाज़ का चयन विफल =========="
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Voice Bank की आवाज़ का चयन विफल ==========",
+  "sharedWorkUnavailable": "यह रचना नहीं खुल पा रही है। हो सकता है इसे अप्रकाशित किया गया हो या नेटवर्क में समस्या हो।",
+  "sharedWorkCopyLink": "लिंक कॉपी करें",
+  "sharedWorkCopied": "रचना का लिंक कॉपी हो गया",
+  "sharedWorkCopyFailed": "लिंक कॉपी नहीं हो सका",
+  "sharedWorkSignIn": "अपनी कहानी शुरू करने के लिए साइन इन करें!",
+  "sharedWorkEnterWorld": "दुनिया में प्रवेश करें",
+  "statusMasterLabelText": "स्टेटस बार चालू करें",
+  "statusMasterDescriptionText": "इसमें रचनाकार का कस्टम स्टेटस बार भी शामिल है। इसे छिपाने पर भी कहानी जारी रहती है।",
+  "worldModeSyncFailed": "मोड इस डिवाइस पर सेव है, लेकिन डिवाइसों के बीच सिंक नहीं हो सका। दोबारा कनेक्ट करके फिर चुनें।",
+  "worldReplyUnconfirmed": "इस जवाब की अभी पुष्टि नहीं हुई है।",
+  "worldReplyRetrySame": "नए जवाब की अभी पुष्टि नहीं हुई है। फूल दो बार न कटें, इसके लिए उसी अनुरोध को फिर आज़माएँ।",
+  "worldRoomMismatch": "रूम का डेटा मेल नहीं खाता। दूसरी कहानी दिखने से रोकने के लिए लोडिंग बंद कर दी गई है। बाद में फिर कोशिश करें।",
+  "worldResetWait": "मेमोरी रीसेट करने से पहले मौजूदा जवाब पूरा होने दें।",
+  "worldResetFailed": "मेमोरी रीसेट नहीं हो सकी। बाद में फिर कोशिश करें।",
+  "worldStatusSaveFailed": "स्टेटस बार की सेटिंग सेव नहीं हो सकी। बाद में फिर कोशिश करें।",
+  "worldProfileSynced": "आपकी दुनिया की प्रोफ़ाइल सिंक हो गई है और अगली AI बातचीत में इस्तेमाल होगी।",
+  "sharedWorkStoryBegins": "आपकी कहानी यहाँ से शुरू होती है।",
+  "sharedWorkOpenApp": "लियानलिआन शिगुआंग ऐप खोलें",
+  "sharedWorkAndroidHint": "इंस्टॉल किए गए ऐप में रचना खोलें या Google Play से ऐप इंस्टॉल करें।",
+  "sharedWorkGooglePlay": "Google Play खोलें",
+  "sharedWorkDownloadApp": "लियानलिआन शिगुआंग ऐप डाउनलोड करें",
+  "sharedWorkReadFailed": "अभी रचना लोड नहीं हो सकी। बाद में फिर कोशिश करें।"
 }

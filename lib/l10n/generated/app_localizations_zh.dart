@@ -13551,6 +13551,72 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get legal_web_open_document => '開啟正式文件';
+
+  @override
+  String get sharedWorkUnavailable => '作品目前無法開啟，可能已下架或網路異常。';
+
+  @override
+  String get sharedWorkCopyLink => '複製連結';
+
+  @override
+  String get sharedWorkCopied => '已複製作品連結';
+
+  @override
+  String get sharedWorkCopyFailed => '無法複製網址';
+
+  @override
+  String get sharedWorkSignIn => '登入即可開啟故事！';
+
+  @override
+  String get sharedWorkEnterWorld => '踏入世界';
+
+  @override
+  String get statusMasterLabelText => '啟用狀態欄';
+
+  @override
+  String get statusMasterDescriptionText => '包含創作者自訂狀態欄；關閉仍會正常推進故事。';
+
+  @override
+  String get worldModeSyncFailed => '模式已在本機保留，但跨裝置同步失敗，請連線後重新選擇一次。';
+
+  @override
+  String get worldReplyUnconfirmed => '尚未確認本輪回覆。';
+
+  @override
+  String get worldReplyRetrySame => '尚未確認本輪新回覆，請重試同一筆請求以避免重複扣花。';
+
+  @override
+  String get worldRoomMismatch => '房間資料不一致，為避免顯示其他劇情，已停止載入。請稍後再試。';
+
+  @override
+  String get worldResetWait => '請先等目前的回覆完成，再重置記憶。';
+
+  @override
+  String get worldResetFailed => '重置記憶失敗，請稍後再試。';
+
+  @override
+  String get worldStatusSaveFailed => '狀態欄設定失敗，請稍後再試。';
+
+  @override
+  String get worldProfileSynced => '世界觀拾光檔案已同步，下一輪 AI 對話將使用。';
+
+  @override
+  String get sharedWorkStoryBegins => '屬於你的故事，從這裡開始。';
+
+  @override
+  String get sharedWorkOpenApp => '開啟戀戀拾光 App';
+
+  @override
+  String get sharedWorkAndroidHint => '已安裝 App 將開啟作品介紹；尚未安裝請前往 Google Play。';
+
+  @override
+  String get sharedWorkGooglePlay => '前往 Google Play';
+
+  @override
+  String get sharedWorkDownloadApp => '下載戀戀拾光 App';
+
+  @override
+  String get sharedWorkReadFailed => '暫時無法讀取作品，請稍後再試。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -27098,6 +27164,72 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get legal_web_open_document => '打开正式文件';
+
+  @override
+  String get sharedWorkUnavailable => '作品目前无法打开，可能已下架或网络异常。';
+
+  @override
+  String get sharedWorkCopyLink => '复制链接';
+
+  @override
+  String get sharedWorkCopied => '已复制作品链接';
+
+  @override
+  String get sharedWorkCopyFailed => '无法复制网址';
+
+  @override
+  String get sharedWorkSignIn => '登录即可开启故事！';
+
+  @override
+  String get sharedWorkEnterWorld => '踏入世界';
+
+  @override
+  String get statusMasterLabelText => '启用状态栏';
+
+  @override
+  String get statusMasterDescriptionText => '包含创作者自定义状态栏；关闭仍会正常推进故事。';
+
+  @override
+  String get worldModeSyncFailed => '模式已在本机保留，但跨设备同步失败，请联网后重新选择一次。';
+
+  @override
+  String get worldReplyUnconfirmed => '尚未确认本轮回复。';
+
+  @override
+  String get worldReplyRetrySame => '尚未确认本轮新回复，请重试同一笔请求以避免重复扣花。';
+
+  @override
+  String get worldRoomMismatch => '房间数据不一致，为避免显示其他剧情，已停止加载。请稍后再试。';
+
+  @override
+  String get worldResetWait => '请先等待当前回复完成，再重置记忆。';
+
+  @override
+  String get worldResetFailed => '重置记忆失败，请稍后再试。';
+
+  @override
+  String get worldStatusSaveFailed => '状态栏设置失败，请稍后再试。';
+
+  @override
+  String get worldProfileSynced => '世界观拾光档案已同步，下一轮 AI 对话将使用。';
+
+  @override
+  String get sharedWorkStoryBegins => '属于你的故事，从这里开始。';
+
+  @override
+  String get sharedWorkOpenApp => '打开恋恋拾光 App';
+
+  @override
+  String get sharedWorkAndroidHint => '已安装 App 将打开作品介绍；尚未安装请前往 Google Play。';
+
+  @override
+  String get sharedWorkGooglePlay => '前往 Google Play';
+
+  @override
+  String get sharedWorkDownloadApp => '下载恋恋拾光 App';
+
+  @override
+  String get sharedWorkReadFailed => '暂时无法读取作品，请稍后再试。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -40647,4 +40779,70 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get legal_web_open_document => '開啟正式文件';
+
+  @override
+  String get sharedWorkUnavailable => '作品目前無法開啟，可能已下架或網路異常。';
+
+  @override
+  String get sharedWorkCopyLink => '複製連結';
+
+  @override
+  String get sharedWorkCopied => '已複製作品連結';
+
+  @override
+  String get sharedWorkCopyFailed => '無法複製網址';
+
+  @override
+  String get sharedWorkSignIn => '登入即可開啟故事！';
+
+  @override
+  String get sharedWorkEnterWorld => '踏入世界';
+
+  @override
+  String get statusMasterLabelText => '啟用狀態欄';
+
+  @override
+  String get statusMasterDescriptionText => '包含創作者自訂狀態欄；關閉仍會正常推進故事。';
+
+  @override
+  String get worldModeSyncFailed => '模式已在本機保留，但跨裝置同步失敗，請連線後重新選擇一次。';
+
+  @override
+  String get worldReplyUnconfirmed => '尚未確認本輪回覆。';
+
+  @override
+  String get worldReplyRetrySame => '尚未確認本輪新回覆，請重試同一筆請求以避免重複扣花。';
+
+  @override
+  String get worldRoomMismatch => '房間資料不一致，為避免顯示其他劇情，已停止載入。請稍後再試。';
+
+  @override
+  String get worldResetWait => '請先等目前的回覆完成，再重置記憶。';
+
+  @override
+  String get worldResetFailed => '重置記憶失敗，請稍後再試。';
+
+  @override
+  String get worldStatusSaveFailed => '狀態欄設定失敗，請稍後再試。';
+
+  @override
+  String get worldProfileSynced => '世界觀拾光檔案已同步，下一輪 AI 對話將使用。';
+
+  @override
+  String get sharedWorkStoryBegins => '屬於你的故事，從這裡開始。';
+
+  @override
+  String get sharedWorkOpenApp => '開啟戀戀拾光 App';
+
+  @override
+  String get sharedWorkAndroidHint => '已安裝 App 將開啟作品介紹；尚未安裝請前往 Google Play。';
+
+  @override
+  String get sharedWorkGooglePlay => '前往 Google Play';
+
+  @override
+  String get sharedWorkDownloadApp => '下載戀戀拾光 App';
+
+  @override
+  String get sharedWorkReadFailed => '暫時無法讀取作品，請稍後再試。';
 }

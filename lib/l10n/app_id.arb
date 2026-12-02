@@ -7654,5 +7654,27 @@
     }
   },
   "character_edit_confirm_voice_selection_message_save_failed_select": "========== Gagal menyimpan pilihan Voice Bank ==========",
-  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Gagal memilih suara Voice Bank =========="
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Gagal memilih suara Voice Bank ==========",
+  "sharedWorkUnavailable": "Karya tidak dapat dibuka. Karya mungkin tidak lagi dipublikasikan atau terjadi masalah jaringan.",
+  "sharedWorkCopyLink": "Salin tautan",
+  "sharedWorkCopied": "Tautan karya disalin",
+  "sharedWorkCopyFailed": "Tidak dapat menyalin tautan",
+  "sharedWorkSignIn": "Masuk untuk memulai ceritamu!",
+  "sharedWorkEnterWorld": "Masuk ke dunia",
+  "statusMasterLabelText": "Aktifkan bilah status",
+  "statusMasterDescriptionText": "Termasuk bilah status khusus kreator. Cerita tetap berlanjut meski bilah disembunyikan.",
+  "worldModeSyncFailed": "Mode tersimpan di perangkat ini, tetapi sinkronisasi antarperangkat gagal. Sambungkan kembali dan pilih ulang.",
+  "worldReplyUnconfirmed": "Balasan ini belum dikonfirmasi.",
+  "worldReplyRetrySame": "Balasan baru belum dikonfirmasi. Coba lagi permintaan yang sama agar Bunga tidak terpotong dua kali.",
+  "worldRoomMismatch": "Data ruang tidak cocok. Pemuatan dihentikan agar cerita lain tidak ditampilkan. Coba lagi nanti.",
+  "worldResetWait": "Tunggu balasan saat ini selesai sebelum mereset memori.",
+  "worldResetFailed": "Gagal mereset memori. Coba lagi nanti.",
+  "worldStatusSaveFailed": "Gagal menyimpan pengaturan bilah status. Coba lagi nanti.",
+  "worldProfileSynced": "Profil duniamu telah disinkronkan dan akan digunakan dalam percakapan AI berikutnya.",
+  "sharedWorkStoryBegins": "Ceritamu dimulai di sini.",
+  "sharedWorkOpenApp": "Buka aplikasi Lianlian Shiguang",
+  "sharedWorkAndroidHint": "Buka karya di aplikasi yang sudah terpasang, atau instal dari Google Play.",
+  "sharedWorkGooglePlay": "Buka Google Play",
+  "sharedWorkDownloadApp": "Unduh aplikasi Lianlian Shiguang",
+  "sharedWorkReadFailed": "Karya tidak dapat dimuat saat ini. Coba lagi nanti."
 }

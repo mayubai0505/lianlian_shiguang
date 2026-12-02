@@ -7620,5 +7620,27 @@
     }
   },
   "character_edit_confirm_voice_selection_message_save_failed_select": "========== 保存 Voice Bank 选择失败 ==========",
-  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== 选定 Voice Bank 声音失败 =========="
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== 选定 Voice Bank 声音失败 ==========",
+  "sharedWorkUnavailable": "作品目前无法打开，可能已下架或网络异常。",
+  "sharedWorkCopyLink": "复制链接",
+  "sharedWorkCopied": "已复制作品链接",
+  "sharedWorkCopyFailed": "无法复制网址",
+  "sharedWorkSignIn": "登录即可开启故事！",
+  "sharedWorkEnterWorld": "踏入世界",
+  "statusMasterLabelText": "启用状态栏",
+  "statusMasterDescriptionText": "包含创作者自定义状态栏；关闭仍会正常推进故事。",
+  "worldModeSyncFailed": "模式已在本机保留，但跨设备同步失败，请联网后重新选择一次。",
+  "worldReplyUnconfirmed": "尚未确认本轮回复。",
+  "worldReplyRetrySame": "尚未确认本轮新回复，请重试同一笔请求以避免重复扣花。",
+  "worldRoomMismatch": "房间数据不一致，为避免显示其他剧情，已停止加载。请稍后再试。",
+  "worldResetWait": "请先等待当前回复完成，再重置记忆。",
+  "worldResetFailed": "重置记忆失败，请稍后再试。",
+  "worldStatusSaveFailed": "状态栏设置失败，请稍后再试。",
+  "worldProfileSynced": "世界观拾光档案已同步，下一轮 AI 对话将使用。",
+  "sharedWorkStoryBegins": "属于你的故事，从这里开始。",
+  "sharedWorkOpenApp": "打开恋恋拾光 App",
+  "sharedWorkAndroidHint": "已安装 App 将打开作品介绍；尚未安装请前往 Google Play。",
+  "sharedWorkGooglePlay": "前往 Google Play",
+  "sharedWorkDownloadApp": "下载恋恋拾光 App",
+  "sharedWorkReadFailed": "暂时无法读取作品，请稍后再试。"
 }

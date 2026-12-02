@@ -13855,4 +13855,75 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get legal_web_open_document => '正式な文書を開く';
+
+  @override
+  String get sharedWorkUnavailable => '作品を開けません。公開終了、または通信エラーの可能性があります。';
+
+  @override
+  String get sharedWorkCopyLink => 'リンクをコピー';
+
+  @override
+  String get sharedWorkCopied => '作品リンクをコピーしました';
+
+  @override
+  String get sharedWorkCopyFailed => 'リンクをコピーできませんでした';
+
+  @override
+  String get sharedWorkSignIn => 'ログインして物語を始めよう！';
+
+  @override
+  String get sharedWorkEnterWorld => '世界へ入る';
+
+  @override
+  String get statusMasterLabelText => 'ステータス欄を表示';
+
+  @override
+  String get statusMasterDescriptionText =>
+      'クリエイター設定のステータス欄も含みます。非表示でも物語は進行します。';
+
+  @override
+  String get worldModeSyncFailed =>
+      'モードは端末に保存されましたが、端末間の同期に失敗しました。接続後にもう一度選択してください。';
+
+  @override
+  String get worldReplyUnconfirmed => '今回の返信はまだ確認できていません。';
+
+  @override
+  String get worldReplyRetrySame =>
+      '新しい返信が未確認です。お花の二重消費を防ぐため、同じリクエストを再試行してください。';
+
+  @override
+  String get worldRoomMismatch =>
+      'ルーム情報が一致しないため、別の物語の表示を防ぐ目的で読み込みを停止しました。後でもう一度お試しください。';
+
+  @override
+  String get worldResetWait => '現在の返信が完了してから記憶をリセットしてください。';
+
+  @override
+  String get worldResetFailed => '記憶のリセットに失敗しました。後でもう一度お試しください。';
+
+  @override
+  String get worldStatusSaveFailed => 'ステータス欄の設定を保存できませんでした。後でもう一度お試しください。';
+
+  @override
+  String get worldProfileSynced => '世界のプロフィールが同期されました。次のAI会話に反映されます。';
+
+  @override
+  String get sharedWorkStoryBegins => 'あなたの物語はここから始まります。';
+
+  @override
+  String get sharedWorkOpenApp => '恋恋拾光アプリを開く';
+
+  @override
+  String get sharedWorkAndroidHint =>
+      'インストール済みなら作品紹介を開きます。未インストールの場合はGoogle Playへ進みます。';
+
+  @override
+  String get sharedWorkGooglePlay => 'Google Playを開く';
+
+  @override
+  String get sharedWorkDownloadApp => '恋恋拾光アプリをダウンロード';
+
+  @override
+  String get sharedWorkReadFailed => '作品を読み込めませんでした。後でもう一度お試しください。';
 }

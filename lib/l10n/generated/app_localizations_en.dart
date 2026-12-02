@@ -14501,4 +14501,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get legal_web_open_document => 'Open official document';
+
+  @override
+  String get sharedWorkUnavailable =>
+      'This work is unavailable. It may have been unpublished, or there may be a network issue.';
+
+  @override
+  String get sharedWorkCopyLink => 'Copy link';
+
+  @override
+  String get sharedWorkCopied => 'Work link copied';
+
+  @override
+  String get sharedWorkCopyFailed => 'Unable to copy link';
+
+  @override
+  String get sharedWorkSignIn => 'Sign in to begin your story!';
+
+  @override
+  String get sharedWorkEnterWorld => 'Enter world';
+
+  @override
+  String get statusMasterLabelText => 'Enable status bar';
+
+  @override
+  String get statusMasterDescriptionText =>
+      'Includes the creator’s custom status bar. The story continues when it is hidden.';
+
+  @override
+  String get worldModeSyncFailed =>
+      'Your mode is saved on this device, but cross-device sync failed. Reconnect and select it again.';
+
+  @override
+  String get worldReplyUnconfirmed => 'This reply has not been confirmed yet.';
+
+  @override
+  String get worldReplyRetrySame =>
+      'The new reply has not been confirmed. Retry the same request to avoid duplicate Flower charges.';
+
+  @override
+  String get worldRoomMismatch =>
+      'The room data does not match. Loading stopped to avoid showing another story. Please try again later.';
+
+  @override
+  String get worldResetWait =>
+      'Wait for the current reply to finish before resetting memory.';
+
+  @override
+  String get worldResetFailed =>
+      'Could not reset memory. Please try again later.';
+
+  @override
+  String get worldStatusSaveFailed =>
+      'Could not save status bar settings. Please try again later.';
+
+  @override
+  String get worldProfileSynced =>
+      'Your world profile is synced and will be used in the next AI conversation.';
+
+  @override
+  String get sharedWorkStoryBegins => 'Your story begins here.';
+
+  @override
+  String get sharedWorkOpenApp => 'Open Lianlian Shiguang app';
+
+  @override
+  String get sharedWorkAndroidHint =>
+      'Open the work in the installed app, or install it from Google Play.';
+
+  @override
+  String get sharedWorkGooglePlay => 'Open Google Play';
+
+  @override
+  String get sharedWorkDownloadApp => 'Download the Lianlian Shiguang app';
+
+  @override
+  String get sharedWorkReadFailed =>
+      'Unable to load this work right now. Please try again later.';
 }

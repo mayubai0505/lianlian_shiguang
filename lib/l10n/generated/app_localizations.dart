@@ -24815,6 +24815,138 @@ abstract class AppLocalizations {
   /// In zh_Hant, this message translates to:
   /// **'開啟正式文件'**
   String get legal_web_open_document;
+
+  /// No description provided for @sharedWorkUnavailable.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'作品目前無法開啟，可能已下架或網路異常。'**
+  String get sharedWorkUnavailable;
+
+  /// No description provided for @sharedWorkCopyLink.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'複製連結'**
+  String get sharedWorkCopyLink;
+
+  /// No description provided for @sharedWorkCopied.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已複製作品連結'**
+  String get sharedWorkCopied;
+
+  /// No description provided for @sharedWorkCopyFailed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'無法複製網址'**
+  String get sharedWorkCopyFailed;
+
+  /// No description provided for @sharedWorkSignIn.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'登入即可開啟故事！'**
+  String get sharedWorkSignIn;
+
+  /// No description provided for @sharedWorkEnterWorld.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'踏入世界'**
+  String get sharedWorkEnterWorld;
+
+  /// No description provided for @statusMasterLabelText.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'啟用狀態欄'**
+  String get statusMasterLabelText;
+
+  /// No description provided for @statusMasterDescriptionText.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'包含創作者自訂狀態欄；關閉仍會正常推進故事。'**
+  String get statusMasterDescriptionText;
+
+  /// No description provided for @worldModeSyncFailed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'模式已在本機保留，但跨裝置同步失敗，請連線後重新選擇一次。'**
+  String get worldModeSyncFailed;
+
+  /// No description provided for @worldReplyUnconfirmed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'尚未確認本輪回覆。'**
+  String get worldReplyUnconfirmed;
+
+  /// No description provided for @worldReplyRetrySame.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'尚未確認本輪新回覆，請重試同一筆請求以避免重複扣花。'**
+  String get worldReplyRetrySame;
+
+  /// No description provided for @worldRoomMismatch.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'房間資料不一致，為避免顯示其他劇情，已停止載入。請稍後再試。'**
+  String get worldRoomMismatch;
+
+  /// No description provided for @worldResetWait.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'請先等目前的回覆完成，再重置記憶。'**
+  String get worldResetWait;
+
+  /// No description provided for @worldResetFailed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'重置記憶失敗，請稍後再試。'**
+  String get worldResetFailed;
+
+  /// No description provided for @worldStatusSaveFailed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'狀態欄設定失敗，請稍後再試。'**
+  String get worldStatusSaveFailed;
+
+  /// No description provided for @worldProfileSynced.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'世界觀拾光檔案已同步，下一輪 AI 對話將使用。'**
+  String get worldProfileSynced;
+
+  /// No description provided for @sharedWorkStoryBegins.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'屬於你的故事，從這裡開始。'**
+  String get sharedWorkStoryBegins;
+
+  /// No description provided for @sharedWorkOpenApp.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'開啟戀戀拾光 App'**
+  String get sharedWorkOpenApp;
+
+  /// No description provided for @sharedWorkAndroidHint.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已安裝 App 將開啟作品介紹；尚未安裝請前往 Google Play。'**
+  String get sharedWorkAndroidHint;
+
+  /// No description provided for @sharedWorkGooglePlay.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'前往 Google Play'**
+  String get sharedWorkGooglePlay;
+
+  /// No description provided for @sharedWorkDownloadApp.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'下載戀戀拾光 App'**
+  String get sharedWorkDownloadApp;
+
+  /// No description provided for @sharedWorkReadFailed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'暫時無法讀取作品，請稍後再試。'**
+  String get sharedWorkReadFailed;
 }
 
 class _AppLocalizationsDelegate

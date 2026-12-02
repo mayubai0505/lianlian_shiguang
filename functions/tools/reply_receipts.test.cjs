@@ -1,0 +1,28 @@
+'use strict';
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const {createReplyReceipts}=require('../src/chat/reply_receipts');
+function mock(){
+ const data=new Map();const snap=path=>({exists:data.has(path),data:()=>data.get(path)});
+ const ref=path=>({path,get:async()=>snap(path),collection:k=>({doc:id=>ref(`${path}/${k}/${id}`)})});
+ const db={collection:k=>({doc:id=>ref(`${k}/${id}`)}),runTransaction:async fn=>{const pending=[];let writing=false;const tx={get:async r=>{assert.equal(writing,false,'read before write');return snap(r.path);},set:(r,d)=>{writing=true;pending.push(()=>data.set(r.path,{...d}));},update:(r,d)=>{writing=true;pending.push(()=>data.set(r.path,{...data.get(r.path),...d}));}};const result=await fn(tx);pending.forEach(f=>f());return result;}};
+ return {db,data,snap,receipts:createReplyReceipts({db,FieldValue:{serverTimestamp:()=>new Date()},appId:'test-app'})};
+}
+const args={uid:'user1',kind:'regular',sid:'room1',id:'req1',owner:'attempt1'};
+async function started(m,a=args){const r=m.receipts.ref(a.uid,a.kind,a.sid,a.id);await m.db.runTransaction(tx=>m.receipts.start(tx,r,a));return r;}
+async function commit(m,r,cost=5,extra={}){await m.db.runTransaction(async tx=>{m.receipts.assertProcessing(await tx.get(r),args.owner);m.receipts.success(tx,r,{messageId:'ai1',cost,...extra});});}
+const read=(m,a=args)=>m.receipts.read(a.uid,a.kind,a.sid,a.id);
+test('unknown request is not failure',async()=>{const m=mock();assert.equal((await read(m)).status,'unknown');});
+test('accepted request records processing',async()=>{const m=mock();await started(m);assert.equal((await read(m)).status,'processing');});
+test('same id different account room or kind cannot read receipt',async()=>{const m=mock();await started(m);for(const a of [{...args,uid:'user2'},{...args,sid:'room2'},{...args,kind:'world'}])assert.equal((await read(m,a)).status,'unknown');});
+test('invalid path rejected',()=>{const m=mock();assert.equal(m.receipts.ref('user1','regular','a/b','req1'),null);});
+test('failed transaction writes no receipt success',async()=>{const m=mock();const r=await started(m);await assert.rejects(m.db.runTransaction(async tx=>{m.receipts.assertProcessing(await tx.get(r),args.owner);m.receipts.success(tx,r,{messageId:'ai1',cost:5});throw Error('abort');}));assert.equal((await read(m)).status,'processing');});
+test('successful paid receipt remains success after failure cleanup',async()=>{const m=mock();const r=await started(m);await commit(m,r);await m.receipts.finish(r,args.owner);const x=await read(m);assert.equal(x.status,'success');assert.equal(x.cost,5);assert.equal(x.charged,true);});
+test('free success is recorded without a charge',async()=>{const m=mock();const r=await started(m);await commit(m,r,0);assert.equal((await read(m)).charged,false);});
+test('explicit cancellation is terminal and prevents a later commit',async()=>{const m=mock();const r=await started(m);await m.receipts.finish(r,args.owner,'cancelled');await assert.rejects(commit(m,r),/CHAT_REPLY_LEASE_LOST/);assert.equal((await read(m)).status,'cancelled');});
+test('confirmed failure fences late commit',async()=>{const m=mock();const r=await started(m);await m.receipts.finish(r,args.owner);await assert.rejects(commit(m,r),/CHAT_REPLY_LEASE_LOST/);assert.equal((await read(m)).charged,false);});
+test('expired receipt is fenced by authoritative status read',async()=>{const m=mock();const r=await started(m);m.data.get(r.path).leaseUntilMs=Date.now()-1;assert.equal((await read(m)).status,'failed');await assert.rejects(commit(m,r),/CHAT_REPLY_LEASE_LOST/);});
+test('old attempt cannot finish newer attempt',async()=>{const m=mock();const r=await started(m);await started(m,{...args,owner:'new-owner'});await m.receipts.finish(r,args.owner);assert.equal((await read(m)).status,'processing');await assert.rejects(commit(m,r),/CHAT_REPLY_LEASE_LOST/);});
+test('recovery reads exact committed message and atomic regeneration metadata',async()=>{const m=mock();const r=await started(m);await commit(m,r,7,{atomicRegenerate:true});const path='artifacts/test-app/chat_sessions/room1';m.data.set(path,{userId:'user1'});m.data.set(`${path}/messages/ai1`,{sender:'ai',clientRequestId:'req1',text:'reply',storyTime:'07:30'});const x=await read(m);assert.equal(x.response,'reply');assert.equal(x.storyTime,'07:30');assert.equal(x.atomicRegenerate,true);assert.equal(x.affectionChange,0);});
+test('deleted reply preserves billing receipt without resurrecting content',async()=>{const m=mock();const r=await started(m);await commit(m,r);m.data.set('artifacts/test-app/chat_sessions/room1',{userId:'user1'});const x=await read(m);assert.equal(x.status,'success');assert.equal(x.response,undefined);});
+test('mismatched room owner and request never expose reply text',async()=>{const m=mock();const r=await started(m);await commit(m,r);const path='artifacts/test-app/chat_sessions/room1';m.data.set(path,{userId:'user2'});m.data.set(`${path}/messages/ai1`,{sender:'ai',clientRequestId:'req1',text:'secret'});assert.equal((await read(m)).response,undefined);m.data.set(path,{userId:'user1'});m.data.set(`${path}/messages/ai1`,{sender:'ai',clientRequestId:'another',text:'secret'});assert.equal((await read(m)).response,undefined);});
+test('world receipt has shorter lease and records target id',async()=>{const m=mock(),a={...args,kind:'world'};const r=await started(m,a);assert.ok(m.data.get(r.path).leaseUntilMs-Date.now()<=210000);await commit(m,r,12);const x=await read(m,a);assert.equal(x.status,'success');assert.equal(x.messageId,'ai1');assert.equal(x.response,undefined);});

@@ -1,22 +1,11 @@
 import 'package:flutter/material.dart';
+import '../l10n/generated/app_localizations.dart';
 
-String statusMasterLabel(BuildContext context) {
-  switch (Localizations.localeOf(context).languageCode) {
-    case 'en': return 'Enable status bar';
-    case 'ja': return 'ステータス欄を表示';
-    case 'ko': return '상태 표시줄 사용';
-    default: return '啟用狀態欄';
-  }
-}
+String statusMasterLabel(BuildContext context) =>
+    AppLocalizations.of(context)!.statusMasterLabelText;
 
-String statusMasterDescription(BuildContext context) {
-  switch (Localizations.localeOf(context).languageCode) {
-    case 'en': return 'Includes creator status. Story progression continues when hidden.';
-    case 'ja': return 'クリエイター設定のステータス欄も含みます。非表示でも物語は進行します。';
-    case 'ko': return '창작자 상태 표시줄도 포함합니다. 숨겨도 이야기는 계속 진행됩니다.';
-    default: return '包含創作者自訂狀態欄；關閉仍會正常推進故事。';
-  }
-}
+String statusMasterDescription(BuildContext context) =>
+    AppLocalizations.of(context)!.statusMasterDescriptionText;
 
 // Legacy messages have no reliable stored split. Recognize only a distinct
 // trailing block of exact creator field labels. Never trim arbitrary narration.

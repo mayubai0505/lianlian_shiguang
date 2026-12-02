@@ -14569,4 +14569,81 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get legal_web_open_document => 'Mở tài liệu chính thức';
+
+  @override
+  String get sharedWorkUnavailable =>
+      'Không thể mở tác phẩm. Tác phẩm có thể đã ngừng công khai hoặc kết nối mạng gặp sự cố.';
+
+  @override
+  String get sharedWorkCopyLink => 'Sao chép liên kết';
+
+  @override
+  String get sharedWorkCopied => 'Đã sao chép liên kết tác phẩm';
+
+  @override
+  String get sharedWorkCopyFailed => 'Không thể sao chép liên kết';
+
+  @override
+  String get sharedWorkSignIn => 'Đăng nhập để bắt đầu câu chuyện của bạn!';
+
+  @override
+  String get sharedWorkEnterWorld => 'Bước vào thế giới';
+
+  @override
+  String get statusMasterLabelText => 'Bật thanh trạng thái';
+
+  @override
+  String get statusMasterDescriptionText =>
+      'Bao gồm thanh trạng thái tùy chỉnh của nhà sáng tạo. Câu chuyện vẫn tiếp diễn khi ẩn thanh này.';
+
+  @override
+  String get worldModeSyncFailed =>
+      'Chế độ đã được lưu trên thiết bị này nhưng không thể đồng bộ giữa các thiết bị. Hãy kết nối lại và chọn lại.';
+
+  @override
+  String get worldReplyUnconfirmed => 'Phản hồi này chưa được xác nhận.';
+
+  @override
+  String get worldReplyRetrySame =>
+      'Phản hồi mới chưa được xác nhận. Hãy thử lại cùng một yêu cầu để tránh bị trừ Hoa hai lần.';
+
+  @override
+  String get worldRoomMismatch =>
+      'Dữ liệu phòng không khớp. Đã dừng tải để tránh hiển thị câu chuyện khác. Vui lòng thử lại sau.';
+
+  @override
+  String get worldResetWait =>
+      'Hãy đợi phản hồi hiện tại hoàn tất trước khi đặt lại ký ức.';
+
+  @override
+  String get worldResetFailed =>
+      'Không thể đặt lại ký ức. Vui lòng thử lại sau.';
+
+  @override
+  String get worldStatusSaveFailed =>
+      'Không thể lưu cài đặt thanh trạng thái. Vui lòng thử lại sau.';
+
+  @override
+  String get worldProfileSynced =>
+      'Hồ sơ thế giới đã được đồng bộ và sẽ được dùng trong cuộc trò chuyện AI tiếp theo.';
+
+  @override
+  String get sharedWorkStoryBegins => 'Câu chuyện của bạn bắt đầu từ đây.';
+
+  @override
+  String get sharedWorkOpenApp => 'Mở ứng dụng Luyến Luyến Thập Quang';
+
+  @override
+  String get sharedWorkAndroidHint =>
+      'Mở tác phẩm trong ứng dụng đã cài đặt hoặc cài đặt từ Google Play.';
+
+  @override
+  String get sharedWorkGooglePlay => 'Mở Google Play';
+
+  @override
+  String get sharedWorkDownloadApp => 'Tải ứng dụng Luyến Luyến Thập Quang';
+
+  @override
+  String get sharedWorkReadFailed =>
+      'Hiện không thể tải tác phẩm. Vui lòng thử lại sau.';
 }

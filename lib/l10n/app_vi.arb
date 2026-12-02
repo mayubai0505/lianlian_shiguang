@@ -7603,5 +7603,27 @@
     }
   },
   "character_edit_confirm_voice_selection_message_save_failed_select": "========== Không thể lưu lựa chọn Voice Bank ==========",
-  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Không thể chọn giọng nói Voice Bank =========="
+  "character_edit_confirm_voice_selection_message_failed_voice_selected": "========== Không thể chọn giọng nói Voice Bank ==========",
+  "sharedWorkUnavailable": "Không thể mở tác phẩm. Tác phẩm có thể đã ngừng công khai hoặc kết nối mạng gặp sự cố.",
+  "sharedWorkCopyLink": "Sao chép liên kết",
+  "sharedWorkCopied": "Đã sao chép liên kết tác phẩm",
+  "sharedWorkCopyFailed": "Không thể sao chép liên kết",
+  "sharedWorkSignIn": "Đăng nhập để bắt đầu câu chuyện của bạn!",
+  "sharedWorkEnterWorld": "Bước vào thế giới",
+  "statusMasterLabelText": "Bật thanh trạng thái",
+  "statusMasterDescriptionText": "Bao gồm thanh trạng thái tùy chỉnh của nhà sáng tạo. Câu chuyện vẫn tiếp diễn khi ẩn thanh này.",
+  "worldModeSyncFailed": "Chế độ đã được lưu trên thiết bị này nhưng không thể đồng bộ giữa các thiết bị. Hãy kết nối lại và chọn lại.",
+  "worldReplyUnconfirmed": "Phản hồi này chưa được xác nhận.",
+  "worldReplyRetrySame": "Phản hồi mới chưa được xác nhận. Hãy thử lại cùng một yêu cầu để tránh bị trừ Hoa hai lần.",
+  "worldRoomMismatch": "Dữ liệu phòng không khớp. Đã dừng tải để tránh hiển thị câu chuyện khác. Vui lòng thử lại sau.",
+  "worldResetWait": "Hãy đợi phản hồi hiện tại hoàn tất trước khi đặt lại ký ức.",
+  "worldResetFailed": "Không thể đặt lại ký ức. Vui lòng thử lại sau.",
+  "worldStatusSaveFailed": "Không thể lưu cài đặt thanh trạng thái. Vui lòng thử lại sau.",
+  "worldProfileSynced": "Hồ sơ thế giới đã được đồng bộ và sẽ được dùng trong cuộc trò chuyện AI tiếp theo.",
+  "sharedWorkStoryBegins": "Câu chuyện của bạn bắt đầu từ đây.",
+  "sharedWorkOpenApp": "Mở ứng dụng Luyến Luyến Thập Quang",
+  "sharedWorkAndroidHint": "Mở tác phẩm trong ứng dụng đã cài đặt hoặc cài đặt từ Google Play.",
+  "sharedWorkGooglePlay": "Mở Google Play",
+  "sharedWorkDownloadApp": "Tải ứng dụng Luyến Luyến Thập Quang",
+  "sharedWorkReadFailed": "Hiện không thể tải tác phẩm. Vui lòng thử lại sau."
 }

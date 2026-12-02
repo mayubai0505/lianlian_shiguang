@@ -14573,4 +14573,81 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get legal_web_open_document => 'Buka dokumen rasmi';
+
+  @override
+  String get sharedWorkUnavailable =>
+      'Karya tidak dapat dibuka. Karya mungkin tidak lagi diterbitkan atau terdapat masalah rangkaian.';
+
+  @override
+  String get sharedWorkCopyLink => 'Salin pautan';
+
+  @override
+  String get sharedWorkCopied => 'Pautan karya disalin';
+
+  @override
+  String get sharedWorkCopyFailed => 'Tidak dapat menyalin pautan';
+
+  @override
+  String get sharedWorkSignIn => 'Log masuk untuk memulakan cerita anda!';
+
+  @override
+  String get sharedWorkEnterWorld => 'Masuk ke dunia';
+
+  @override
+  String get statusMasterLabelText => 'Dayakan bar status';
+
+  @override
+  String get statusMasterDescriptionText =>
+      'Termasuk bar status tersuai pencipta. Cerita tetap diteruskan walaupun bar disembunyikan.';
+
+  @override
+  String get worldModeSyncFailed =>
+      'Mod disimpan pada peranti ini, tetapi penyegerakan antara peranti gagal. Sambung semula dan pilih sekali lagi.';
+
+  @override
+  String get worldReplyUnconfirmed => 'Balasan ini belum disahkan.';
+
+  @override
+  String get worldReplyRetrySame =>
+      'Balasan baharu belum disahkan. Cuba semula permintaan yang sama untuk mengelakkan caj Bunga berganda.';
+
+  @override
+  String get worldRoomMismatch =>
+      'Data bilik tidak sepadan. Pemuatan dihentikan untuk mengelakkan paparan cerita lain. Cuba lagi kemudian.';
+
+  @override
+  String get worldResetWait =>
+      'Tunggu balasan semasa selesai sebelum menetapkan semula memori.';
+
+  @override
+  String get worldResetFailed =>
+      'Gagal menetapkan semula memori. Cuba lagi kemudian.';
+
+  @override
+  String get worldStatusSaveFailed =>
+      'Gagal menyimpan tetapan bar status. Cuba lagi kemudian.';
+
+  @override
+  String get worldProfileSynced =>
+      'Profil dunia anda telah disegerakkan dan akan digunakan dalam perbualan AI seterusnya.';
+
+  @override
+  String get sharedWorkStoryBegins => 'Cerita anda bermula di sini.';
+
+  @override
+  String get sharedWorkOpenApp => 'Buka aplikasi Lianlian Shiguang';
+
+  @override
+  String get sharedWorkAndroidHint =>
+      'Buka karya dalam aplikasi yang telah dipasang atau pasang melalui Google Play.';
+
+  @override
+  String get sharedWorkGooglePlay => 'Buka Google Play';
+
+  @override
+  String get sharedWorkDownloadApp => 'Muat turun aplikasi Lianlian Shiguang';
+
+  @override
+  String get sharedWorkReadFailed =>
+      'Karya tidak dapat dimuatkan sekarang. Cuba lagi kemudian.';
 }

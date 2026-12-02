@@ -172,6 +172,8 @@ const stripeSecretKey = defineSecret("STRIPE_SECRET_KEY");
 const stripeWebhookSecret = defineSecret("STRIPE_WEBHOOK_SECRET");
 const crypto = require("crypto");
 const APP_ID = "lianlianshiguang";
+const {createReplyReceipts} = require("./chat/reply_receipts");
+const replyReceipts = createReplyReceipts({db,FieldValue,appId:APP_ID}); // CHAT_REPLY_RELIABILITY_V1
 const {createDateTimeHelpers} = require('./utils/date_time_helpers');
 const {formatTimeDisplay,parseRewardCampaignDate,getTaipeiUtcStartOfDay,getTaipeiMonthStart} = createDateTimeHelpers({HttpsError});
 
@@ -1614,19 +1616,32 @@ exports.getAiResponse = onRequest({
         let finishChatHealth = async () => {};
         let healthChatMode = "unknown";
         let healthHasSessionId = false;
+        let releaseReplyLock = async () => {};
+        let committedReplyPayload = null;
+        let terminalReplyStatus='failed';
+        let terminalReplyErrorCode=''; // PROVIDER_FAILURE_DETAILS_V1_2
+        const respond=async(status,payload)=>{
+            await releaseReplyLock();
+            if(!res.writableEnded&&!res.destroyed)return res.status(status).json(payload);
+        };
         try {
             const body = req.body || {};
             const playerLanguage = body.language || "台灣繁體中文";
 
             const authHeader = req.headers.authorization;
             if (!authHeader || !authHeader.startsWith('Bearer ')) {
-                return res.status(401).json({ error: "未授權" });
+                return await respond(401,{ error: "未授權" });
             }
 
             const idToken = authHeader.split('Bearer ')[1];
             const decodedToken = await auth.verifyIdToken(idToken);
             const userId = decodedToken.uid;
             const userDocRef = db.collection("users").doc(userId);
+            // Read-only recovery endpoint: authentication precedes lookup, no model or billing.
+            if (body.action === 'replyStatus') {
+                const result=await replyReceipts.read(userId,String(body.kind||''),String(body.sessionId||''),String(body.requestId||''));
+                return await respond(200,result);
+            }
 
             const {
                 characterProfile: submittedCharacterProfile = {},
@@ -2009,12 +2024,12 @@ const cancellationRef =
             // 3. 不同玩家：本來就互不影響
             // ==========================================
 
-            const AI_LOCK_TTL_MS = 5 * 60 * 1000; // 5 分鐘，避免 AI 跑超過 60 秒時被誤判過期
+            const AI_LOCK_TTL_MS = 6 * 60 * 1000; // 6 分鐘：留出 300 秒生成期限及收銀交易緩衝
 
             const rawSessionId = String(sessionId || "").trim();
 
             if (!rawSessionId) {
-                return res.status(400).json({
+                return await respond(400,{
                     error: "MISSING_SESSION_ID",
                     message: "缺少聊天室 ID，請重新進入聊天室後再試。",
                 });
@@ -2054,6 +2069,9 @@ const cancellationRef =
             // 本次請求專屬 lock id，避免舊請求誤刪新 lock
             const aiLockId = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 
+            const atomicRegenerateRequested=!isTestChat && isRegenerateRequest && Number(body.replyRecoveryVersion||0)>=1;
+            const replyReceiptRef = !isTestChat && (!body.appId || body.appId===APP_ID)
+                ? replyReceipts.ref(userId,'regular',rawSessionId,safeClientRequestId) : null;
             let aiLockReleased = false;
             let aiLockAcquired = false;
 
@@ -2103,10 +2121,17 @@ const cancellationRef =
                 }
             }
 
-            // 正常回應完成時釋放 lock
-            res.on("finish", () => {
-                releaseAiLock();
-            });
+            // The HTTP socket is not the generation lifecycle. Await cleanup even after disconnect.
+            let replyCleanupStarted=false;
+            releaseReplyLock = async () => {
+                if(replyCleanupStarted || !aiLockAcquired)return;
+                replyCleanupStarted=true;
+                if (aiLockAcquired) {
+                    try { await replyReceipts.finish(replyReceiptRef,aiLockId,terminalReplyStatus,terminalReplyErrorCode); }
+                    catch(e) { console.warn('CHAT_REPLY_RECEIPT_FINISH_FAILED',e?.code||'error'); }
+                }
+                await releaseAiLock();
+            };
 
             try {
                 await db.runTransaction(async (tx) => {
@@ -2119,6 +2144,8 @@ const cancellationRef =
                     const lockSnap =
                         await tx.get(aiLockRef);
 
+                    const receiptSnap=replyReceiptRef ? await tx.get(replyReceiptRef) : null;
+                    if(receiptSnap?.data()?.status==='success') throw new Error('AI_REQUEST_ALREADY_COMMITTED');
                     const now = Date.now();
 
                     const cancellationData =
@@ -2152,6 +2179,7 @@ const cancellationRef =
                         });
                     }
 
+                    replyReceipts.start(tx,replyReceiptRef,{uid:userId,kind:'regular',sid:rawSessionId,id:safeClientRequestId,owner:aiLockId});
                     tx.set(aiLockRef, {
                         lockId: aiLockId,
                         clientRequestId:
@@ -2202,9 +2230,14 @@ const cancellationRef =
                                 }
                             );
 
+                            if(replyReceiptRef) await db.runTransaction(async tx=>{
+                                const receipt=await tx.get(replyReceiptRef);
+                                replyReceipts.assertProcessing(receipt,aiLockId);
+                                replyReceipts.success(tx,replyReceiptRef,{messageId:requestAiMessageId,cost:existingData.chargedFlowers||0,atomicRegenerate:existingData.atomicRegenerate===true});
+                            });
                             await releaseAiLock();
 
-                            return res.status(200).json({
+                            return await respond(200,{
                                 status: "success",
                                 response:
                                     String(
@@ -2238,6 +2271,7 @@ const cancellationRef =
                                 cost: 0,
                                 clientRequestId:
                                     safeClientRequestId,
+                                atomicRegenerate:existingData.atomicRegenerate===true,
                                 idempotentReplay: true,
                             });
                         }
@@ -2261,7 +2295,7 @@ const cancellationRef =
                             .catch(() => null);
                     }
 
-                    return res.status(200).json({
+                    return await respond(200,{
                         status: "cancelled",
                         charged: false,
                         cost: 0,
@@ -2270,8 +2304,12 @@ const cancellationRef =
                     });
                 }
 
+                if(e.message === 'AI_REQUEST_ALREADY_COMMITTED') {
+                    const saved=await replyReceipts.read(userId,'regular',rawSessionId,safeClientRequestId);
+                    return await respond(200,saved.response ? {...saved,affectionChange:0,charged:false,cost:0,idempotentReplay:true} : {status:'already_generated',charged:false,cost:0,clientRequestId:safeClientRequestId});
+                }
                 if (e.message === "AI_REQUEST_IN_PROGRESS") {
-                    return res.status(429).json({
+                    return await respond(429,{
                         error: "AI_REQUEST_IN_PROGRESS",
                         message:
                             "這個聊天室上一則回覆還在生成中，請稍等一下喔。",
@@ -2645,7 +2683,7 @@ const cancellationRef =
             //   gift        → 禮物固定價格
             // =====================================================
             const userDoc = await userDocRef.get();
-            if (!userDoc.exists) return res.status(404).json({ error: "找不到資料" });
+            if (!userDoc.exists) return await respond(404,{ error: "找不到資料" });
             const birthdayStatus = !isTestChat && billingType === "chat"
                 ? await getBirthdayChatBenefit({db,FieldValue,uid:userId,now:new Date(regularStatusRequestStartedAt),accountSnapshot:userDoc})
                 : {active:false,dateKey:null};
@@ -2654,7 +2692,7 @@ const cancellationRef =
             // explicitly expects a free birthday turn but the server day has
             // changed, fail before generation instead of silently charging.
             if (!isBirthdayFreebie && billingType === "chat" && body.birthdayExpectedFree === true) {
-                return res.status(409).json({status:"error",errorCode:"BIRTHDAY_FREE_EXPIRED",
+                return await respond(409,{status:"error",errorCode:"BIRTHDAY_FREE_EXPIRED",
                     errorMessage:"生日免費福利已結束或資格已變更，請重新確認後再試。",charged:false,cost:0});
             }
             if (isBirthdayFreebie) console.info('REGULAR BIRTHDAY FREE', {chatMode,dateKey:birthdayStatus.dateKey,regenerate:isRegenerateRequest});
@@ -2689,7 +2727,7 @@ const cancellationRef =
                         INTERACTION_COSTS[interactionType];
 
                     if (!Number.isInteger(interactionCost)) {
-                        return res.status(400).json({
+                        return await respond(400,{
                             error: "INVALID_INTERACTION_TYPE",
                             message: "無效的互動類型",
                         });
@@ -2701,7 +2739,7 @@ const cancellationRef =
                         GIFT_COSTS[giftType];
 
                     if (!Number.isInteger(giftCost)) {
-                        return res.status(400).json({
+                        return await respond(400,{
                             error: "INVALID_GIFT_TYPE",
                             message: "無效的禮物類型",
                         });
@@ -2735,7 +2773,7 @@ const cancellationRef =
                             shouldConsumeFreeChatQuota = true;
                         } else if (canUseDailyFreeQuota) {
                             if (paidChatConfirmed !== true) {
-                                return res.status(409).json({
+                                return await respond(409,{
                                     status: "payment_confirmation_required",
                                     errorCode: "FREE_CHAT_LIMIT_REACHED",
                                     errorMessage:
@@ -2757,7 +2795,7 @@ const cancellationRef =
                         cost = config.cost;
                     }
                 } else {
-                    return res.status(400).json({
+                    return await respond(400,{
                         error: "INVALID_BILLING_TYPE",
                         message: "無效的計價類型",
                     });
@@ -2790,7 +2828,7 @@ const cancellationRef =
             if (isRegenerateRequest) {
                 cost = isBirthdayFreebie || isTestChat || regenFreeRemaining > 0 ? 0 : (chatMode === "gemini" ? 1 : config.cost);
                 if (cost > 0 && regeneratePaidConfirmed !== true) {
-                    return res.status(409).json({
+                    return await respond(409,{
                         error:"REGENERATE_PAYMENT_CONFIRMATION_REQUIRED",
                         message:`本次重新生成需支付 ${cost} 朵花花`,
                         cost, charged:false,
@@ -2798,7 +2836,7 @@ const cancellationRef =
                 }
             }
 
-            if (cost > 0 && (userDoc.data()?.flowerPoints || 0) < cost) return res.status(402).json({ error: "點數不足" });
+            if (cost > 0 && (userDoc.data()?.flowerPoints || 0) < cost) return await respond(402,{ error: "點數不足" });
 
 let qixiOpeningFriendshipScore = 0;
 
@@ -2816,7 +2854,7 @@ if (
         await openingSessionRef.get();
 
     if (!openingSessionSnapshot.exists) {
-        return res.status(404).json({
+        return await respond(404,{
             status: "error",
             errorCode: "QIXI_ROOM_NOT_FOUND",
             errorMessage: "找不到七夕限定聊天室。",
@@ -2833,7 +2871,7 @@ if (
         openingSessionData.isQixiRoom !== true ||
         openingSessionData.eventId !== "qixi_2026"
     ) {
-        return res.status(403).json({
+        return await respond(403,{
             status: "error",
             errorCode: "INVALID_QIXI_ROOM",
             errorMessage: "這不是有效的七夕限定聊天室。",
@@ -2846,7 +2884,7 @@ if (
     if (
         openingSessionData.qixiOpeningGenerated === true
     ) {
-        return res.status(200).json({
+        return await respond(200,{
             status: "already_generated",
             charged: false,
             cost: 0,
@@ -5550,7 +5588,7 @@ ${supportsCustomStatusBar ? 'creatorStatus 必須是獨立 JSON 字串，完整�
 
                                                                                            await finishChatHealth("failure");
 
-                                                                                           return res.status(400).json({
+                                                                                           return await respond(400,{
                                                                                                error: "AI_RESPONSE_TRUNCATED",
                                                                                                message: "AI 回覆沒有完整生成，請稍後再試。",
                                                                                                charged: false,
@@ -5590,7 +5628,7 @@ ${supportsCustomStatusBar ? 'creatorStatus 必須是獨立 JSON 字串，完整�
                                                                                if (["immersive", "resonance"].includes(chatMode) && isRoleplayInternalLeak(rawContent)) {
                                                                                    console.error("🛡️ 沉浸回覆出現內部分析，阻止回傳／寫入／扣花", {chatMode, finishReason});
                                                                                    await finishChatHealth("failure");
-                                                                                   return res.status(400).json({
+                                                                                   return await respond(400,{
                                                                                        error: "AI_INTERNAL_ANALYSIS_LEAK",
                                                                                        message: "本次回覆生成異常，請重新發送訊息。",
                                                                                        charged: false,
@@ -5634,7 +5672,7 @@ ${supportsCustomStatusBar ? 'creatorStatus 必須是獨立 JSON 字串，完整�
 
                                                                                           await finishChatHealth("failure");
 
-                                                                                          return res.status(400).json({
+                                                                                          return await respond(400,{
                                                                                               error: "AI_EMPTY_RESPONSE",
                                                                                               message: "他目前在忙，請稍後再試一次喔！"
                                                                                           });
@@ -5656,7 +5694,7 @@ ${supportsCustomStatusBar ? 'creatorStatus 必須是獨立 JSON 字串，完整�
 
                                                                                       await finishChatHealth("failure");
 
-                                                                                      return res.status(400).json({
+                                                                                      return await respond(400,{
                                                                                           error: "CENSORED",
                                                                                           message: "他目前在忙，請稍後再試一次喔！"
                                                                                       });
@@ -5866,7 +5904,7 @@ try {
 
                                                                                    await finishChatHealth("failure");
 
-                                                                                   return res.status(400).json({
+                                                                                   return await respond(400,{
                                                                                        error: "INVALID_AI_OUTPUT",
                                                                                        message: "AI 回覆生成異常，請稍後再試。",
                                                                                        charged: false,
@@ -5939,7 +5977,7 @@ try {
 
                                                                                     await finishChatHealth("failure");
 
-                                                                                    return res.status(400).json({
+                                                                                    return await respond(400,{
                                                                                         error:
                                                                                             "DUPLICATE_AI_RESPONSE",
                                                                                         message:
@@ -6510,6 +6548,7 @@ if (cancellationRef) {
             }
         );
 
+        terminalReplyStatus='cancelled';
         await finishChatHealth("cancelled");
         await cancellationRef
             .delete()
@@ -6519,7 +6558,7 @@ if (cancellationRef) {
             !res.writableEnded &&
             !res.destroyed
         ) {
-            return res.status(200).json({
+            return await respond(200,{
                 status: "cancelled",
                 charged: false,
                 cost: 0,
@@ -6545,7 +6584,7 @@ if (playerConnectionClosed || res.writableEnded || res.destroyed) {
 if (["immersive", "resonance"].includes(chatMode) && isRoleplayInternalLeak(finalResponseText)) {
     console.error("🛡️ 沉浸模式最終正文含內部分析，拒絕儲存與扣點");
     await finishChatHealth("failure");
-    return res.status(400).json({error: "AI_INTERNAL_ANALYSIS_LEAK", message: "本次回覆生成異常，請重新發送訊息。", charged: false, cost: 0});
+    return await respond(400,{error: "AI_INTERNAL_ANALYSIS_LEAK", message: "本次回覆生成異常，請重新發送訊息。", charged: false, cost: 0});
 }
 // Regular language policy: preserve intentional foreign-language instructions,
 // literal tokens in current input, names and creator configuration.
@@ -6561,7 +6600,7 @@ const repairFinalRegularLanguage = text => repairRegularLanguage(text, playerLan
 if (isRegularEnglishInternalLeak(regularLanguageBody(String(finalResponseText || "")))) {
     console.warn("REGULAR ENGLISH INTERNAL ANALYSIS LEAK", {chatMode});
     await finishChatHealth("failure");
-    return res.status(400).json({error:"AI_INTERNAL_ANALYSIS_LEAK", message:"本次回覆生成異常，請重新發送訊息。", charged:false, cost:0});
+    return await respond(400,{error:"AI_INTERNAL_ANALYSIS_LEAK", message:"本次回覆生成異常，請重新發送訊息。", charged:false, cost:0});
 }
 let cleanDisplayText = String(finalResponseText || "");
 let cleanVoiceText = String(finalVoiceText || "");
@@ -6636,6 +6675,8 @@ if (["story", "immersive", "resonance"].includes(chatMode)) {
 
     finalVoiceText = cleanVoiceText;
 }
+// CHAT_REPLY_RELIABILITY_V1_1: shared by the save and HTTP return paths.
+let creatorStatusDisplayMetadata = {};
 if (sessionId) {
     // ==========================================
     // 1. 清理 AI 回覆外殼
@@ -7375,7 +7416,7 @@ if (sessionId) {
     if (isRegularEnglishInternalLeak(regularLanguageBody(cleanDisplayText))) {
         console.warn("REGULAR ENGLISH INTERNAL ANALYSIS LEAK", {chatMode,stage:"final"});
         await finishChatHealth("failure");
-        if (!res.writableEnded && !res.destroyed) return res.status(400).json({error:"AI_INTERNAL_ANALYSIS_LEAK",message:"本次回覆生成異常，請重新發送訊息。",charged:false,cost:0});
+        if (!res.writableEnded && !res.destroyed) return await respond(400,{error:"AI_INTERNAL_ANALYSIS_LEAK",message:"本次回覆生成異常，請重新發送訊息。",charged:false,cost:0});
         return;
     }
     const regularLanguageQuality = repairFinalRegularLanguage(cleanDisplayText);
@@ -7417,7 +7458,7 @@ if (sessionId) {
                 charged: false, cost: 0,
             };
             await finishChatHealth("failure");
-            if (!res.writableEnded && !res.destroyed) return res.status(200).json(payload);
+            if (!res.writableEnded && !res.destroyed) return await respond(200,payload);
             return;
         }
     }
@@ -7454,7 +7495,7 @@ if (sessionId) {
                 charged: false, cost: 0,
             };
             await finishChatHealth("failure");
-            if (!res.writableEnded && !res.destroyed) return res.status(200).json(payload);
+            if (!res.writableEnded && !res.destroyed) return await respond(200,payload);
             return;
         }
     }
@@ -7479,7 +7520,7 @@ if (sessionId) {
         };
 
         if (!res.writableEnded && !res.destroyed) {
-            return res.status(200).json(emptyPayload);
+            return await respond(200,emptyPayload);
         }
 
         console.log(
@@ -7607,9 +7648,15 @@ if (sessionId) {
         finalResponseText = cleanDisplayText;
     }
 
+    // Last guard after clock/status normalization: never bill an empty reply.
+    if(!String(cleanDisplayText||'').trim()) {
+        await finishChatHealth('failure');
+        return await respond(200,{status:'error',errorCode:'EMPTY_AI_RESPONSE',charged:false,cost:0});
+    }
+
     // UI-only creator footer boundary. The complete text remains authoritative
     // for memory, continuity, billing and old clients. A hash invalidates edits.
-    const creatorStatusDisplayMetadata = (() => {
+    creatorStatusDisplayMetadata = (() => {
         if (!supportsCustomStatusBar) return {};
         const text = String(cleanDisplayText || '');
         let body;
@@ -7657,8 +7704,12 @@ if (sessionId) {
         const wasCancelled =
             await db.runTransaction(
                 async (transaction) => {
-                    // Firestore Transaction 規定：
-                    // 所有讀取必須發生在任何寫入之前。
+                    // Firestore Transaction 規定：所有讀取必須發生在任何寫入之前。
+                    const commitLock=await transaction.get(aiLockRef);
+                    if(commitLock.data()?.lockId!==aiLockId) throw new Error('CHAT_REPLY_LEASE_LOST');
+                    const commitReceipt=replyReceiptRef ? await transaction.get(replyReceiptRef) : null;
+                    replyReceipts.assertProcessing(commitReceipt,aiLockId);
+                    if(!isTestChat && (await transaction.get(aiMessageRef)).exists) throw new Error('AI_REPLY_ALREADY_EXISTS');
                     if (cancellationRef) {
                         const cancellationSnapshot =
                             await transaction.get(
@@ -7686,6 +7737,19 @@ const sessionSnapshot =
 
 const sessionData =
     sessionSnapshot?.data() || {};
+    if (!isTestChat && (!sessionSnapshot?.exists || sessionData.userId!==userId)) throw new Error('CHAT_ROOM_NOT_OWNED');
+    let replacedReplyRef=null;
+    if (atomicRegenerateRequested) {
+        const target=String(body.regenerateTargetMessageId||'');
+        if (!target || target.includes('/') || target===aiMessageRef.id) throw new Error('REGENERATE_TARGET_INVALID');
+        const targetRef=messagesRef.doc(target);
+        const old=await transaction.get(targetRef);
+        const recent=await transaction.get(messagesRef.orderBy('timestamp','desc').limit(16));
+        const latest=recent.docs.find(d=>d.data()?.sender==='ai' && d.data()?.type!=='callEnded');
+        if(!old.exists || latest?.id!==target || old.data()?.sender!=='ai' || old.data()?.isQixiOpening===true) throw new Error('REGENERATE_TARGET_CHANGED');
+        if(regenerateOriginalResponse && String(old.data()?.text||old.data()?.content||'').trim()!==String(regenerateOriginalResponse).trim())throw new Error('REGENERATE_TARGET_CHANGED');
+        replacedReplyRef=targetRef;
+    }
 
     if (isRegularStoryClockMode && !isTestChat && regularClockRoomBefore!==null) {
         if(!sessionSnapshot?.exists || sessionData.userId!==userId ||
@@ -7848,6 +7912,8 @@ const sessionData =
                             role: "assistant",
 
                             // 🛡️ request 冪等資訊。
+                            chargedFlowers:Math.max(0,Number(cost)||0),
+                            atomicRegenerate:atomicRegenerateRequested,
                             clientRequestId:
                                 safeClientRequestId,
                             affectionChange:
@@ -7891,6 +7957,8 @@ const sessionData =
 
                             content: cleanDisplayText,
                         });
+                        if(replacedReplyRef)transaction.delete(replacedReplyRef);
+                        replyReceipts.success(transaction,replyReceiptRef,{messageId:aiMessageRef.id,cost,atomicRegenerate:atomicRegenerateRequested});
 
                         transaction.set(
                             sessionRef,
@@ -8050,6 +8118,7 @@ const sessionData =
                                     : `與 ${name} 聊天`,
 
                                 amount: -cost,
+                                clientRequestId:safeClientRequestId,
 
                                 characterId:
                                     characterProfile.id || "",
@@ -8084,6 +8153,8 @@ const sessionData =
                         );
                     }
 
+                    // Commit releases the room lock at the same atomic boundary as billing.
+                    transaction.delete(aiLockRef);
                     return false;
                 }
             );
@@ -8093,6 +8164,8 @@ const sessionData =
         // Transaction 沒有進行任何訊息與扣款寫入
         // ==========================================
         if (wasCancelled) {
+            terminalReplyStatus='cancelled';
+            await replyReceipts.finish(replyReceiptRef,aiLockId,'cancelled').catch(()=>null);
             await finishChatHealth("cancelled");
             console.log(
                 "🛑 [安全收銀台] 玩家已取消本次 AI 請求，" +
@@ -8126,9 +8199,7 @@ const sessionData =
                 !res.writableEnded &&
                 !res.destroyed
             ) {
-                return res
-                    .status(200)
-                    .json(cancelledPayload);
+                return await respond(200,cancelledPayload);
             }
 
             console.log(
@@ -8139,7 +8210,18 @@ const sessionData =
             return;
         }
 
-        await finishChatHealth("success");
+        aiLockAcquired=false; // released by the committed transaction
+        committedReplyPayload={status:'success',response:cleanDisplayText,voiceText:cleanVoiceText,atomicRegenerate:atomicRegenerateRequested,
+            ...creatorStatusDisplayMetadata,affectionChange:finalAffectionChange,
+            storyTime:finalStoryTime||null,storyLocation:finalStoryLocation||null,
+            statusBar:activeStatusBarFields.length>0?finalStatusBar:{},
+            statusBarChanges:activeStatusBarFields.length>0?finalStatusBarChanges:{},
+            clientRequestId:safeClientRequestId,messageId:aiMessageRef.id,charged:Number(cost)>0,cost,
+            birthdayFree:isBirthdayFreebie,
+            ...(supportsCasualBilling && billingType==='chat' && chatMode==='gemini' && !isTestChat ? {
+                freeChatLimit:FREE_GEMINI_DAILY_LIMIT,freeChatUsed:shouldConsumeFreeChatQuota?Math.min(FREE_GEMINI_DAILY_LIMIT,committedFreeChatUsed||(freeChatUsedToday+1)):freeChatUsedToday,
+                nextChatCost:isBirthdayFreebie||(shouldConsumeFreeChatQuota&&(committedFreeChatUsed||(freeChatUsedToday+1))<FREE_GEMINI_DAILY_LIMIT)?0:1,paidGeminiChat:isPaidGeminiChat}: {})};
+        try { await finishChatHealth("success"); } catch(e) { console.warn('CHAT_REPLY_HEALTH_AFTER_COMMIT',e?.code||'error'); }
 
         // 🎃 通用活動任務進度：
         // 只有 AI 回覆與原本收銀台交易都成功後才計入，
@@ -8285,6 +8367,20 @@ const sessionData =
             );
         }
     } catch (writeError) {
+        if(committedReplyPayload) {
+            console.warn('CHAT_REPLY_POSTCOMMIT_ERROR',{name:String(writeError?.name||'Error').slice(0,80),code:String(writeError?.code||'').slice(0,80)});
+            if(!res.writableEnded&&!res.destroyed)return await respond(200,committedReplyPayload);
+            return;
+        }
+        // A commit response can be lost even though Firestore committed it.
+        if(replyReceiptRef) {
+            const saved=await replyReceipts.read(userId,'regular',rawSessionId,safeClientRequestId).catch(()=>null);
+            if(saved?.status==='success') {
+                if(!res.writableEnded&&!res.destroyed)return await respond(200,saved.response?saved:{status:'already_generated',charged:false,cost:0});
+                return;
+            }
+            if(!saved || saved.status==='unknown') return await respond(503,{status:'pending_confirmation',clientRequestId:safeClientRequestId});
+        }
         if (writeError?.message === "FREE_CHAT_LIMIT_REACHED_AFTER_GENERATION") {
             console.log(
                 "🌸 [免費閒聊] 同步送出造成免費額度剛好用盡，本次不寫入、不扣花。",
@@ -8292,7 +8388,7 @@ const sessionData =
             );
 
             if (!res.writableEnded && !res.destroyed) {
-                return res.status(409).json({
+                return await respond(409,{
                     status: "payment_confirmation_required",
                     errorCode: "FREE_CHAT_LIMIT_REACHED",
                     errorMessage:
@@ -8319,7 +8415,7 @@ const sessionData =
             );
 
             if (!res.writableEnded && !res.destroyed) {
-                return res.status(402).json({
+                return await respond(402,{
                     status: "error",
                     errorCode: "INSUFFICIENT_FLOWER_POINTS",
                     errorMessage: "花花不足",
@@ -8347,7 +8443,7 @@ const sessionData =
         };
 
         if (!res.writableEnded && !res.destroyed) {
-            return res.status(200).json(
+            return await respond(200,
                 failedPayload
             );
         }
@@ -8378,7 +8474,7 @@ const sessionData =
     };
 
     if (!res.writableEnded && !res.destroyed) {
-        return res.status(200).json(
+        return await respond(200,
             missingSessionPayload
         );
     }
@@ -8453,10 +8549,13 @@ const sessionData =
 
 const resultPayload = {
                                        status: "success",
+                                       clientRequestId:safeClientRequestId,
+                                       ...(committedReplyPayload ? {messageId:committedReplyPayload.messageId,charged:committedReplyPayload.charged,cost:committedReplyPayload.cost} : {}),
                                        birthdayFree: isBirthdayFreebie,
-                                       response: cleanDisplayText,
+                                       response: committedReplyPayload?.response ?? cleanDisplayText,
                                        ...creatorStatusDisplayMetadata,
-                                       voiceText: cleanVoiceText,
+                                       voiceText: committedReplyPayload?.voiceText ?? cleanVoiceText,
+                                       atomicRegenerate:atomicRegenerateRequested,
                                        affectionChange: finalAffectionChange,
                                        statusBar: activeStatusBarFields.length > 0 ? finalStatusBar : {},
                                        statusBarChanges: activeStatusBarFields.length > 0 ? finalStatusBarChanges : {},
@@ -8522,18 +8621,24 @@ const resultPayload = {
                                    if (!res.writableEnded && !res.destroyed) {
                                        res.set("Content-Type", "application/json; charset=utf-8");
                                        console.log("🚀 準備回傳 200 給 Flutter");
-                                       return res.status(200).json(resultPayload);
+                                       return await respond(200,resultPayload);
                                    }
 
                                    console.log("📦 AI 回覆已完成，但玩家 HTTP 連線已關閉，略過 res.json。");
                                    return;
 
                                    } catch (error) {
-                                       const playerCancelled = [error?.code, error?.message].some(value => value === "PLAYER_CANCELLED" || value === "PLAYER_DISCONNECTED");
+                                       if(committedReplyPayload) {
+                                           console.warn('CHAT_REPLY_POSTCOMMIT_ERROR',{name:String(error?.name||'Error').slice(0,80),code:String(error?.code||'').slice(0,80)});
+                                           if(!res.writableEnded&&!res.destroyed)return await respond(200,committedReplyPayload);
+                                           return;
+                                       }
+                                       const playerCancelled = [error?.code, error?.message].some(value => value === "PLAYER_CANCELLED");
+                                       if(playerCancelled)terminalReplyStatus='cancelled';
                                        await finishChatHealth(playerCancelled ? "cancelled" : "failure");
                                        if (playerCancelled) {
                                            console.info('REGULAR_CHAT_CANCELLED', {chatMode:healthChatMode});
-                                           if (!res.writableEnded && !res.destroyed) return res.status(200).json({status:'cancelled',charged:false,cost:0,clientRequestId:String(req.body?.clientRequestId || '').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,128)});
+                                           if (!res.writableEnded && !res.destroyed) return await respond(200,{status:'cancelled',charged:false,cost:0,clientRequestId:String(req.body?.clientRequestId || '').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,128)});
                                            return;
                                        }
                                        // Backend-only AI failure diagnostics. Preserve HTTP 500 so
@@ -8548,13 +8653,16 @@ const resultPayload = {
                                            /^(?:AbortError|TimeoutError)$/i.test(rawName) ||
                                            /timed? ?out|timeout|operation was aborted|逾時/i.test(rawMessage);
                                        const isFiltered =
+                                           require('./ai/provider_failure_policy').isSafetyFailure(error) ||
+                                           require('./ai/provider_failure_details').explicitRefusal(error) ||
                                            /(?:AI_CONTENT_FILTERED|CONTENT_FILTERED)/i.test(rawCode) ||
                                            /(?:PROHIBITED_CONTENT|content[_ -]?filter)/i.test(rawMessage);
-                                       const failureCode = isTimeout ? 'AI_TIMEOUT' :
-                                           isFiltered ? 'AI_CONTENT_FILTERED' :
+                                       const failureCode = isFiltered ? 'AI_CONTENT_FILTERED' :
+                                           isTimeout ? 'AI_TIMEOUT' :
                                            httpStatus === 402 ? 'AI_PROVIDER_402' :
                                            httpStatus === 403 || /(?:^|_)403$/.test(rawCode) ? 'AI_PROVIDER_403' :
                                            'AI_INTERNAL_ERROR';
+                                       terminalReplyErrorCode = failureCode;
                                        const safeMessage = failureCode === 'AI_TIMEOUT'
                                            ? 'AI 回覆逾時，請稍後重試。'
                                            : failureCode === 'AI_CONTENT_FILTERED'
@@ -8573,15 +8681,20 @@ const resultPayload = {
                                        });
 
                                        if (!res.writableEnded && !res.destroyed) {
-                                           return res.status(500).json({
+                                           // Existing older clients support the 400 CENSORED channel.
+                                           if (failureCode === 'AI_CONTENT_FILTERED') return await respond(400,{status:'error',error:'CENSORED',errorCode:failureCode,message:'本次無法生成合適的回覆，請調整訊息後再試。本次未扣除花花。',charged:false,cost:0});
+                                           return await respond(500,{
                                                status: 'error',
                                                errorCode: failureCode,
                                                errorMessage: safeMessage,
+                                               charged:false,cost:0,
                                            });
                                        }
 
                                        console.log('📦 AI 失敗但玩家 HTTP 連線已關閉，略過 res.status(500)。');
                                        return;
+                                   } finally {
+                                       await releaseReplyLock();
                                    }
 
                                        }); // 👈 cors 結尾

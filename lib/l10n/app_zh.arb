@@ -7703,5 +7703,27 @@
     }
   },
   "legal_web_document_hint": "網頁版將在新分頁開啟正式文件，方便完整閱讀。",
-  "legal_web_open_document": "開啟正式文件"
+  "legal_web_open_document": "開啟正式文件",
+  "sharedWorkUnavailable": "作品目前無法開啟，可能已下架或網路異常。",
+  "sharedWorkCopyLink": "複製連結",
+  "sharedWorkCopied": "已複製作品連結",
+  "sharedWorkCopyFailed": "無法複製網址",
+  "sharedWorkSignIn": "登入即可開啟故事！",
+  "sharedWorkEnterWorld": "踏入世界",
+  "statusMasterLabelText": "啟用狀態欄",
+  "statusMasterDescriptionText": "包含創作者自訂狀態欄；關閉仍會正常推進故事。",
+  "worldModeSyncFailed": "模式已在本機保留，但跨裝置同步失敗，請連線後重新選擇一次。",
+  "worldReplyUnconfirmed": "尚未確認本輪回覆。",
+  "worldReplyRetrySame": "尚未確認本輪新回覆，請重試同一筆請求以避免重複扣花。",
+  "worldRoomMismatch": "房間資料不一致，為避免顯示其他劇情，已停止載入。請稍後再試。",
+  "worldResetWait": "請先等目前的回覆完成，再重置記憶。",
+  "worldResetFailed": "重置記憶失敗，請稍後再試。",
+  "worldStatusSaveFailed": "狀態欄設定失敗，請稍後再試。",
+  "worldProfileSynced": "世界觀拾光檔案已同步，下一輪 AI 對話將使用。",
+  "sharedWorkStoryBegins": "屬於你的故事，從這裡開始。",
+  "sharedWorkOpenApp": "開啟戀戀拾光 App",
+  "sharedWorkAndroidHint": "已安裝 App 將開啟作品介紹；尚未安裝請前往 Google Play。",
+  "sharedWorkGooglePlay": "前往 Google Play",
+  "sharedWorkDownloadApp": "下載戀戀拾光 App",
+  "sharedWorkReadFailed": "暫時無法讀取作品，請稍後再試。"
 }
