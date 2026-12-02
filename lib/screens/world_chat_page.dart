@@ -1,4 +1,5 @@
 import '../widgets/latest_message_arrow.dart';
+import '../widgets/styled_player_message.dart';
 import '../services/chat_status_display.dart';
 import '../services/chat_reply_recovery.dart';
 import 'package:lianlian_shiguang/l10n/app_l10n.dart';
@@ -2308,11 +2309,11 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       padding: const EdgeInsets.all(13),
       constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
       decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
+        color: playerMessageBubbleColor(theme),
         borderRadius: BorderRadius.circular(17),
       ),
-      child: Text(_pendingRequestText ?? '', style: TextStyle(height: 1.55,
-          color: theme.brightness == Brightness.dark ? Colors.black : theme.colorScheme.onPrimaryContainer)),
+      child: buildStyledPlayerMessage(_pendingRequestText ?? '', theme,
+          const TextStyle(height: 1.55)),
     ),
   );
 
@@ -2567,16 +2568,10 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     final accent = dark ? Colors.white70
         : light ? Colors.black54 : theme.colorScheme.primary;
     // 只影響匯出圖片：玩家泡泡採柔和底色，避免主題 primary 過深。
-    final userBubbleColor = dark
-        ? const Color(0xFF363244)
-        : light
-        ? const Color(0xFFEAE5F2)
-        : theme.colorScheme.primaryContainer;
-    final userBubbleText = dark
-        ? const Color(0xFFF8F5FC)
-        : light
-        ? const Color(0xFF37303F)
-        : theme.colorScheme.onPrimaryContainer;
+    final userBubbleColor = playerMessageBubbleColor(theme,
+        darkOverride: dark ? true : light ? false : null);
+    final userBubbleText = dark || (!light && theme.brightness == Brightness.dark)
+        ? Colors.white : Colors.black;
     return MediaQuery(
       data: const MediaQueryData(),
       child: Directionality(
@@ -2636,12 +2631,14 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
                                           ? userBubbleText
                                           : dark ? Colors.white70 : accent)),
                               const SizedBox(height: 5),
-                              Text(line['text'] ?? '',
-                                  style: GoogleFonts.notoSerifTc(fontSize: 14,
-                                      height: 1.55,
-                                      color: line['kind'] == 'user'
-                                          ? userBubbleText
-                                          : dark ? Colors.white : ink)),
+                              if (line['kind'] == 'user')
+                                buildStyledPlayerMessage(line['text'] ?? '', theme,
+                                    GoogleFonts.notoSerifTc(fontSize: 14, height: 1.55),
+                                    darkOverride: dark ? true : light ? false : null)
+                              else
+                                Text(line['text'] ?? '',
+                                    style: GoogleFonts.notoSerifTc(fontSize: 14,
+                                        height: 1.55, color: dark ? Colors.white : ink)),
                             ],
                           ),
                         )),
@@ -2966,11 +2963,10 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
                         padding: const EdgeInsets.all(13),
                         constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
                         decoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
+                            color: playerMessageBubbleColor(theme),
                             borderRadius: BorderRadius.circular(17)),
-                        child: Text((data['text'] ?? '').toString(),
-                            style: TextStyle(height: 1.55,
-                                color: theme.brightness == Brightness.dark ? Colors.black : theme.colorScheme.onPrimaryContainer)),
+                        child: buildStyledPlayerMessage((data['text'] ?? '').toString(),
+                            theme, const TextStyle(height: 1.55)),
                       ),
                     )),
                     );

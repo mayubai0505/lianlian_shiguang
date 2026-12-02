@@ -1,4 +1,5 @@
 import '../widgets/latest_message_arrow.dart';
+import '../widgets/styled_player_message.dart';
 import '../services/chat_status_display.dart';
 import '../services/chat_reply_recovery.dart';
 import 'dart:async';
@@ -11539,7 +11540,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   if (_watermarkStyle == 0) {
                     // 跟隨 App 主題。
                     bubbleColor = isUser
-                        ? theme.colorScheme.primary
+                        ? playerMessageBubbleColor(theme)
                         : isSystem
                         ? theme.cardColor.withValues(alpha: 0.72)
                         : theme.colorScheme.surfaceVariant;
@@ -11549,7 +11550,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   } else {
                     // 晨曦白。
                     bubbleColor = isUser
-                        ? theme.colorScheme.primary
+                        ? playerMessageBubbleColor(theme, darkOverride: false)
                         : Colors.black.withValues(alpha: 0.06);
                   }
                   final Color normalTextColor;
@@ -11613,18 +11614,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       ),
                     );
                   } else if (isUser) {
-                    messageBody = _buildRichTextMessage(
-                      displayText,
-                      normalStyle: TextStyle(
-                        color: normalTextColor,
-                        fontSize: 15,
-                        height: 1.45,
-                      ),
-                      actionStyle: TextStyle(
-                        color: actionTextColor,
-                        fontSize: 15,
-                        height: 1.45,
-                      ),
+                    messageBody = buildStyledPlayerMessage(
+                      msg.text,
+                      theme,
+                      const TextStyle(fontSize: 15, height: 1.62),
+                      darkOverride: _watermarkStyle == 0 ? null : _watermarkStyle == 1,
                     );
                   } else {
                     messageBody = _buildRichTextMessage(
@@ -13227,14 +13221,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               height: 1.62,
             );
 
-            final actionStyle = TextStyle(
-              color: isUserMessage && isDarkChatTheme
-                  ? Colors.white
-                  : primary,
-              fontSize: 15,
-              height: 1.62,
-            );
-
             String rawDisplayText = isUserMessage
                 ? message.text
                 : _getCleanAiMessage(_visibleAiRawText(message));
@@ -13289,10 +13275,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   ],
                 ),
                 child: isUserMessage
-                    ? _buildRichTextMessage(
+                    ? buildStyledPlayerMessage(
                   displayText,
-                  normalStyle: normalStyle,
-                  actionStyle: actionStyle,
+                  theme,
+                  normalStyle,
                 )
                     : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

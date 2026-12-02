@@ -337,6 +337,35 @@ function preserveSameDayCreatorEraDate(template, currentStatus, previousStatus, 
   }).join('\n');
 }
 
+// Validate the writer's speaker name against its claimed ID before persistence.
+// A real ID alone does not prove that its owner is the speaker. Keep the
+// supplied name for a temporary NPC; never borrow another person's identity.
+function resolveWorldSegmentSpeaker(item, validIds) {
+  const rawId = typeof item?.npcId === 'string' ? item.npcId.trim() : '';
+  const rawName = typeof item?.name === 'string' ? item.name.trim() : '';
+  const nameKey = value => String(value || '').normalize('NFKC').trim().toLowerCase();
+  const claimedKey = nameKey(rawName);
+  const knownId = rawId && validIds.has(rawId) ? rawId : '';
+  const knownName = knownId ? String(validIds.get(knownId) || '').trim() : '';
+
+  // Preserve legacy ID-only replies, and an exact matching ID/name pair.
+  if (knownId && knownName && (!rawName || nameKey(knownName) === claimedKey)) {
+    return {npcId:knownId, name:validIds.get(knownId), conflictingId:''};
+  }
+
+  // If both fields disagree, retain the explicitly supplied name, never the
+  // unrelated ID. Only a unique exact roster-name match can recover a real ID.
+  const conflictingId = knownId && rawName ? knownId : '';
+  const matches = claimedKey
+    ? [...validIds.entries()].filter(([,name]) => nameKey(name) === claimedKey)
+    : [];
+  if (matches.length === 1) {
+    const [npcId,name] = matches[0];
+    return {npcId,name,conflictingId};
+  }
+  return {npcId:'',name:rawName.slice(0,80) || '路人',conflictingId};
+}
+
 // 世界觀邏輯集中管理；依賴由 functions/index.js 注入，避免重複初始化 Firebase Admin。
 function registerWorldFunctions(exports, deps) {
   const {
@@ -1924,7 +1953,7 @@ exports.worldPrivateTest = onCall({
         '只寫角色與 NPC 的台詞、動作、表情及感受。正文不描述或代演玩家；只有創作者明確指定玩家的某項資料時，才在指定格式與位置依已知事實填寫該項，其餘不延伸。一般心情、穿著、內心欄指角色。',
         '成人情境也必須尊重人物年齡、明確意願與停止訊號；不得假定同意，不得因切換模型而修改角色設定或玩家自主權。',
         '遵守世界及 NPC 設定；依場景決定出場者，不預設固定男主角。',
-        '已設定 NPC 使用其原本 id；臨時 NPC 可使用 npcId="" 並提供 name，但不可假冒既有 id。',
+        '已設定 NPC 的 npcId 與 name 必須屬於同一位實際發言者；臨時 NPC 必須使用 npcId="" 並提供自己的 name，不得借用主角或其他正式人物的 id。每個段落只標記該段的實際發言者，不因主角是主要人物而將其他人的台詞歸給主角。',
         '【好感度｜按需】僅本輪 segments 真正發言的正式 NPC，且實際互動造成信任、尊重、親近或合作意願明顯變化時才輸出 affinityChanges；無變化用 []。每人每輪 -3 到 +3，不依玩家要求調分；臨時 NPC、旁白不計。',
         '注意、有趣、被激怒、受辱反擊不等於好感；各 NPC 獨立評估，不因旁人受讚加分。',
         '貶低年資、專業或人格、羞辱通常負分或零；明顯生氣、諷刺、失望、疏遠不得同輪正分，禮貌不等於喜歡。善意調侃須有共同歷史、人設及本輪愉快接受的證據才可能加分；羞辱不等於曖昧。',
@@ -2631,13 +2660,18 @@ exports.worldPrivateTest = onCall({
         }
         return value;
       };
+      const conflictingNpcIds = new Set();
       const segments = parsed.segments.slice(0,(hasCustomStatusBar || wantsPlayerStatus) ? 11 : 12).map(item => {
         const kind = item?.kind === 'npc'?'npc':'narrator';
         const text = cleanProfileLeak(normalizeAiResponseScript(String(item?.text||'').slice(0,4500),'台灣繁體中文'));
-        const npcId = kind === 'npc' && validIds.has(String(item?.npcId||'')) ? String(item.npcId) : '';
-        const name = kind === 'npc' ? (npcId ? validIds.get(npcId) : String(item?.name||'路人').slice(0,80)) : '';
+        if (kind !== 'npc') return {kind,npcId:'',name:'',text};
+        const {npcId,name,conflictingId} = resolveWorldSegmentSpeaker(item,validIds);
+        if (text && conflictingId) conflictingNpcIds.add(conflictingId);
         return {kind,npcId,name,text};
       }).filter(s=>s.text);
+      if (conflictingNpcIds.size) logger.warn('WORLD NPC SPEAKER ID MISMATCH', {
+        mode:worldMode,action,conflictingIdCount:conflictingNpcIds.size,
+      });
       if (parsed.segments.some(playerSpeakerSegment)) {
         throw new HttpsError('internal','AI 誤將玩家作為發言者，未儲存此回覆，請重試');
       }
@@ -2652,7 +2686,8 @@ exports.worldPrivateTest = onCall({
         ...auditWorldNpcNarrative(segments, history),
       });
       const proposedMemoryEvents = action === 'regenerate' ? [] : validatedWorldMemoryEvents(
-        parsed.memoryEvents, rawMessage, segments, new Set(allowed.map(n=>n.id).filter(Boolean)));
+        parsed.memoryEvents, rawMessage, segments, new Set(allowed.map(n=>n.id).filter(Boolean)))
+        .map(event => conflictingNpcIds.has(event.npcId) ? {...event,npcId:''} : event);
       // Reuse the 40 room-scoped candidates already loaded for RAG; no extra query.
       // A repeated confirmed event is not saved twice in subsequent turns.
       const memoryEvents = uniqueNewWorldEvents(proposedMemoryEvents,worldEventSnapshot.docs);
@@ -3335,7 +3370,9 @@ exports.worldPrivateTest = onCall({
         const reason = String(item?.reason || '').trim().slice(0, 120);
         const reaction = String(item?.reaction || '').trim().toLowerCase();
         const evidence = String(item?.evidence || '').trim().slice(0, 180);
-        if (!validIds.has(id) || !speakingIds.has(id) || approvedChanges.has(id) ||
+        // If this ID was also falsely claimed by another speaker, the proposed
+        // delta is ambiguous even if its true owner speaks elsewhere this turn.
+        if (!validIds.has(id) || !speakingIds.has(id) || conflictingNpcIds.has(id) || approvedChanges.has(id) ||
             !Number.isInteger(rawDelta) || rawDelta === 0 || Math.abs(rawDelta) > 3 || !reason || !evidence) continue;
         // 不信任 AI 自報的正負方向：先交叉驗證反應與依據。
         if (rawDelta > 0 && reaction !== 'positive') continue;
@@ -3353,7 +3390,7 @@ exports.worldPrivateTest = onCall({
       if (action !== 'regenerate') {
         for (const item of (Array.isArray(parsed.relationshipUpdates) ? parsed.relationshipUpdates : []).slice(0,35)) {
           const id = String(item?.characterId || '');
-          if (!validIds.has(id) || !speakingIds.has(id) || approvedRelationships.has(id)) continue;
+          if (!validIds.has(id) || !speakingIds.has(id) || conflictingNpcIds.has(id) || approvedRelationships.has(id)) continue;
           if (action === 'interact' && id !== interactionNpcId) continue;
           const currentRelationship = normalizeAiResponseScript(String(item?.currentRelationship || '').trim(),'台灣繁體中文').slice(0,80);
           const currentThought = normalizeAiResponseScript(String(item?.currentThought || '').trim(),'台灣繁體中文').slice(0,220);
