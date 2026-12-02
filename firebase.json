@@ -9,6 +9,13 @@
     ],
     "rewrites": [
       {
+        "source": "/open/**",
+        "function": {
+          "functionId": "publicWorkShare",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "/character/**",
         "function": {
           "functionId": "publicWorkShare",
@@ -30,6 +37,15 @@
     "headers": [
       {
         "source": "/.well-known/assetlinks.json",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      {
+        "source": "/.well-known/apple-app-site-association",
         "headers": [
           {
             "key": "Content-Type",

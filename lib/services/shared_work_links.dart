@@ -18,6 +18,7 @@ import 'toast_utils.dart';
 import 'shared_work_url_stub.dart' if (dart.library.js_interop) 'shared_work_url_web.dart' as browser;
 
 const sharedWorkHost = 'lianlianshiguang.web.app';
+const _iosWorkHost = 'lianlianshiguang.firebaseapp.com';
 class SharedWorkTarget {
   const SharedWorkTarget(this.type, this.id, {this.start = false});
   final String type, id;
@@ -25,6 +26,15 @@ class SharedWorkTarget {
   Uri get uri => Uri.https(sharedWorkHost, '/$type/$id');
   static SharedWorkTarget? parse(Uri uri, {bool webEntry = false}) {
     if (uri.scheme != 'https' && !(webEntry && kDebugMode && uri.scheme == 'http')) return null;
+    // iOS CTA uses a different host to leave Safari via Universal Links.
+    if (!webEntry && uri.scheme == 'https' && uri.host == _iosWorkHost &&
+        uri.userInfo.isEmpty && uri.port == 443) {
+      final parts = uri.pathSegments;
+      if (parts.length != 3 || parts[0] != 'open' ||
+          (parts[1] != 'character' && parts[1] != 'world') ||
+          !RegExp(r'^[A-Za-z0-9_-]{1,160}$').hasMatch(parts[2])) return null;
+      return SharedWorkTarget(parts[1], parts[2]);
+    }
     if (uri.host != sharedWorkHost && !(webEntry && kDebugMode && (uri.host == 'localhost' || uri.host == '127.0.0.1'))) return null;
     final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
     final type = webEntry && segments.isEmpty ? uri.queryParameters['shareType'] : (segments.length == 2 ? segments[0] : null);

@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "AK4C27592J.com.yubaimo.lianlianshiguang.mac",
+        "paths": [
+          "/open/character/*",
+          "/open/world/*"
+        ]
+      }
+    ]
+  }
+}
