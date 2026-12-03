@@ -163,6 +163,7 @@ function createMemoryJobHandler({FieldValue, db, savePlayerMemoryIfNeeded}) {
                 }
                 const data = source.data() || {};
                 assistantMessage = String(data.text || '');
+                let pairEdited=Boolean(data.editedAt);
                 sourceTimestamp = data.timestamp || sourceTimestamp;
                 sourceHashes.assistant = require('crypto').createHash('sha256').update(assistantMessage).digest('hex');
                 if (userMessageId) {
@@ -171,7 +172,13 @@ function createMemoryJobHandler({FieldValue, db, savePlayerMemoryIfNeeded}) {
                         await jobRef.set({status:'skipped',errorCode:'USER_SOURCE_REMOVED',completedAt:FieldValue.serverTimestamp()},{merge:true});
                         return;
                     }
-                    sourceHashes.user = require('crypto').createHash('sha256').update(String(userSource.data()?.text || '')).digest('hex');
+                    const liveUserText=String(userSource.data()?.text||'');
+                    if(userSource.data()?.editedAt)pairEdited=true;
+                    sourceHashes.user = require('crypto').createHash('sha256').update(liveUserText).digest('hex');
+                }
+                if(pairEdited){
+                    await jobRef.set({status:'skipped',errorCode:'SOURCE_EDITED',completedAt:FieldValue.serverTimestamp()},{merge:true});
+                    return;
                 }
             }
             const savedMemory =

@@ -1,6 +1,8 @@
 'use strict';
 const {secureOpenRouterBody} = require('../ai/openrouter_security');
 const backfill = require('./summary_backfill');
+const editGuard=require('./summary_edit_guard');
+const crypto=require('crypto');
 const {renderStoryMessage} = require('./continuity_sources');
 // Recover only a complete JSON object, and only escape literal control characters
 // within JSON strings. Never guess missing facts, fix broken quotes, or salvage truncation.
@@ -193,11 +195,18 @@ exports.generateStorySummary = onRequest({
             const memoryRef = sessionRef.collection('memory_context').doc('recent');
             phase = 'memory_read';
             const memorySnapshot = await memoryRef.get();
-            const previous = memorySnapshot.data() || {};
+            const baseline=memorySnapshot.data()||{};
+            const sourceMessages=room.collection('messages');
+            const editScan=await editGuard.readEdits(sourceMessages,[baseline]);
+            const rebuilding=editGuard.stale(baseline,editScan);
+            // Rebuild the rolling context from original messages. Preserve old
+            // chapter cards and skip publishing duplicate chapters during replay.
+            const previous=rebuilding?{revision:baseline.revision, publishedTurns:baseline.publishedTurns||0,
+                editRebuildEpoch:crypto.randomUUID(),backfillPending:true}:baseline;
             // Legacy summaries only recorded the end of a recent window. Never infer coverage of its earlier prefix.
             let boundary = backfill.legacyMillisBoundary(Number(previous.sourceThroughMillis || 0));
             let legacyCoverageUnknown = !backfill.validCursor(previous.sourceCursor) && Boolean(boundary || previous.factualContent || previous.totalTurns);
-            if (!backfill.validCursor(previous.sourceCursor) && !boundary) {
+            if (!rebuilding && !backfill.validCursor(previous.sourceCursor) && !boundary) {
                 const legacy = (await summariesRef.orderBy('createdAt','desc').limit(1).get()).docs[0];
                 if (legacy || previous.factualContent || previous.totalTurns) {
                     legacyCoverageUnknown = true;
@@ -216,7 +225,8 @@ exports.generateStorySummary = onRequest({
             // Historical messages retain their actual sender role; never relabel all of them with the client's current persona name.
             const formattedHistory = batch.items.map(x=>`${x.role==='user'?'玩家發言':'角色回覆'}: ${x.text}`).join('\n');
             console.info('故事摘要批次準備', {messages:batch.items.length, inputChars:formattedHistory.length, hasMore:batch.hasMore});
-            const digest = backfill.digestOf(batch);
+            const rawDigest=backfill.digestOf(batch);
+            const digest=previous.editRebuildEpoch?crypto.createHash('sha256').update(previous.editRebuildEpoch+rawDigest).digest('hex'):rawDigest;
             const batchRef = sessionRef.collection('summary_batches').doc(digest);
             leaseRef = sessionRef.collection('summary_control').doc('lease');
             const budgetRef=db.collection('users').doc(userId).collection('story_summary_budget').doc(new Date().toISOString().slice(0,10));
@@ -224,13 +234,13 @@ exports.generateStorySummary = onRequest({
             leaseToken = await backfill.claimLease(db,leaseRef,FieldValue,{cooldownMs:60000,budgetRef,dailyCap:24});
             if (!leaseToken) return summarySkip(res, 'cooldown_or_processing', true);
             const fresh = (await memoryRef.get()).data() || {};
-            if (Number(fresh.revision||0)!==Number(previous.revision||0) || !backfill.sameCursor(fresh.sourceCursor,previous.sourceCursor)) return res.status(409).json({error:"SUMMARY_CONTEXT_CHANGED"});
+            if (Number(fresh.revision||0)!==Number(baseline.revision||0) || !backfill.sameCursor(fresh.sourceCursor,baseline.sourceCursor)) return res.status(409).json({error:"SUMMARY_CONTEXT_CHANGED"});
             const revision = Number(previous.revision || 0);
             const totalTurns = Number(previous.totalTurns || 0) + completedTurns;
             const publishedTurns = Number(previous.publishedTurns || 0);
             const publishChapter = totalTurns - publishedTurns >= 20;
             const previousFacts = String(previous.factualContent || '').slice(0,4000);
-            const previousDraft = String(previous.pendingChapterDraft || '').slice(0,1200);
+            const previousDraft = totalTurns<=publishedTurns?'':String(previous.pendingChapterDraft || '').slice(0,1200);
             const sourceThroughMillis = batch.cursor.at.toMillis();
 
             // Keep the two existing outputs and the pending chapter contract.
@@ -356,13 +366,16 @@ factualContent：依時間順序，以客觀簡潔口吻合併上次事件紀錄
                 const latest = latestSnapshot.data() || {};
                 if (!currentRoom.exists || currentRoom.data()?.userId!==userId || currentRoom.data()?.characterId!==characterId ||
                     currentLease.data()?.token!==leaseToken || !sourceDocs.every((d,i)=>backfill.sameVersion(d,batch.docs[i])) ||
-                    Number(latest.revision || 0) !== revision || !backfill.sameCursor(latest.sourceCursor,previous.sourceCursor)) return false;
+                    Number(latest.revision || 0) !== revision || !backfill.sameCursor(latest.sourceCursor,baseline.sourceCursor)) return false;
+                const currentEdits=await editGuard.readEdits(sourceMessages,[baseline],q=>transaction.get(q));
+                if(editGuard.signature(currentEdits)!==editGuard.signature(editScan))return false;
                 transaction.set(memoryRef, {
                     factualContent: factualContent || previousFacts,
                     sourceDigest: digest, revision: revision + 1,
                     sourceThroughMillis, sourceCursor:batch.cursor, backfillPending:batch.hasMore,
                     legacyCoverageUnknown:legacyCoverageUnknown || previous.legacyCoverageUnknown === true,
-                    pendingChapterDraft:publishChapter ? '' : summaryText,
+                    pendingChapterDraft:publishChapter||totalTurns<=publishedTurns ? '' : summaryText,
+                    ...(previous.editRebuildEpoch?{editRebuildEpoch:previous.editRebuildEpoch}:{}),
                     totalTurns, publishedTurns: publishChapter ? totalTurns : publishedTurns,
                     sessionId: rawSessionId, characterId, summaryVersion: 4,
                     updatedAt: FieldValue.serverTimestamp(),

@@ -233,6 +233,14 @@ async function savePlayerMemoryIfNeeded({
         String((Array.isArray(owner.profiles) ? owner.profiles : []).find(x => String(x?.id || '').trim() === safeProfileId)?.name || '').trim();
       if (!roomNow.exists || !ownerNow.exists || room.userId !== userId || String(room.characterId || '') !== characterId ||
           !(mirror || selected) || (mirror && mirror !== safeProfileId) || (selected && selected !== safeProfileId) || nowName !== canonicalPlayerName) return null;
+      if(userMessageId&&sourceHashes.user){
+        const original=await transaction.get(roomRef.collection('messages').doc(userMessageId));
+        if(!original.exists||crypto.createHash('sha256').update(String(original.data()?.text||'')).digest('hex')!==sourceHashes.user)return null;
+      }
+      if(sourceMessageId&&sourceHashes.assistant){
+        const original=await transaction.get(roomRef.collection('messages').doc(sourceMessageId));
+        if(!original.exists||crypto.createHash('sha256').update(String(original.data()?.text||'')).digest('hex')!==sourceHashes.assistant)return null;
+      }
       if (coreFact) {
         const original = await transaction.get(roomRef.collection('messages').doc(userMessageId));
         const raw = original.data() || {};

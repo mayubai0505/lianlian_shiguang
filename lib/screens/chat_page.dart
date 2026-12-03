@@ -497,6 +497,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   // --- 狀態變數 ---
   bool _isGenerating = false; // 正在生成中
   bool _isRegenerating = false;
+  bool _regenerateFlowBusy = false;
+  bool get _modeSwitchLocked => _regenerateFlowBusy || _isGenerating || _isRegenerating || generatingRooms.contains(_roomLockKey);
   String? _selectedImagePath;
   // ✨ 補上我們的遊戲 App ID
   // 🌟 總裁指令：拒絕預設值！統一從 AppConfig 抓取 ID
@@ -2919,7 +2921,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final messageText = text.trim();
     final roomLockKey = _roomLockKey;
 
-    if (_statusSettingsSaving || _isGenerating ||
+    if (_statusSettingsSaving || _regenerateFlowBusy || _isGenerating ||
         _isLoading ||
         generatingRooms.contains(roomLockKey) ||
         _sessionId == null) {
@@ -4002,7 +4004,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   Future<bool> _regenerateAIResponse(
       String aiMessageId,
       String lastUserText,
-      String lastUserMessageId, {bool paidRegenerateConfirmed = false}
+      String lastUserMessageId, {required ChatMode originalMode, bool paidRegenerateConfirmed = false}
       ) async {
     final currentUser = FirebaseAuth.instance.currentUser;
 
@@ -4170,7 +4172,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       // 讀取備忘錄
       List<String> memos = [];
 
-      if (_currentMode == ChatMode.daily || _currentMode == ChatMode.gemini) {
+      if (originalMode == ChatMode.daily || originalMode == ChatMode.gemini) {
         final memosSnapshot = await FirebaseFirestore.instance
             .collection('users')
             .doc(userId)
@@ -4229,7 +4231,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         'responseLocale': requestLocale,
         'audioUrl': '',
         'userMessage': lastUserText,
-        'chatMode': _currentMode?.name ?? 'daily',
+        'chatMode': originalMode.name,
         'statusBarFields': statusBarFields,
         'persistentInstructions': _persistentInstructions,
 // 告訴後端這是重新生成；免費或按模式扣點由後端判斷。
@@ -10439,6 +10441,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   }
 
   Future<void> _switchChatModeFromDropdown(String modeName) async {
+    if (!mounted || _modeSwitchLocked) return;
     final mode = ChatMode.values.firstWhere(
           (item) => item.name == modeName,
       orElse: () => _currentMode ?? ChatMode.story,
@@ -10475,6 +10478,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
   // ✨✨✨ 彈出模式選擇視窗 ✨✨✨
   Future<void> _showModeSelectionDialog() async {
+    if (!mounted || _modeSwitchLocked) return;
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
 
@@ -10530,6 +10534,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 padding:
                 const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
                 onPressed: () async {
+                  if (!mounted || _modeSwitchLocked) return;
                   if (mounted)
                     setState(() {
                       _currentMode = mode;
@@ -12297,14 +12302,63 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   }
 
   Future<void> _handleRegenerateButton() async {
+    if (!mounted || _modeSwitchLocked || _isLoading || _statusSettingsSaving) return;
     final l10n = AppLocalizations.of(context)!;
+    final flowSession = _sessionId;
+    setState(() => _regenerateFlowBusy = true);
 
     try {
+      if (_messagesCollection == null) {
+        _showCenterToast(
+          l10n.systemPreparingWait,
+          isError: true,
+        );
+        return;
+      }
+
+      final querySnapshot = await _messagesCollection!
+          .orderBy('timestamp', descending: true)
+          .limit(2)
+          .get(const GetOptions(source: fs.Source.server));
+
+      if (!mounted) return;
+
+      if (querySnapshot.docs.length < 2) {
+        _showCenterToast(
+          l10n.noMessagesToRegenerate,
+          isError: true,
+        );
+        return;
+      }
+
+      final aiMessageId = querySnapshot.docs[0].id;
+      final oldAi = querySnapshot.docs[0].data() as Map<String, dynamic>;
+      final modeName = oldAi['chatMode']?.toString() ?? '';
+      final modes = ChatMode.values.where((m) => m.name == modeName);
+      if (oldAi['sender'] != 'ai' || modes.isEmpty) {
+        _showCenterToast(l10n.noMessagesToRegenerate, isError: true);
+        return;
+      }
+      final originalMode = modes.first;
+      final userMessageText =
+      ((querySnapshot.docs[1].data() as Map<String, dynamic>)['text'] ?? '')
+          .toString()
+          .trim();
+
+      if (userMessageText.isEmpty) {
+        _showCenterToast(
+          l10n.noMessagesToRegenerate,
+          isError: true,
+        );
+        return;
+      }
+
+
       final birthdayFree = !widget.isTestMode && await BirthdayChatService.isActive();
       if (!mounted) return;
       bool paidRegenerateConfirmed = false;
       if (_freeRegenerateCount <= 0 && !birthdayFree) {
-        final cost = switch (_currentMode?.name ?? 'story') {
+        final cost = switch (originalMode.name) {
           'story' => 5,
           'immersive' => 7,
           'resonance' => 10,
@@ -12328,14 +12382,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         );
         if (confirmed != true || !mounted) return;
         paidRegenerateConfirmed = true;
-      }
-
-      if (_messagesCollection == null) {
-        _showCenterToast(
-          l10n.systemPreparingWait,
-          isError: true,
-        );
-        return;
       }
 
       final prefs = await SharedPreferences.getInstance();
@@ -12420,39 +12466,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         if (confirmed != true) return;
       }
 
-      final querySnapshot = await _messagesCollection!
-          .orderBy('timestamp', descending: true)
-          .limit(2)
-          .get();
-
-      if (!mounted) return;
-
-      if (querySnapshot.docs.length < 2) {
-        _showCenterToast(
-          l10n.noMessagesToRegenerate,
-          isError: true,
-        );
-        return;
-      }
-
-      final aiMessageId = querySnapshot.docs[0].id;
-      final userMessageText =
-      ((querySnapshot.docs[1].data() as Map<String, dynamic>)['text'] ?? '')
-          .toString()
-          .trim();
-
-      if (userMessageText.isEmpty) {
-        _showCenterToast(
-          l10n.noMessagesToRegenerate,
-          isError: true,
-        );
-        return;
-      }
-
+      if (!mounted || _sessionId != flowSession || _isGenerating) return;
       final regenerateSucceeded = await _regenerateAIResponse(
         aiMessageId,
         userMessageText,
         querySnapshot.docs[1].id,
+        originalMode: originalMode,
         paidRegenerateConfirmed: paidRegenerateConfirmed,
       );
 
@@ -12470,6 +12489,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         l10n.chatPageRegenerateFailed,
         isError: true,
       );
+    } finally {
+      if (mounted) setState(() => _regenerateFlowBusy = false);
     }
   }
 
@@ -12589,6 +12610,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   ),
                 ],
                 onModeSelected: (modeId) {
+                  if (_modeSwitchLocked) return;
                   unawaited(_switchChatModeFromDropdown(modeId));
                 },
                 callLabel: l10n.chat_voice_call,

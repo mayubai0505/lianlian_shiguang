@@ -3,6 +3,7 @@
 // World-only memory jobs. No changes to the existing single-character RAG collections.
 const {createMemoryScopeTools} = require('../src/memory/scope');
 const backfill = require('../src/memory/summary_backfill');
+const editGuard=require('../src/memory/summary_edit_guard');
 const {sourceFingerprint}=require('./memory_continuity');
 const {worldProfileRevision, worldProfileAllowsSource}=require('./profile_memory_guard');
 
@@ -198,11 +199,16 @@ function createWorldMemoryTools({db, APP_ID, crypto, FieldValue, logger, callAiW
     const total = Number(roomSnap.data()?.messageCount || 0);
     const memoryRef = room.collection('world_memory').doc('story');
     const oldSnap = await memoryRef.get();
-    const old = oldSnap.data() || {};
+    const baseline=oldSnap.data()||{};
+    const sourceMessages=room.collection('messages');
+    const editScan=await editGuard.readEdits(sourceMessages,[baseline]);
+    const rebuilding=editGuard.stale(baseline,editScan);
+    const old=rebuilding?{manualRevision:baseline.manualRevision||0,backfillPending:true,
+      editRebuildEpoch:crypto.randomUUID(),editRebuildUntil:Math.max(Number(baseline.editRebuildUntil||0),Number(baseline.messageCount||0))}:baseline;
     const checkpoint = Number(old.messageCount || 0);
     const oldSummary = String(old.summary || '');
     let legacyEntry;
-    if (!backfill.validCursor(old.sourceCursor) && !checkpoint && !oldSummary) {
+    if (!rebuilding && !backfill.validCursor(old.sourceCursor) && !checkpoint && !oldSummary) {
       legacyEntry=(await room.collection('story_summary_entries').orderBy('createdAt','desc').limit(1).get()).docs[0];
     }
     const legacyCoverageUnknown = !backfill.validCursor(old.sourceCursor) && Boolean(checkpoint || oldSummary || legacyEntry);
@@ -229,10 +235,11 @@ function createWorldMemoryTools({db, APP_ID, crypto, FieldValue, logger, callAiW
     if (!token) return {skipped:true,reason:'already_processing_or_cooldown'};
     try {
       const fresh=(await memoryRef.get()).data()||{};
-      if(Number(fresh.manualRevision||0)!==Number(old.manualRevision||0)||Number(fresh.messageCount||0)!==checkpoint||!backfill.sameCursor(fresh.sourceCursor,old.sourceCursor))return {skipped:true,reason:'stale_checkpoint'};
+      if(Number(fresh.manualRevision||0)!==Number(old.manualRevision||0)||Number(fresh.messageCount||0)!==Number(baseline.messageCount||0)||!backfill.sameCursor(fresh.sourceCursor,baseline.sourceCursor))return {skipped:true,reason:'stale_checkpoint'};
       const history = batch.items.map(x=>x.role==='user'?`玩家：${x.text}`:x.text).join('\n');
       const nextCheckpoint=checkpoint+batch.items.length;
-      const digest=backfill.digestOf(batch);
+      const rawDigest=backfill.digestOf(batch);
+      const digest=old.editRebuildEpoch?crypto.createHash('sha256').update(old.editRebuildEpoch+rawDigest).digest('hex'):rawDigest;
       const prompt = [
         '你是世界觀記憶檔案管理員。使用臺灣繁體中文，將既有摘要與本次「尚未整理的新對話」增量合併。',
         '200～500字；優先保存人物身份、長期關係、約定、關鍵事件、目前地點、已確定故事時間和未完成目標。',
@@ -263,12 +270,17 @@ function createWorldMemoryTools({db, APP_ID, crypto, FieldValue, logger, callAiW
         if (existing.exists) return false;
         if (!currentRoom.exists || currentRoom.data()?.userId!==uid || currentRoom.data()?.worldId!==worldId ||
             String(currentRoom.data()?.activeRequestId||'').startsWith('reset_') || currentLease.data()?.token!==token ||
-            Number(latest.data()?.manualRevision||0)!==Number(old.manualRevision||0) || Number(latest.data()?.messageCount||0)!==checkpoint || !backfill.sameCursor(latest.data()?.sourceCursor,old.sourceCursor) ||
+            Number(latest.data()?.manualRevision||0)!==Number(old.manualRevision||0) || Number(latest.data()?.messageCount||0)!==Number(baseline.messageCount||0) || !backfill.sameCursor(latest.data()?.sourceCursor,baseline.sourceCursor) ||
             !sourceDocs.every((d,i)=>backfill.sameVersion(d,batch.docs[i]))) return false;
-        tx.create(entryRef,{userId:uid,worldId,sessionId,content:summary,createdAt:batch.cursor.at,
-          generatedAt:FieldValue.serverTimestamp(),checkpoint:nextCheckpoint,sourceThrough:batch.cursor});
+        const currentEdits=await editGuard.readEdits(sourceMessages,[baseline],q=>tx.get(q));
+        if(editGuard.signature(currentEdits)!==editGuard.signature(editScan))return false;
+        // Do not create duplicate historical cards while rebuilding rolling memory.
+        if(!old.editRebuildUntil||nextCheckpoint>=old.editRebuildUntil||!batch.hasMore)
+          tx.create(entryRef,{userId:uid,worldId,sessionId,content:summary,createdAt:batch.cursor.at,
+            generatedAt:FieldValue.serverTimestamp(),checkpoint:nextCheckpoint,sourceThrough:batch.cursor});
         tx.set(memoryRef,{userId:uid,worldId,sessionId,summary,messageCount:nextCheckpoint,sourceCursor:batch.cursor,
           backfillPending:batch.hasMore,legacyCoverageUnknown:legacyCoverageUnknown||old.legacyCoverageUnknown===true,
+          ...(old.editRebuildEpoch?{editRebuildEpoch:old.editRebuildEpoch,editRebuildUntil:batch.hasMore&&nextCheckpoint<Number(old.editRebuildUntil||0)?old.editRebuildUntil:0}:{}),
           updatedAt:FieldValue.serverTimestamp()}, {merge:true});
         return true;
       });
@@ -300,7 +312,10 @@ function createWorldMemoryTools({db, APP_ID, crypto, FieldValue, logger, callAiW
       if(!r.exists||r.data()?.userId!==uid||r.data()?.worldId!==worldId||!o.exists||j.exists||
           String(r.data()?.activeRequestId||'').startsWith('reset_')||Number(b.data()?.count||0)>=12)return false;
       const delta=Number(r.data()?.messageCount||0)-Number(m.data()?.messageCount||0);
-      if(delta<12 && !(m.data()?.backfillPending===true&&delta>0))return false;
+      if(delta<12 && !(m.data()?.backfillPending===true&&delta>0)){
+        const rolling=m.data()||{};
+        if(!rolling.summary||!editGuard.stale(rolling,await editGuard.readEdits(room.collection('messages'),[rolling],q=>tx.get(q))))return false;
+      }
       const data={uid,worldId,sessionId,worldName:String(worldName||'').slice(0,120),openingAt:o.data()?.timestamp};
       if(!data.openingAt)return false;
       const signature=signSummaryJob(job.id,data);if(!signature)return false;

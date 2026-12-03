@@ -75,6 +75,8 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     return _activeWorldWrites[_worldWriteKey(uid, sid)];
   }
   bool get _worldWriteBusy => _sending || _roomActiveWrite != null;
+  bool _regenerateFlowBusy = false;
+  bool get _modeSwitchLocked => _regenerateFlowBusy || _worldWriteBusy;
   bool get _canSubmitWorldWrite => mounted && !_loading && !_worldWriteBusy &&
       _sessionId != null && _modeOwnerUid != null &&
       FirebaseAuth.instance.currentUser?.uid == _modeOwnerUid;
@@ -130,7 +132,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   bool _canRestoreMode(int revision, {bool skipWhileSending = false}) =>
       mounted && FirebaseAuth.instance.currentUser?.uid == _modeOwnerUid &&
           revision == _modeSelectionRevision && _pendingModeCloudWrites == 0 &&
-          !(skipWhileSending && _sending);
+          !_modeSwitchLocked && !(skipWhileSending && _sending);
 
   void _cacheSelectedMode(String mode) {
     final key = _modePrefKey;
@@ -188,7 +190,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   }
 
   void _selectMode(String mode) {
-    if (!mounted || !_modes.containsKey(mode) ||
+    if (!mounted || _modeSwitchLocked || !_modes.containsKey(mode) ||
         FirebaseAuth.instance.currentUser?.uid != _modeOwnerUid) return;
     setState(() { _selectedMode = mode; _modeSelectionRevision++; });
     final ref = _modeCloudRef;
@@ -1121,7 +1123,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     } finally { _recoveringWorldReply=false; }
   }
 
-  Future<void> _run(String action, {String message='', bool silent=false, Map<String,dynamic>? interaction}) async {
+  Future<void> _run(String action, {String message='', bool silent=false, Map<String,dynamic>? interaction, String? regenerateMode, String? regenerateTargetId}) async {
     if (!mounted) return;
     final isWrite=const ['send','interact','regenerate','continue'].contains(action);
     final requestIdAtStart = isWrite ? _pendingRequestId : null;
@@ -1135,7 +1137,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     final String? writeKey = isWrite && sidAtStart != null ? _worldWriteKey(uidAtStart, sidAtStart) : null;
     _WorldActiveWrite? activeWrite;
     if (isWrite) {
-      if (!_canSubmitWorldWrite || requestIdAtStart == null || writeKey == null) return;
+      if ((_regenerateFlowBusy && action != 'regenerate') || !_canSubmitWorldWrite || requestIdAtStart == null || writeKey == null) return;
       activeWrite = _WorldActiveWrite(requestIdAtStart, action, action == 'send' ? message : '');
       _activeWorldWrites[writeKey] = activeWrite;
       setState(() { _sending = true; _pendingFailed = false; });
@@ -1148,7 +1150,8 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       if(isWrite) 'sessionId':sidAtStart,
       if(!isWrite && expectedRoomId.isNotEmpty) 'sessionId':expectedRoomId,
       if(action=='send') 'message':message,
-      if(action=='send' || action=='regenerate' || action=='continue') 'mode':_selectedMode,
+      if(action=='send' || action=='regenerate' || action=='continue') 'mode':action=='regenerate' ? regenerateMode : _selectedMode,
+      if(action=='regenerate') 'regenerateTargetMessageId':regenerateTargetId,
       if(action=='regenerate') 'paidRegenerateConfirmed':_paidRegenerateConfirmed,
       if(action=='send' || action=='regenerate' || action=='continue') 'birthdayExpectedFree':BirthdayChatService.cachedActive,
       if(isWrite) 'requestId':requestIdAtStart,
@@ -1425,50 +1428,64 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   // 重新生成：後端直接替換最新 AI 回覆，不重複收費或修改原回合好感度。
   Future<void> _regenerateWorld() async {
-    if (!_canSubmitWorldWrite) return;
+    if (!_canSubmitWorldWrite || _regenerateFlowBusy) return;
     if (!_messages.any((m) => m is Map && m['sender'] == 'ai' && m['id'] != 'opening')) {
       _showCenterNotice(AppLocalizations.of(context)!.world_chat_no_regenerate1);
       return;
     }
-    final birthdayFree = await BirthdayChatService.isActive();
-    if (!_canSubmitWorldWrite) return;
-    if (_regenerateFreeRemaining <= 0 && !birthdayFree) {
-      // 重新生成按原 AI 回覆的模式收費；後端仍是唯一計費權威。
-      final latestAi = _messages.whereType<Map>().where((m) => m['sender'] == 'ai' && m['id'] != 'opening').lastOrNull;
-      final originalMode = (latestAi?['chatMode'] ?? 'story').toString();
-      final price = _modes[originalMode] ?? 5;
-      if (_flowerPoints < price) {
-        _showCenterNotice(appL10n.world_regenerate_insufficient(price), isError:true);
-        return;
-      }
-      final confirmed = await showDialog<bool>(
-        context:context,
-        builder:(c) => AlertDialog(
-          title:Text(AppLocalizations.of(context)!.world_chat_paid_regenerate1),
-          content:Text(appL10n.world_regenerate_paid_confirm(price)),
-          actions:[
-            TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(AppLocalizations.of(context)!.world_chat_cancel1)),
-            TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(AppLocalizations.of(context)!.world_chat_confirm1)),
-          ],
-        ),
-      );
-      if (confirmed != true || !_canSubmitWorldWrite) return;
+    final latestAi = _messages.whereType<Map>().where((m) => m['sender'] == 'ai' && m['id'] != 'opening').lastOrNull;
+    final originalMode = (latestAi?['chatMode'] ?? '').toString();
+    final targetId = (latestAi?['id'] ?? '').toString();
+    if (!_modes.containsKey(originalMode) || targetId.isEmpty) {
+      _showCenterNotice(AppLocalizations.of(context)!.world_chat_no_regenerate1, isError:true);
+      return;
     }
-    _paidRegenerateConfirmed = _regenerateFreeRemaining <= 0 && !birthdayFree;
-    _pendingRequestId = 'r_${DateTime.now().microsecondsSinceEpoch}';
-    _pendingRequestText = null;
-    await _run('regenerate');
+    final flowSession = _sessionId;
+    setState(() => _regenerateFlowBusy = true);
+    try {
+      final birthdayFree = await BirthdayChatService.isActive();
+      if (!_canSubmitWorldWrite) return;
+      bool paidConfirmed = false;
+      if (_regenerateFreeRemaining <= 0 && !birthdayFree) {
+        // 重新生成按原 AI 回覆的模式收費；後端仍是唯一計費權威。
+        final price = _modes[originalMode]!;
+        if (_flowerPoints < price) {
+          _showCenterNotice(appL10n.world_regenerate_insufficient(price), isError:true);
+          return;
+        }
+        final confirmed = await showDialog<bool>(
+          context:context,
+          builder:(c) => AlertDialog(
+            title:Text(AppLocalizations.of(context)!.world_chat_paid_regenerate1),
+            content:Text(appL10n.world_regenerate_paid_confirm(price)),
+            actions:[
+              TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(AppLocalizations.of(context)!.world_chat_cancel1)),
+              TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(AppLocalizations.of(context)!.world_chat_confirm1)),
+            ],
+          ),
+        );
+        if (confirmed != true || !_canSubmitWorldWrite) return;
+        paidConfirmed = true;
+      }
+      if (!_canSubmitWorldWrite || _sessionId != flowSession) return;
+      _paidRegenerateConfirmed = paidConfirmed;
+      _pendingRequestId = 'r_${DateTime.now().microsecondsSinceEpoch}';
+      _pendingRequestText = null;
+      await _run('regenerate', regenerateMode:originalMode, regenerateTargetId:targetId);
+    } finally {
+      if (mounted) setState(() => _regenerateFlowBusy = false);
+    }
   }
 
   // 繼續：不替玩家做動作；依當前模式產生下一段，按模式扣花花。
   Future<void> _continueWorld() async {
-    if (!_canSubmitWorldWrite) return;
+    if (_regenerateFlowBusy || !_canSubmitWorldWrite) return;
     if (!_messages.any((m) => m is Map && m['sender'] == 'ai' && m['id'] != 'opening')) {
       _showCenterNotice(AppLocalizations.of(context)!.world_chat_no_continue1);
       return;
     }
     final birthdayFree = await BirthdayChatService.isActive();
-    if (!_canSubmitWorldWrite) return;
+    if (_regenerateFlowBusy || !_canSubmitWorldWrite) return;
     final price = birthdayFree ? 0 : (_modes[_selectedMode] ?? 5);
     if (_flowerPoints < price) {
       _showCenterNotice(appL10n.chat_gift_points_needed(price.toString()), isError: true);
@@ -1486,7 +1503,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   void _send(){
     final text=_input.text.trim();
-    if(text.isEmpty || !_canSubmitWorldWrite)return;
+    if(text.isEmpty || _regenerateFlowBusy || !_canSubmitWorldWrite)return;
     // Retry an uncertain network result with the same ID; never charge/generate twice.
     if (_pendingRequestText != text || _pendingRequestId == null) {
       _pendingRequestId = 'm_${DateTime.now().microsecondsSinceEpoch}';
@@ -1900,8 +1917,9 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   }
 
   Future<void> _pickMode() async {
+    if (!mounted || _modeSwitchLocked) return;
     final birthdayFree = await BirthdayChatService.isActive();
-    if (!mounted) return;
+    if (!mounted || _modeSwitchLocked) return;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -2040,7 +2058,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   // 互動玩法使用獨立 action=interact，避免被當成一般聊天模式再次扣 12 朵。
   Future<void> _sendWorldInteraction(Map<String,dynamic> event) async {
     if (!mounted) return;
-    if (!_canSubmitWorldWrite) {
+    if (_regenerateFlowBusy || !_canSubmitWorldWrite) {
       _showCenterNotice(AppLocalizations.of(context)!.world_chat_not_ready1, isError:true);
       return;
     }

@@ -81,6 +81,8 @@ async function filterValidMemoryEvidence({db, items}) {
   const path=`artifacts/${item.sourceAppId}/chat_sessions/${item.sourceSessionId}/messages/${item.sourceMessageId}`;
   const source=live.get(path);
   if(!source?.exists)return false;
+  if(!item.sourceHash && source.data()?.editedAt)return false;
+  if(source.data()?.editedAt && item.evidence && !String(source.data()?.text||'').includes(String(item.evidence)))return false;
   if(item.sourceHash){const hash=require('crypto').createHash('sha256').update(String(source.data()?.text||'')).digest('hex');if(hash!==item.sourceHash)return false;}
   return true;
  });

@@ -63,8 +63,11 @@ function explicitAiNarratedElapsedMinutes(reply) {
 const {loadLiveProfile,preferredWorldLore,LATEST_SETTINGS_DIRECTIVE} = require('./characters/live_settings');
 const {secureOpenRouterBody} = require('./ai/openrouter_security');
 const {creatorStatusTokenReserve, limitNarrativeWithStatus} = require('./chat/separate_output_budget');
+const {protectWorldFinancialStatus,transactionDirective} = require('../open_world/world_status_finance_guard');
+const taskRewardGuard = require('../open_world/task_reward_guard');
 const {isDefaultProfile, defaultCharacterMemories, prepareDefaultCharacterMemory} = require('./memory/default_character');
 const {loadIndexedCandidates, filterValidMemoryEvidence} = require('./memory/search_index');
+const summaryEditGuard=require('./memory/summary_edit_guard');
 const {formatContinuityMemories} = require('./memory/continuity_prompt');
 const {readMemorySafely, readCriticalSessionFacts} = require('./memory/read_continuity');
 // STORY_CORE_V7_INTEGRATION
@@ -2319,6 +2322,34 @@ const cancellationRef =
                 throw e;
             }
 
+            // REGENERATE_MODE_AUTHORITY_V1: original persisted reply determines the mode.
+            // A changed mode is rejected before any model call or charge; the new client
+            // submits the original mode, including its exact paid confirmation price.
+            let verifiedRegenerateTargetId = '';
+            if (isRegenerateRequest && !isTestChat) {
+                const roomRef = db.collection('artifacts').doc(APP_ID).collection('chat_sessions').doc(rawSessionId);
+                const roomSnap = await roomRef.get();
+                if ((body.appId && body.appId !== APP_ID) || !roomSnap.exists || roomSnap.data()?.userId !== userId ||
+                    String(roomSnap.data()?.characterId || '') !== liveCharacterId) {
+                    return await respond(403,{error:'REGENERATE_ROOM_NOT_OWNED',charged:false,cost:0});
+                }
+                const recent = await roomRef.collection('messages').orderBy('timestamp','desc').limit(16).get();
+                const latest = recent.docs.find(d=>d.data()?.sender==='ai' && d.data()?.type!=='callEnded');
+                const suppliedTarget = String(body.regenerateTargetMessageId || '');
+                if (!latest || latest.data()?.isQixiOpening===true || (suppliedTarget && suppliedTarget!==latest.id) ||
+                    (atomicRegenerateRequested && !suppliedTarget)) {
+                    return await respond(409,{error:'REGENERATE_TARGET_CHANGED',charged:false,cost:0});
+                }
+                const originalMode = String(latest.data()?.chatMode || '');
+                if (!['daily','gemini','story','immersive','resonance'].includes(originalMode)) {
+                    return await respond(409,{error:'REGENERATE_MODE_UNKNOWN',charged:false,cost:0});
+                }
+                if (chatMode !== originalMode) {
+                    return await respond(409,{error:'REGENERATE_MODE_MISMATCH',originalMode,charged:false,cost:0});
+                }
+                verifiedRegenerateTargetId = latest.id;
+            }
+
             let finalUserMessage = String(userMessage || "").trim();
 
             const finalImageUrl = imageUrl || imagePath || "";
@@ -3092,6 +3123,46 @@ function extractPreviousCustomStatus(history, template) {
     return migrated && migrated.split("\n").length > status.split("\n").filter(line => labels.some(label => line.trimStart().startsWith(label))).length ? migrated : status;
 }
 
+// Explicit creator task policies only; the room ledger is server-read and
+// committed together with the response. Never use client-submitted history as a reward baseline.
+const regularTaskPolicy = supportsCustomStatusBar && !isTestChat && !isQixiOpeningRequest
+    ? taskRewardGuard.policyFor([rawPersonality,worldSetting,customOutputFormat].join('\n'),customOutputFormat,customStatusGuard.fields.filter(f=>!f.optional).map(f=>f.label)) : null;
+let regularTaskLedgerRaw=null,regularTaskLedger=null,regularTaskPrior='',regularTaskPriorDoc=null;
+let regularTaskReset=false;
+if(regularTaskPolicy && rawSessionId){
+    const rewardRoom=db.collection('artifacts').doc(body.appId || APP_ID).collection('chat_sessions').doc(rawSessionId);
+    const rewardRoomSnap=await rewardRoom.get();
+    const rewardRoomData=rewardRoomSnap.data()||{};
+    if(!rewardRoomSnap.exists || rewardRoomData.userId!==userId || String(rewardRoomData.characterId||'')!==liveCharacterId)throw new Error('TASK_REWARD_ROOM_NOT_OWNED');
+    regularTaskLedgerRaw=rewardRoomData.fictionalTaskRewardsV1??null;
+    const rewardRecent=await rewardRoom.collection('messages').orderBy('timestamp','desc').limit(16).get();
+    const rewardLatest=rewardRecent.docs.find(d=>{const m=d.data();return (m.sender==='ai'||m.role==='assistant')&&m.type!=='callEnded';});
+    if(rewardLatest){const m=rewardLatest.data();const text=String(m.text||m.content||'');
+        regularTaskPriorDoc={ref:rewardLatest.ref,text,editedAt:m.editedAt?.toMillis?.()||0};
+        regularTaskPrior=customStatusGuard.clean(extractPreviousCustomStatus([{role:'assistant',content:text}],customOutputFormat));
+    }
+    // Old clients clear lastStoryTime and all generated messages on history reset.
+    regularTaskReset=Boolean(regularTaskLedgerRaw&&!rewardRoomData.lastStoryTime&&(!rewardLatest||!rewardLatest.data()?.clientRequestId));
+    regularTaskLedger=taskRewardGuard.readLedger(regularTaskReset?null:regularTaskLedgerRaw);
+}
+// Old App clients submit a history array, so explicitly use the latest saved
+// edited AI message before reading its creator footer. Do not substitute a
+// different room, a test preview, or the reply that is being regenerated.
+if(supportsCustomStatusBar && !isTestChat && rawSessionId && Array.isArray(chatHistory) && chatHistory.length){
+    try{
+        const editRoom=db.collection('artifacts').doc(APP_ID).collection('chat_sessions').doc(rawSessionId);
+        const editRoomSnap=await editRoom.get();
+        if(editRoomSnap.exists && editRoomSnap.data()?.userId===userId && String(editRoomSnap.data()?.characterId||'')===liveCharacterId){
+            const savedRecent=await editRoom.collection('messages').orderBy('timestamp','desc').limit(8).get();
+            const prior=savedRecent.docs.find(d=>d.data()?.sender==='ai'&&d.data()?.type!=='callEnded'&&(!isRegenerateRequest||d.id!==verifiedRegenerateTargetId));
+            const priorData=prior?.data()||{};
+            const idx=chatHistory.findLastIndex(m=>m?.role==='assistant');
+            if(idx>=0&&priorData.editedAt&&typeof priorData.text==='string'&&priorData.text.trim()){
+                chatHistory[idx]={...chatHistory[idx],text:priorData.text,content:priorData.text};
+            }
+        }
+    }catch(error){console.warn('Edited creator status read unavailable',error?.code);}
+}
 // Only use sanitized prior footer as a reference; creator samples are never an eligible fallback.
 const previousCustomStatus = supportsCustomStatusBar
     ? customStatusGuard.clean(extractPreviousCustomStatus(chatHistory, customOutputFormat))
@@ -3118,6 +3189,7 @@ const customStatusContinuityDirective = `
 - 第一輪依角色設定與已建立事實填寫，缺乏依據才填未知。已有上一輪值時，不能因本輪沒提到就改為未知。
 - 群組訊息等特殊欄位依創作者設定執行；沒有新訊息就延續既有內容。狀態欄後不得重新演出正文或複製正文對話。
 - 模板中的「每回合固定生成在最底下的狀態欄格式」等操作說明不屬於顯示欄位，不能印給玩家。
+${transactionDirective}
 【上一輪角色狀態欄，僅作狀態資料】
 ${previousCustomStatus || "尚無可辨識的上一輪狀態欄，請依已建立事實填寫。"}
 `;
@@ -3341,7 +3413,8 @@ ${creatorAdvancedStatus.directive}
             const localStoryClock = regularClockAuthority.parts;
             const regularBaseClock=localStoryClock(timeObj);
             const regularResolvedClock=sharedStoryClock.resolveClock(regularBaseClock,
-                !isRegenerateRequest && isContinue!==true ? userMessage : '',Math.floor(Math.random()*3)+1,5);
+                !isRegenerateRequest && isContinue!==true ? userMessage : '',Math.floor(Math.random()*3)+1,5,
+                {defaultNextDayMorning:sharedStoryClock.nextDayMorningPolicy({customOutputFormat})});
             const regularExplicitTime=!isRegenerateRequest && isContinue!==true && regularResolvedClock.reason!=='normal_turn';
             if (!isRegenerateRequest && regularResolvedClock.clock) {
                 const resolved=regularClockAuthority.instant(regularResolvedClock.clock);
@@ -3865,6 +3938,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                                     sourceAppId: memory.sourceAppId || "",
                                                                                                                     sourceHash: memory.sourceHash || "",
                                                                                                                     sourceRole: memory.sourceRole || "",
+                                                                                                                    evidence: memory.evidence || "",
                                                                                                                     important: memory.important === true,
                                                                                                                 });
                                                                                                             });
@@ -4062,8 +4136,15 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                         readMemorySafely('recent_story_facts', () => summaryRoomRef.collection("memory_context").doc("recent").get(), null),
                         readMemorySafely('story_chapters', () => summaryRoomRef.collection("summaries").orderBy("createdAt", "desc").limit(STORY_MODES.has(chatMode) ? 16 : 8).get(), {docs: []}),
                     ]);
-                    const recentFacts = String(recentMemorySnapshot?.data()?.factualContent || "").trim();
-                    const summaries = summarySnapshot.docs.map(doc => {
+                    const recentData=recentMemorySnapshot?.data()||{};
+                    const sourceRoom=db.collection('artifacts').doc(APP_ID).collection('chat_sessions').doc(summarySessionId);
+                    let validSummaryDocs=summarySnapshot.docs, recentFacts=String(recentData.factualContent||'').trim();
+                    try{
+                        const scan=await summaryEditGuard.readEdits(sourceRoom.collection('messages'),[recentData,...validSummaryDocs.map(d=>d.data())]);
+                        if(summaryEditGuard.stale(recentData,scan))recentFacts='';
+                        validSummaryDocs=validSummaryDocs.filter(d=>!summaryEditGuard.stale(d.data(),scan));
+                    }catch(error){recentFacts='';validSummaryDocs=[];console.warn('Summary edit validation unavailable',error?.code);}
+                    const summaries = validSummaryDocs.map(doc => {
                         const data = doc.data() || {};
                         // 玩家編輯摘要後以其編輯內容為準，不使用原先隱藏事實。
                         const facts = !data.updatedAt && !data.lastEditedAt ? data.factualContent : "";
@@ -4100,7 +4181,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                     }
                     compactSessionStorySummary = selected.reverse().join("\n\n");
                     if (STORY_MODES.has(chatMode)) {
-                        const olderDocs = summarySnapshot.docs.slice(4).filter(doc => {
+                        const olderDocs = validSummaryDocs.slice(4).filter(doc => {
                             const text = String(doc.data()?.content || '').trim();
                             return text && !isRoleplayInternalLeak(text);
                         });
@@ -4571,6 +4652,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
          // 角色本人是所有一般聊天模式共用的身分基礎；模式僅影響敘事節奏與輸出格式。
          // 七夕限定開場同樣適用；不修改原本各模式的 JSON／計費／模型分流。
          systemPrompt += '\n' + LATEST_SETTINGS_DIRECTIVE + roleAgreementCallContext;
+         if(regularTaskPolicy)systemPrompt+='\n'+taskRewardGuard.directive(regularTaskPolicy,regularTaskLedger);
          if (isBirthdayFreebie) systemPrompt += birthdayGreetingDirective({already:birthdayGreetingAlready,regenerate:isRegenerateRequest});
          if (["story", "immersive", "resonance"].includes(chatMode)) {
              systemPrompt += '\n【故事時間顯示】正文時間與自訂狀態欄請使用可閱讀的故事日期／時分，不得輸出 ISO 8601（T、毫秒、Z 或時區偏移碼）。結構化 storyTime 欄位仍依原本格式提供。' +
@@ -4916,6 +4998,8 @@ ${persistentPreferenceDirective}
                                    let finalStoryLocation = String(lastStoryLocation || "").trim();
                                    let finalStatusBar = {};
                                    let finalStatusBarChanges = {};
+                                   let regularTaskEvents=[];
+                                   let regularTaskResult=null;
                                    let loopCount = 0;
                                    // 🛡️ 總裁級防漏：確保 playerName 在迴圈執行時永遠有定義
                                    const safePlayerName = (typeof playerName !== 'undefined' && playerName && playerName !== '玩家') ? playerName : '你';
@@ -5752,6 +5836,7 @@ try {
 // ==========================================
                                                                                // 🧼 亂碼修復：JSON parse 後先修 response / voiceText
                                                                                // ==========================================
+                                                                               regularTaskEvents=Array.isArray(parsedData?.taskRewardEvents)?parsedData.taskRewardEvents:[];
                                                                                if (parsedData?.response) {
                                                                                    parsedData.response = sanitizeWriterArtifacts(
                                                                                        fixMojibake(parsedData.response)
@@ -7594,6 +7679,7 @@ if (sessionId) {
     // Never accept an arbitrary forward or backwards model-supplied timestamp.
     if (isRegularStoryClockMode) {
         let narratedMinutes=null;
+        let narratedSceneClock=null;
         if (!isRegenerateRequest && !regularExplicitTime && !hasConfidentialLeak) {
             let narrative=cleanDisplayText;
             if(supportsCustomStatusBar) {
@@ -7601,12 +7687,23 @@ if (sessionId) {
                 catch (_) { narrative=''; }
             }
             narratedMinutes=explicitAiNarratedElapsedMinutes(narrative);
+            const cue=sharedStoryClock.narratedSceneCut(narrative);
+            if(cue && narratedMinutes===null){
+                const cut=sharedStoryClock.resolveClock(regularBaseClock,cue,3,5,{defaultNextDayMorning:sharedStoryClock.nextDayMorningPolicy({customOutputFormat})});
+                if(cut.reason!=='normal_turn')narratedSceneClock=regularClockAuthority.instant(cut.clock);
+            }
         }
         finalStoryTime=regularClockAuthority.canonicalEnd({base:storyTurnBaseISO,
             planned:currentStoryTimeISO,regenerate:isRegenerateRequest,
             explicit:regularExplicitTime,narratedMinutes});
+        if(narratedSceneClock)finalStoryTime=narratedSceneClock.toISOString();
         console.info('REGULAR_CLOCK_AUTHORITY',{chatMode,reason:isRegenerateRequest?'regenerate':regularExplicitTime?'player_explicit':narratedMinutes!==null?'narrated_elapsed':'natural_turn',minutes:Math.round((new Date(finalStoryTime)-new Date(storyTurnBaseISO))/60000)});
         const finalDate=new Date(finalStoryTime);
+        if(!hasConfidentialLeak&&!isRegenerateRequest&&(regularExplicitTime||narratedSceneClock)&&Number.isFinite(finalDate.getTime())){
+            const opening=[{kind:'narrator',text:cleanDisplayText}];
+            sharedStoryClock.alignOpeningTimeNarration(opening,localStoryClock(finalDate),true);
+            cleanDisplayText=opening[0].text;finalResponseText=cleanDisplayText;
+        }
         if (supportsCustomStatusBar && regularTimePriorStatus && !Number.isNaN(finalDate.getTime())) {
             const body=customStatusGuard.bodyOnly(cleanDisplayText);
             const footer=cleanDisplayText.slice(body.length).trim();
@@ -7620,6 +7717,7 @@ if (sessionId) {
                 aligned=sharedStoryClock.alignCreatorClockDisplay(customOutputFormat,aligned,regularTimePriorStatus,clock,{backendDaysElapsed:days,regenerate:isRegenerateRequest});
                 aligned=sharedStoryClock.protectAdditionalDayCounters(customOutputFormat,aligned,regularTimePriorStatus,days);
                 aligned=sharedStoryClock.alignInlineDayCountdowns(customOutputFormat,aligned,regularTimePriorStatus,days);
+                aligned=sharedStoryClock.alignCommittedTimeRows(customOutputFormat,aligned,regularTimePriorStatus,clock,{backendDaysElapsed:days,regenerate:isRegenerateRequest,explicitTime:regularExplicitTime||Boolean(narratedSceneClock),explicitAncient:regularExplicitTime&&Boolean(sharedStoryClock.explicitPlayerAncientTime(userMessage))}).status;
                 // Only whole-day counters here: sub-day durations need persisted minute carry.
                 const dayTemplate=String(customOutputFormat).split(/\r?\n/u).filter(line=>/(?:天|日)/u.test(line.split(/[：:]/u).slice(1).join(':')) && !/時辰|小時|分鐘/u.test(line)).join('\n');
                 aligned=updateRegularCreatorCountdown({template:dayTemplate,status:aligned,previous:regularTimePriorStatus,backendDaysElapsed:days,regenerate:isRegenerateRequest}).status;
@@ -7646,6 +7744,42 @@ if (sessionId) {
                 guard:supportsCustomStatusBar?customStatusGuard:null,template:customOutputFormat});
         }
         finalResponseText = cleanDisplayText;
+    }
+
+    // Fictional player-owned balances only; no real wallet or affinity changes.
+    // The footer is separated from the narrative, and the latest edited status
+    // read above is the baseline. Regeneration keeps the committed balance.
+    if (supportsCustomStatusBar && !hasConfidentialLeak && (previousCustomStatus || regularTimePriorStatus)) {
+        const financeBody=customStatusGuard.bodyOnly(cleanDisplayText);
+        const financeFooter=cleanDisplayText.slice(financeBody.length);
+        if(financeBody.trim() && financeFooter.trim() && cleanDisplayText.startsWith(financeBody)) {
+            const finance=protectWorldFinancialStatus({
+                current:financeFooter,previous:isRegenerateRequest?regularTimePriorStatus:previousCustomStatus,
+                playerMessage:!isRegenerateRequest && isContinue!==true?userMessage:'',
+                scene:financeBody,action:isRegenerateRequest?'regenerate':isContinue===true?'continue':'send',
+                scope:'regular',template:customOutputFormat,roleName:name,
+            });
+            if(finance.restoredRows) {
+                cleanDisplayText=financeBody+finance.status;
+                finalResponseText=cleanDisplayText;
+            }
+            if(finance.restoredRows||finance.settledRows)console.info('REGULAR CREATOR FINANCIAL STATUS GUARD',{
+                chatMode,restoredRows:finance.restoredRows,settledRows:finance.settledRows});
+        }
+    }
+
+    // Final fictional task-reward check: after all footer/finance/time repairs.
+    if(regularTaskPolicy && !hasConfidentialLeak){
+        const bodyText=customStatusGuard.bodyOnly(cleanDisplayText);
+        const footer=cleanDisplayText.slice(bodyText.length);
+        if(bodyText.trim()&&footer.trim()&&cleanDisplayText.startsWith(bodyText)){
+            regularTaskResult=taskRewardGuard.apply({policy:regularTaskPolicy,ledger:regularTaskLedger,
+                events:regularTaskEvents,previous:regularTaskPrior,current:footer,
+                player:!isRegenerateRequest&&isContinue!==true?userMessage:'',scene:bodyText,
+                action:isRegenerateRequest?'regenerate':isContinue===true?'continue':'send'});
+            cleanDisplayText=bodyText+regularTaskResult.status;finalResponseText=cleanDisplayText;
+            console.info('REGULAR FICTIONAL TASK REWARD',{granted:regularTaskResult.granted,held:regularTaskResult.held,rejected:regularTaskResult.rejected});
+        }
     }
 
     // Last guard after clock/status normalization: never bill an empty reply.
@@ -7738,17 +7872,23 @@ const sessionSnapshot =
 const sessionData =
     sessionSnapshot?.data() || {};
     if (!isTestChat && (!sessionSnapshot?.exists || sessionData.userId!==userId)) throw new Error('CHAT_ROOM_NOT_OWNED');
+    if(regularTaskPolicy){
+        if(taskRewardGuard.digest(sessionData.fictionalTaskRewardsV1??null)!==taskRewardGuard.digest(regularTaskLedgerRaw))throw new Error('TASK_REWARD_LEDGER_CHANGED');
+        if(regularTaskPriorDoc){const latestReward=await transaction.get(regularTaskPriorDoc.ref);const data=latestReward.data()||{};
+            if(!latestReward.exists||String(data.text||data.content||'')!==regularTaskPriorDoc.text||(data.editedAt?.toMillis?.()||0)!==regularTaskPriorDoc.editedAt)throw new Error('TASK_REWARD_STATUS_CHANGED');}
+    }
     let replacedReplyRef=null;
-    if (atomicRegenerateRequested) {
-        const target=String(body.regenerateTargetMessageId||'');
+    if (verifiedRegenerateTargetId) {
+        const target=verifiedRegenerateTargetId;
         if (!target || target.includes('/') || target===aiMessageRef.id) throw new Error('REGENERATE_TARGET_INVALID');
         const targetRef=messagesRef.doc(target);
         const old=await transaction.get(targetRef);
         const recent=await transaction.get(messagesRef.orderBy('timestamp','desc').limit(16));
         const latest=recent.docs.find(d=>d.data()?.sender==='ai' && d.data()?.type!=='callEnded');
         if(!old.exists || latest?.id!==target || old.data()?.sender!=='ai' || old.data()?.isQixiOpening===true) throw new Error('REGENERATE_TARGET_CHANGED');
+        if(String(old.data()?.chatMode || '')!==chatMode)throw new Error('REGENERATE_MODE_MISMATCH');
         if(regenerateOriginalResponse && String(old.data()?.text||old.data()?.content||'').trim()!==String(regenerateOriginalResponse).trim())throw new Error('REGENERATE_TARGET_CHANGED');
-        replacedReplyRef=targetRef;
+        if(atomicRegenerateRequested) replacedReplyRef=targetRef;
     }
 
     if (isRegularStoryClockMode && !isTestChat && regularClockRoomBefore!==null) {
@@ -7970,6 +8110,7 @@ const sessionData =
 
                                 characterName: name,
                                 lastMessage: cleanDisplayText,
+                                ...(regularTaskPolicy && (regularTaskReset||regularTaskResult?.changed) ? {fictionalTaskRewardsV1:regularTaskResult?.ledger||regularTaskLedger} : {}),
                                 ...(isBirthdayFreebie && !isRegenerateRequest ? {birthdayGreetingDate:birthdayStatus.dateKey} : {}),
                                 ...(isRegularStoryClockMode && finalStoryTime ? {lastStoryTime:finalStoryTime} : {}),
                                 ...(isRegularStoryClockMode && finalStoryLocation ? {lastStoryLocation:finalStoryLocation} : {}),
