@@ -60,3 +60,5 @@ macos/build/
 ios/Pods/
 macos/Pods/
 
+
+.firebase/
