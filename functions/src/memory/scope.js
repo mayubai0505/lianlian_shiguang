@@ -1,10 +1,11 @@
-const {isDefaultProfile, defaultCharacterMemories, prepareDefaultCharacterMemory} = require('./default_character');
 'use strict';
+const {sessionRecordAllowed} = require('./session_isolation');
+const {migrateSessionMemory,loadRoomSharedMemories,bindingMatches} = require('./session_migration');
 const {readMemorySafely, readCriticalSessionFacts} = require('./read_continuity');
 const {filterValidMemoryEvidence} = require('./search_index');
 
 // Extracted verbatim from V3 core.js; only dependency injection and exports added.
-function createMemoryScopeTools({db, APP_ID}) {
+function createMemoryScopeTools({db, APP_ID, FieldValue}) {
 function normalizeMemoryFactKey(value) {
   return String(value || "")
     .trim()
@@ -238,37 +239,21 @@ async function loadScopedMemoryEntries({
     return [];
   }
 
-  await readMemorySafely('call_default_migration', () => prepareDefaultCharacterMemory({db, userId:safeUserId, characterId:safeCharacterId, playerProfileId:safeProfileId}), null);
-  const profileMemoriesRef = isDefaultProfile(safeProfileId)
-    ? defaultCharacterMemories(db, safeUserId, safeCharacterId)
-    : db
-    .collection("users")
-    .doc(safeUserId)
-    .collection("profile_memories")
-    .doc(safeProfileId)
-    .collection("memories");
-
-  const characterMemoriesRef = db
-    .collection("users")
-    .doc(safeUserId)
-    .collection("profile_memories")
-    .doc(safeProfileId)
-    .collection("characters")
-    .doc(safeCharacterId)
-    .collection("memories");
-
-  const sessionMemoriesRef = db
-    .collection("artifacts")
-    .doc(safeAppId)
-    .collection("chat_sessions")
-    .doc(safeSessionId)
-    .collection("memories");
+  if (safeAppId !== APP_ID) return [];
+  const roomRef = db.collection("artifacts").doc(safeAppId)
+    .collection("chat_sessions").doc(safeSessionId);
+  const roomSnap = await roomRef.get();
+  const room = roomSnap.data() || {};
+  if (!roomSnap.exists || room.userId !== safeUserId || String(room.characterId || '') !== safeCharacterId ||
+      (room.playerProfileId && room.playerProfileId !== safeProfileId)) return [];
+  const owner = (await db.collection('users').doc(safeUserId).get()).data();
+  if(!bindingMatches(room,owner,{uid:safeUserId,sessionId:safeSessionId,characterId:safeCharacterId,profileId:safeProfileId}))return [];
+  if(FieldValue)await readMemorySafely('call_room_migration',()=>migrateSessionMemory({db,FieldValue,appId:safeAppId,uid:safeUserId,sessionId:safeSessionId,characterId:safeCharacterId,profileId:safeProfileId,canonicalize:canonicalizeMemoryFactKey}),null);
+  const sessionMemoriesRef = roomRef.collection("memories");
 
   const empty = {docs: []};
   const recent = ref => ref.orderBy("timestamp", "desc").limit(perScopeLimit).get();
-  const [profileSnapshot, characterSnapshot, sessionSnapshot, criticalSnapshot] = await Promise.all([
-    readMemorySafely('call_profile', () => recent(profileMemoriesRef), empty),
-    isDefaultProfile(safeProfileId) ? Promise.resolve(empty) : readMemorySafely('call_character', () => recent(characterMemoriesRef), empty),
+  const [sessionSnapshot, criticalSnapshot] = await Promise.all([
     readMemorySafely('call_session', () => recent(sessionMemoriesRef), empty),
     readMemorySafely('call_critical_session', () => readCriticalSessionFacts({db, memoriesRef: sessionMemoriesRef, profileId:safeProfileId}), empty),
   ]);
@@ -278,9 +263,7 @@ async function loadScopedMemoryEntries({
   const append = (snapshot, scope) => {
     for (const doc of snapshot.docs) {
       const data = doc.data() || {};
-      const recordProfile = String(data.playerProfileId || '').trim();
-      if (data.active === false || data.deletedByUser === true) continue;
-      if (scope === 'session' ? recordProfile !== safeProfileId : (recordProfile && recordProfile !== safeProfileId)) continue;
+      if (!sessionRecordAllowed(data, {appId:safeAppId, sessionId:safeSessionId, profileId:safeProfileId, characterId:safeCharacterId}) || !require('./subject_guard').readableAutoRecord(data)) continue;
       const content =
         String(data.text || data.content || "").trim().slice(0, 700);
       if (!content) continue;
@@ -302,17 +285,17 @@ async function loadScopedMemoryEntries({
         sourceSessionId: data.sourceSessionId || '',
         sourceAppId: data.sourceAppId || '',
         sourceHash: data.sourceHash || '',
+        memoryContextRefs: require('./semantic_rewrite').contextRefs(data),
       });
     }
   };
 
-  // 世界線事實最靠近當前聊天室，其次角色關係，最後才是玩家跨角色穩定資料。
+  // Only the current room and selected persona are eligible.
   append({docs: [...new Map([...criticalSnapshot.docs, ...sessionSnapshot.docs].map(doc => [doc.id, doc])).values()]}, "session");
-  append(characterSnapshot, "character");
-  append(profileSnapshot, isDefaultProfile(safeProfileId) ? "character" : "profile");
 
   const verified = await readMemorySafely('call_source_validation', () => filterValidMemoryEvidence({db, items:entries}), entries.filter(entry => !entry.sourceMessageId));
-  return resolveMemoryConflicts(verified);
+  const manual=await readMemorySafely('call_room_shared',()=>loadRoomSharedMemories(roomRef),[]);
+  return resolveMemoryConflicts([...verified,...manual]);
 }
 
 
@@ -340,7 +323,7 @@ function repairMemoryScope({
     return "session";
   }
   if (["profile", "character", "session"].includes(safeScope)) {
-    return safeScope;
+    return "session";
   }
 
   if (shouldRemember !== true || !factKey) {
@@ -353,7 +336,7 @@ function repairMemoryScope({
   }
 
   // 只有在模型已判定 shouldRemember=true、factKey 也合法，
-  // 且句子有明確穩定語意時，才把錯誤的 none 修回 profile。
+  // 且句子有明確穩定語意時，才把錯誤的 none 修回 session。
   const stableSignal =
     /(最喜歡|最愛|很喜歡|喜歡|討厭|不喜歡|不吃|不喝|每天|固定|習慣|我是|我的職業|叫我.+就好|以後叫我|大家都叫我)/i.test(message);
 
@@ -369,7 +352,7 @@ function repairMemoryScope({
       factKey === "interaction.preferred_address" ||
       factKey === "interaction.preferred_treatment"
     ) {
-      return "profile";
+      return "session";
     }
   }
 

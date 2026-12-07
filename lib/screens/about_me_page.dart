@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -57,6 +57,8 @@ class AboutMePage extends StatefulWidget {
   State<AboutMePage> createState() => _AboutMePageState();
 }
 
+enum _MemoryReadIssue { roomNotCreated, roomOwnerMismatch, profileSyncing, profileNotBound, profileUnverified }
+
 class _AboutMePageState extends State<AboutMePage> {
   late final Stream<List<Memory>> _memoriesStream;
 
@@ -74,100 +76,65 @@ class _AboutMePageState extends State<AboutMePage> {
     }
     final userRef = FirebaseFirestore.instance.collection('users').doc(uid);
     final roomId = widget.sessionId?.trim() ?? '';
-    final sources = <String, CollectionReference<Map<String, dynamic>>>{};
-    String? boundProfileId;
-
-    if (roomId.isNotEmpty) {
-      final session = FirebaseFirestore.instance
-          .collection('artifacts').doc('lianlianshiguang')
-          .collection('chat_sessions').doc(roomId);
-      final snap = await session.get(const GetOptions(source: Source.server));
-      final data = snap.data();
-      if (!snap.exists || data == null || data['userId'] != uid ||
-          data['characterId']?.toString() != widget.character.id) {
-        throw StateError('聊天室與目前玩家／角色不相符，無法讀取記憶。');
-      }
-      final userData = (await userRef.get(const GetOptions(source: Source.server))).data() ?? <String, dynamic>{};
-      final roomProfiles = userData['roomProfiles'];
-      final selected = roomProfiles is Map ? (roomProfiles[roomId] ?? '').toString().trim() : '';
-      final mirror = (data['playerProfileId'] ?? '').toString().trim();
-      if (selected.isNotEmpty && mirror.isNotEmpty && selected != mirror) {
-        throw StateError('拾光檔案同步中，請返回聊天室後重新開啟。');
-      }
-      final profileId = selected.isNotEmpty ? selected : mirror;
-      boundProfileId = profileId;
-      if (profileId.isEmpty) {
-        throw StateError('聊天室尚未綁定拾光檔案，無法確認記憶範圍。');
-      }
-      final profiles = userData['profiles'];
-      if (profileId != 'default' && (profiles is! List || !profiles.any((p) => p is Map && p['id']?.toString().trim() == profileId && (p['name'] ?? '').toString().trim().isNotEmpty))) {
-        throw StateError('無法確認目前拾光檔案，請返回聊天室重新選擇。');
-      }
-      // Session facts include scene-specific appointments/relationship events.
-      sources['session'] = session.collection('memories');
-      if (profileId == 'default') {
-        // Legacy/default persona: don't intermingle unrelated custom personas.
-        sources['legacy'] = userRef.collection('characters')
-            .doc(widget.character.id).collection('memories');
-      } else {
-        final profile = userRef.collection('profile_memories').doc(profileId);
-        sources['profile'] = profile.collection('memories');
-        sources['character'] = profile.collection('characters')
-            .doc(widget.character.id).collection('memories');
-      }
-    } else {
-      // Compatibility until chat_page.dart passes sessionId.
-      // Deliberately don't guess the most recent profile or show other personas.
-      sources['legacy'] = userRef.collection('characters')
-          .doc(widget.character.id).collection('memories');
+    if (roomId.isEmpty) {
+      throw _MemoryReadIssue.roomNotCreated;
     }
-
-    final controller = StreamController<List<Memory>>();
-    final subscriptions = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
-    final latest = <String, List<Memory>>{};
-    final ready = <String>{};
-
-    void emitIfReady() {
-      if (ready.length != sources.length || controller.isClosed) return;
-      final seen = <String>{};
-      final all = <Memory>[];
-      for (final list in latest.values) {
-        for (final memory in list) {
-          if (seen.add(memory.reference.path)) all.add(memory);
-        }
-      }
-      all.sort((a, b) => b.timestamp.compareTo(a.timestamp));
-      controller.add(all);
+    final session = FirebaseFirestore.instance
+        .collection('artifacts').doc('lianlianshiguang')
+        .collection('chat_sessions').doc(roomId);
+    final snap = await session.get(const GetOptions(source: Source.server));
+    final data = snap.data();
+    if (!snap.exists || data == null || data['userId'] != uid ||
+        data['characterId']?.toString() != widget.character.id) {
+      throw _MemoryReadIssue.roomOwnerMismatch;
     }
-
-    for (final entry in sources.entries) {
-      final sub = entry.value.orderBy('timestamp', descending: true)
-          .snapshots().listen((snapshot) {
-        latest[entry.key] = snapshot.docs
-            .where((doc) {
-              final recordId = (doc.data()['playerProfileId'] ?? '').toString().trim();
-              return entry.key == 'session' ? recordId == boundProfileId :
-                  (boundProfileId == null || recordId.isEmpty || recordId == boundProfileId);
-            })
-            .where((doc) => doc.data()['active'] != false &&
-                doc.data()['deletedByUser'] != true &&
-                (doc.data()['text'] ?? '').toString().trim().isNotEmpty)
-            .map((doc) => Memory.fromFirestore(doc, entry.key))
-            .toList();
-        ready.add(entry.key);
-        emitIfReady();
-      }, onError: (Object error, StackTrace stack) {
-        if (!controller.isClosed) controller.addError(error, stack);
-      });
-      subscriptions.add(sub);
+    final userData = (await userRef.get(const GetOptions(source: Source.server))).data() ?? <String, dynamic>{};
+    final roomProfiles = userData['roomProfiles'];
+    final selected = roomProfiles is Map ? (roomProfiles[roomId] ?? '').toString().trim() : '';
+    final mirror = (data['playerProfileId'] ?? '').toString().trim();
+    if (selected.isNotEmpty && mirror.isNotEmpty && selected != mirror) {
+      throw _MemoryReadIssue.profileSyncing;
     }
-
-    controller.onCancel = () async {
-      for (final sub in subscriptions) {
-        await sub.cancel();
+    final profileId = selected.isNotEmpty ? selected : mirror;
+    if (profileId.isEmpty) {
+      throw _MemoryReadIssue.profileNotBound;
+    }
+    final profiles = userData['profiles'];
+    if (profileId != 'default' && (profiles is! List || !profiles.any((p) => p is Map && p['id']?.toString().trim() == profileId && (p['name'] ?? '').toString().trim().isNotEmpty))) {
+      throw _MemoryReadIssue.profileUnverified;
+    }
+    if (FirebaseAuth.instance.currentUser?.uid != uid) return;
+    try {
+      final response = await FirebaseFunctions.instanceFor(region: 'asia-east1')
+          .httpsCallable('migrateRoomMemory', options: HttpsCallableOptions(timeout: const Duration(seconds: 25)))
+          .call({'sessionId': roomId, 'characterId': widget.character.id, 'profileId': profileId});
+      final result = response.data;
+      if (result is! Map || result['complete'] != true) {
+        debugPrint('Room memory migration is pending; retry on the next visit or chat.');
       }
-    };
-    yield* controller.stream;
+    } catch (error) {
+      debugPrint('Room memory migration deferred: $error');
+    }
+    if (FirebaseAuth.instance.currentUser?.uid != uid) return;
+    yield* session.collection('memories').orderBy('timestamp', descending: true).snapshots().map((snapshot) {
+      if (FirebaseAuth.instance.currentUser?.uid != uid) return <Memory>[];
+      return snapshot.docs.where((doc) {
+        final record = doc.data();
+        final recordedSession = (record['sessionId'] ?? '').toString().trim();
+        final sourceSession = (record['sourceSessionId'] ?? '').toString().trim();
+        final sourceApp = (record['sourceAppId'] ?? '').toString().trim();
+        final recordedCharacter = (record['characterId'] ?? '').toString().trim();
+        return (record['playerProfileId'] ?? '').toString().trim() == profileId &&
+            (recordedSession.isEmpty || recordedSession == roomId) &&
+            (sourceSession.isEmpty || sourceSession == roomId) &&
+            (sourceApp.isEmpty || sourceApp == 'lianlianshiguang') &&
+            ((record['sourceMessageId'] ?? '').toString().trim().isEmpty ||
+                (sourceSession == roomId && sourceApp == 'lianlianshiguang')) &&
+            (recordedCharacter.isEmpty || recordedCharacter == widget.character.id) &&
+            record['active'] != false && record['deletedByUser'] != true &&
+            (record['text'] ?? '').toString().trim().isNotEmpty;
+      }).map((doc) => Memory.fromFirestore(doc, 'session')).toList();
+    });
   }
 
   Future<void> _deleteMemory(Memory memory) async {
@@ -196,17 +163,13 @@ class _AboutMePageState extends State<AboutMePage> {
 
     if (confirmDelete == true) {
       try {
-        if (memory.scope == 'legacy') {
-          await memory.reference.delete();
-        } else {
-          // Soft delete: prevents a retrieved memory from resurfacing in RAG.
-          await memory.reference.update({
-            'active': false,
-            'deletedByUser': true,
-            'retrievalTerms': <String>[],
-            'updatedAt': FieldValue.serverTimestamp(),
-          });
-        }
+        // Keep the tombstone to prevent delayed jobs or migration from reviving it.
+        await memory.reference.update({
+          'active': false,
+          'deletedByUser': true,
+          'retrievalTerms': <String>[],
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
         if (mounted) {
           ToastUtils.showCenterToast(
             context,
@@ -403,7 +366,14 @@ class _AboutMePageState extends State<AboutMePage> {
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(
-                      '${l10n.error_loading_memory}: ${snapshot.error}',
+                      switch (snapshot.error) {
+                        _MemoryReadIssue.roomNotCreated => l10n.memoryRoomNotCreated,
+                        _MemoryReadIssue.roomOwnerMismatch => l10n.memoryRoomOwnerMismatch,
+                        _MemoryReadIssue.profileSyncing => l10n.memoryProfileSyncing,
+                        _MemoryReadIssue.profileNotBound => l10n.memoryProfileNotBound,
+                        _MemoryReadIssue.profileUnverified => l10n.memoryProfileUnverified,
+                        _ => '${l10n.error_loading_memory}: ${snapshot.error}',
+                      },
                       textAlign: TextAlign.center,
                       style: GoogleFonts.notoSerifTc(
                         color: onSurface.withValues(alpha: 0.65),

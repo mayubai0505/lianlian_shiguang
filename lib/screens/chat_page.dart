@@ -497,6 +497,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   // --- 狀態變數 ---
   bool _isGenerating = false; // 正在生成中
   bool _isRegenerating = false;
+  bool _regenerateFlowBusy = false;
+  bool get _modeSwitchLocked => _regenerateFlowBusy || _isGenerating || _isRegenerating || generatingRooms.contains(_roomLockKey);
   String? _selectedImagePath;
   // ✨ 補上我們的遊戲 App ID
   // 🌟 總裁指令：拒絕預設值！統一從 AppConfig 抓取 ID
@@ -2919,7 +2921,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final messageText = text.trim();
     final roomLockKey = _roomLockKey;
 
-    if (_statusSettingsSaving || _isGenerating ||
+    if (_statusSettingsSaving || _regenerateFlowBusy || _isGenerating ||
         _isLoading ||
         generatingRooms.contains(roomLockKey) ||
         _sessionId == null) {
@@ -4002,7 +4004,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   Future<bool> _regenerateAIResponse(
       String aiMessageId,
       String lastUserText,
-      String lastUserMessageId, {bool paidRegenerateConfirmed = false}
+      String lastUserMessageId, {required ChatMode originalMode, bool paidRegenerateConfirmed = false}
       ) async {
     final currentUser = FirebaseAuth.instance.currentUser;
 
@@ -4170,7 +4172,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       // 讀取備忘錄
       List<String> memos = [];
 
-      if (_currentMode == ChatMode.daily || _currentMode == ChatMode.gemini) {
+      if (originalMode == ChatMode.daily || originalMode == ChatMode.gemini) {
         final memosSnapshot = await FirebaseFirestore.instance
             .collection('users')
             .doc(userId)
@@ -4229,7 +4231,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         'responseLocale': requestLocale,
         'audioUrl': '',
         'userMessage': lastUserText,
-        'chatMode': _currentMode?.name ?? 'daily',
+        'chatMode': originalMode.name,
         'statusBarFields': statusBarFields,
         'persistentInstructions': _persistentInstructions,
 // 告訴後端這是重新生成；免費或按模式扣點由後端判斷。
@@ -7760,6 +7762,16 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       }
       if (response.statusCode >= 200 && response.statusCode < 300 &&
           result['success'] == true) {
+        if (result['reason'] == 'summary_deferred') {
+          final raw = result['retryAfterSeconds'];
+          final seconds = raw is num ? raw.toInt().clamp(1, 86400).toInt() : 120;
+          _storySummaryRetryAfter[roomKey] = DateTime.now().add(Duration(seconds: seconds));
+          debugPrint('📖 劇情摘要暫緩：${result['deferredReason']}');
+          if (result['retryable'] == true && seconds <= 300) {
+            _scheduleStorySummaryBackfill(roomKey, delaySeconds: seconds + 5);
+          }
+          return;
+        }
         if (result['reason'] == 'cooldown_or_processing') {
           _storySummaryRetryAfter[roomKey] = DateTime.now().add(const Duration(seconds: 60));
           _scheduleStorySummaryBackfill(roomKey);
@@ -7790,11 +7802,17 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         }
       } else {
         final filtered = result['error'] == 'SUMMARY_CONTENT_FILTERED';
-        final seconds = filtered || result['retryAfterSeconds'] == 120 ? 120 : 60;
+        final rawDelay = result['retryAfterSeconds'];
+        final seconds = rawDelay is num
+            ? rawDelay.toInt().clamp(1, 86400).toInt()
+            : (filtered ? 120 : 60);
         _storySummaryRetryAfter[roomKey] = DateTime.now().add(Duration(seconds: seconds));
         debugPrint('⚠️ 劇情摘要失敗：${response.statusCode}，保留待處理輪數，${seconds}秒後才允許再試');
         final status = response.statusCode;
-        if (!filtered && (status == 408 || status == 409 || status == 429 || status >= 500)) {
+        final retryable = result['retryable'] is bool
+            ? result['retryable'] == true
+            : (!filtered && (status == 408 || status == 409 || status == 429 || status >= 500));
+        if (retryable && seconds <= 300) {
           _scheduleStorySummaryBackfill(roomKey, delaySeconds: seconds + 5);
         }
       }
@@ -8048,7 +8066,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
   // ✨ 總裁專屬：批次多選刪除大決戰
   Future<void> _deleteSelectedMessages() async {
-    if (_selectedMessageIds.isEmpty || _messagesCollection == null) return;
+    if (_selectedMessageIds.isEmpty || _messagesCollection == null || _isGenerating) return;
 
     final l10n = AppLocalizations.of(context)!;
     final int count = _selectedMessageIds.length;
@@ -8085,15 +8103,26 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
           builder: (_) => const Center(child: CircularProgressIndicator()));
 
       try {
-        // 🚀 啟動 Firebase 批次作業 (Batch)，一次清空不殘留！
-        final batch = FirebaseFirestore.instance.batch();
-
-        for (String id in _selectedMessageIds) {
-          final docRef = _messagesCollection!.doc(id);
-          batch.delete(docRef);
+        final sid = _sessionDocRef?.id;
+        if (sid == null || sid.isEmpty) throw StateError('Missing chat session');
+        final result = await FirebaseFunctions.instanceFor(region: 'asia-east1')
+            .httpsCallable('deleteRegularStoryMessages', options: HttpsCallableOptions(timeout: const Duration(seconds: 60)))
+            .call({'sessionId': sid, 'messageIds': _selectedMessageIds.toList()});
+        final data = result.data;
+        if (data is! Map || data['ok'] != true) throw StateError('Delete not confirmed');
+        if (mounted && _sessionDocRef?.id == sid) {
+          final t = (data['storyTime'] ?? '').toString();
+          final l = (data['storyLocation'] ?? '').toString();
+          setState(() {
+            _currentStoryTime = t.isEmpty ? null : t;
+            _currentStoryLocation = l.isEmpty ? null : l;
+          });
+          final roomKey = _storySummaryRoomKey();
+          if (data['summaryRebuild'] == true && roomKey != null) {
+            _storySummaryAutoRuns = 0;
+            _scheduleStorySummaryBackfill(roomKey);
+          }
         }
-
-        await batch.commit(); // 執行批次
 
         if (mounted) Navigator.pop(context); // 關閉轉圈圈
 
@@ -10439,6 +10468,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   }
 
   Future<void> _switchChatModeFromDropdown(String modeName) async {
+    if (!mounted || _modeSwitchLocked) return;
     final mode = ChatMode.values.firstWhere(
           (item) => item.name == modeName,
       orElse: () => _currentMode ?? ChatMode.story,
@@ -10475,6 +10505,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
   // ✨✨✨ 彈出模式選擇視窗 ✨✨✨
   Future<void> _showModeSelectionDialog() async {
+    if (!mounted || _modeSwitchLocked) return;
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
 
@@ -10530,6 +10561,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 padding:
                 const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
                 onPressed: () async {
+                  if (!mounted || _modeSwitchLocked) return;
                   if (mounted)
                     setState(() {
                       _currentMode = mode;
@@ -12177,7 +12209,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         onAboutUs: () {
           closeThen(() async {
             final user = FirebaseAuth.instance.currentUser;
-            if (user == null) return;
+            final sid = (_sessionId ?? widget.sessionId ?? '').trim();
+            if (user == null || sid.isEmpty || widget.isTestMode) return;
 
             await Navigator.push(
               context,
@@ -12185,6 +12218,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 builder: (context) => AboutUsPage(
                   currentUserId: user.uid,
                   characterId: _currentCharacter.id,
+                  sessionId: sid,
                 ),
               ),
             );
@@ -12297,14 +12331,63 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   }
 
   Future<void> _handleRegenerateButton() async {
+    if (!mounted || _modeSwitchLocked || _isLoading || _statusSettingsSaving) return;
     final l10n = AppLocalizations.of(context)!;
+    final flowSession = _sessionId;
+    setState(() => _regenerateFlowBusy = true);
 
     try {
+      if (_messagesCollection == null) {
+        _showCenterToast(
+          l10n.systemPreparingWait,
+          isError: true,
+        );
+        return;
+      }
+
+      final querySnapshot = await _messagesCollection!
+          .orderBy('timestamp', descending: true)
+          .limit(2)
+          .get(const GetOptions(source: fs.Source.server));
+
+      if (!mounted) return;
+
+      if (querySnapshot.docs.length < 2) {
+        _showCenterToast(
+          l10n.noMessagesToRegenerate,
+          isError: true,
+        );
+        return;
+      }
+
+      final aiMessageId = querySnapshot.docs[0].id;
+      final oldAi = querySnapshot.docs[0].data() as Map<String, dynamic>;
+      final modeName = oldAi['chatMode']?.toString() ?? '';
+      final modes = ChatMode.values.where((m) => m.name == modeName);
+      if (oldAi['sender'] != 'ai' || modes.isEmpty) {
+        _showCenterToast(l10n.noMessagesToRegenerate, isError: true);
+        return;
+      }
+      final originalMode = modes.first;
+      final userMessageText =
+      ((querySnapshot.docs[1].data() as Map<String, dynamic>)['text'] ?? '')
+          .toString()
+          .trim();
+
+      if (userMessageText.isEmpty) {
+        _showCenterToast(
+          l10n.noMessagesToRegenerate,
+          isError: true,
+        );
+        return;
+      }
+
+
       final birthdayFree = !widget.isTestMode && await BirthdayChatService.isActive();
       if (!mounted) return;
       bool paidRegenerateConfirmed = false;
       if (_freeRegenerateCount <= 0 && !birthdayFree) {
-        final cost = switch (_currentMode?.name ?? 'story') {
+        final cost = switch (originalMode.name) {
           'story' => 5,
           'immersive' => 7,
           'resonance' => 10,
@@ -12328,14 +12411,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         );
         if (confirmed != true || !mounted) return;
         paidRegenerateConfirmed = true;
-      }
-
-      if (_messagesCollection == null) {
-        _showCenterToast(
-          l10n.systemPreparingWait,
-          isError: true,
-        );
-        return;
       }
 
       final prefs = await SharedPreferences.getInstance();
@@ -12420,39 +12495,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         if (confirmed != true) return;
       }
 
-      final querySnapshot = await _messagesCollection!
-          .orderBy('timestamp', descending: true)
-          .limit(2)
-          .get();
-
-      if (!mounted) return;
-
-      if (querySnapshot.docs.length < 2) {
-        _showCenterToast(
-          l10n.noMessagesToRegenerate,
-          isError: true,
-        );
-        return;
-      }
-
-      final aiMessageId = querySnapshot.docs[0].id;
-      final userMessageText =
-      ((querySnapshot.docs[1].data() as Map<String, dynamic>)['text'] ?? '')
-          .toString()
-          .trim();
-
-      if (userMessageText.isEmpty) {
-        _showCenterToast(
-          l10n.noMessagesToRegenerate,
-          isError: true,
-        );
-        return;
-      }
-
+      if (!mounted || _sessionId != flowSession || _isGenerating) return;
       final regenerateSucceeded = await _regenerateAIResponse(
         aiMessageId,
         userMessageText,
         querySnapshot.docs[1].id,
+        originalMode: originalMode,
         paidRegenerateConfirmed: paidRegenerateConfirmed,
       );
 
@@ -12470,6 +12518,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         l10n.chatPageRegenerateFailed,
         isError: true,
       );
+    } finally {
+      if (mounted) setState(() => _regenerateFlowBusy = false);
     }
   }
 
@@ -12589,6 +12639,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   ),
                 ],
                 onModeSelected: (modeId) {
+                  if (_modeSwitchLocked) return;
                   unawaited(_switchChatModeFromDropdown(modeId));
                 },
                 callLabel: l10n.chat_voice_call,
@@ -12964,6 +13015,57 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     return rawValue;
   }
 
+  // Split the original message before cleanup, placeholder expansion or status injection.
+  // Hash validation prevents a stale boundary from styling edited text incorrectly.
+  int? _creatorFooterStart(ChatMessage message) {
+    if (!message.isAI) return null;
+    final text = message.text;
+    final end = message.creatorStatusBodyEnd;
+    final hash = message.creatorStatusTextHash;
+    if (end != null || hash != null) {
+      if (end != null && end > 0 && end < text.length &&
+          hash == sha256.convert(utf8.encode(text)).toString()) return end;
+      return null;
+    }
+    if (_currentCharacter.customOutputFormat.trim().isEmpty) return null;
+    final legacyBody = legacyVisibleStoryText(
+        text, _currentCharacter.customOutputFormat);
+    // Accept the legacy detector only when it actually found an unchanged prefix.
+    final candidate = legacyBody.trimRight();
+    if (candidate.isNotEmpty && candidate.length < text.trimRight().length &&
+        text.startsWith(candidate) &&
+        text.substring(candidate.length).startsWith(RegExp(r'[ \t]*\r?\n'))) {
+      return candidate.length;
+    }
+    return null;
+  }
+
+  Widget _buildLiveStyledAiMessage(ChatMessage message, TextStyle baseStyle) {
+    final casual = _currentMode == ChatMode.gemini || _currentMode == ChatMode.daily;
+    if (casual) {
+      final body = _replaceCreatorPlayerName(_getCleanAiMessage(_visibleAiRawText(message)));
+      return _buildStyledAiMessage(context, _injectAiStatusLines(message, body),
+          baseStyle, isCasual: true);
+    }
+    final footerStart = _statusBarEnabled ? _creatorFooterStart(message) : null;
+    final raw = footerStart == null
+        ? _visibleAiRawText(message)
+        : message.text.substring(0, footerStart);
+    final body = _replaceCreatorPlayerName(_getCleanAiMessage(raw));
+    final rawFooter = footerStart == null ? '' : message.text.substring(footerStart);
+    final footer = _replaceCreatorPlayerName(rawFooter.trim());
+    final boundaryWhitespace = footerStart == null ? '' :
+        (RegExp(r'\s*$').firstMatch(raw)?.group(0) ?? '') +
+        (RegExp(r'^\s*').firstMatch(rawFooter)?.group(0) ?? '');
+    final lineBreaks = '\n'.allMatches(boundaryWhitespace).length;
+    return _buildStyledAiMessage(
+      context, _injectAiStatusLines(message, body), baseStyle,
+      isCasual: casual,
+      creatorFooter: footer,
+      footerSeparator: lineBreaks >= 2 ? '\n' * lineBreaks : '\n\n',
+    );
+  }
+
   String _visibleAiRawText(ChatMessage message) {
     if (_statusBarEnabled || !message.isAI) return message.text;
     final text = message.text;
@@ -13221,13 +13323,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               height: 1.62,
             );
 
-            String rawDisplayText = isUserMessage
-                ? message.text
-                : _getCleanAiMessage(_visibleAiRawText(message));
-
-            final displayText = isUserMessage
-                ? rawDisplayText
-                : _replaceCreatorPlayerName(rawDisplayText);
+            // AI rendering splits the raw body/footer inside its own display helper.
+            final displayText = message.text;
 
             messageContent = ConstrainedBox(
               constraints: BoxConstraints(
@@ -13284,13 +13381,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _buildStyledAiMessage(
-                      context,
-                      _injectAiStatusLines(message, displayText),
-                      normalStyle,
-                      isCasual: _currentMode == ChatMode.gemini ||
-                          _currentMode == ChatMode.daily,
-                    ),
+                    _buildLiveStyledAiMessage(message, normalStyle),
                   ],
                 ),
               ),
@@ -13653,82 +13744,132 @@ Future<void> _deleteMessagesFromDB(
 }
 
 final RegExp _aiMessageTokenRegex = RegExp(
-    // Keep numbered suggestions together, including quoted text inside an option.
+    // Keep numbered suggestions together, including quotes inside an option.
     r'(^[^\S\r\n]*【建議行動】[^\S\r\n]*(?:(?:\r?\n[^\S\r\n]*)+[0-9０-９]+[.．、)）][^\r\n]*)+)'
-    r'|(?:「.*?」|“.*?”|".*?"|（.*?）|\(.*?\))',
+    r'|(?:「.*?」|“.*?”|"[^"\r\n]*"|（.*?）|\(.*?\))',
     multiLine: true,
     dotAll: true,
   );
 
-// 一般角色 AI 訊息統一顯示規則（網頁與手機共用）：
-// 閒聊是純台詞；其他模式的敘述／動作另起段落，與對話間隔一個空行。
-// 淺色主題：動作使用主題色、台詞使用深色；深色主題：全部白字。
-// 只影響畫面排版，不改 Firestore 原始訊息與 AI 回覆。
+// A quoted word within a sentence is not a spoken line. Prefer retaining
+// ambiguous inline text over introducing a paragraph break or recoloring it.
+bool _isAiStandaloneToken(String message, RegExpMatch match) {
+  if (match.group(1) != null) return true;
+  final token = match.group(0) ?? '';
+  final lineStart = match.start == 0 ? 0 :
+      message.lastIndexOf('\n', match.start - 1) + 1;
+  final nextBreak = message.indexOf('\n', match.end);
+  final before = message.substring(lineStart, match.start).trim();
+  final after = message.substring(match.end,
+      nextBreak < 0 ? message.length : nextBreak).trim();
+  // Older messages may lack a verified footer boundary. Never interpret
+  // emoji-led status rows or familiar labeled status values as speech.
+  if (RegExp(r'^[\u{1F000}-\u{1FAFF}\u2600-\u27BF]', unicode: true)
+          .hasMatch(before) ||
+      before.contains('｜') ||
+      RegExp(r'^(?:時間|日期|地點|心聲|好感度|狀態|心情|關係|內心|備註|旁白|想法|服裝|天氣|任務|Page)\s*[:：]', caseSensitive: false)
+          .hasMatch(before)) return false;
+  final isAction = token.startsWith('（') || token.startsWith('(');
+  if (before.isEmpty && after.isEmpty) return true;
+  if (isAction) {
+    // Explicit action notation adjacent to a dialogue remains supported.
+    return (before.isEmpty || RegExp(r'[」”"]$').hasMatch(before)) &&
+        (after.isEmpty || RegExp(r'^[「“"]').hasMatch(after));
+  }
+  final hasSpeechLead = RegExp(r'[:：。！？!?」”"）)]$').hasMatch(before) ||
+      RegExp(r'(?:說|問|答|喊|道|低語|呢喃|回應|回答|笑道|said|asked)$', caseSensitive: false)
+          .hasMatch(before);
+  final hasNextDialogue = RegExp(r'^[「“"]').hasMatch(after);
+  final endsSpokenSentence = RegExp(r'[。！？!?…]\s*[」”"]$').hasMatch(token);
+  // e.g. 他說：「好。」他轉身。 / 「好。」（點頭）
+  // Do not split e.g. 這算是「自投羅網」的最高境界。
+  final actionFollows = after.startsWith('（') || after.startsWith('(');
+  return (before.isEmpty || hasSpeechLead) &&
+      (after.isEmpty || hasNextDialogue || actionFollows ||
+          (endsSpokenSentence && (before.isEmpty || hasSpeechLead)));
+}
+
+// Only affects rendering. Original Firestore text and AI requests are unchanged.
 Widget _buildStyledAiMessage(
   BuildContext context,
   String message,
   TextStyle baseDialogueStyle, {
   bool isCasual = false,
+  String creatorFooter = '',
+  String footerSeparator = '\n\n',
 }) {
-  if (message.trim().isEmpty) return const SizedBox.shrink();
-
+  if (message.trim().isEmpty && creatorFooter.isEmpty) {
+    return const SizedBox.shrink();
+  }
   final theme = Theme.of(context);
   final isDark = theme.brightness == Brightness.dark;
   final dialogueStyle = baseDialogueStyle.copyWith(
-    color: isDark ? Colors.white : Colors.black,
-    height: 1.55,
+    color: isDark ? Colors.white : Colors.black, height: 1.55,
   );
   final actionStyle = baseDialogueStyle.copyWith(
-    color: isDark ? Colors.white : theme.colorScheme.primary,
-    height: 1.55,
+    color: isDark ? Colors.white : theme.colorScheme.primary, height: 1.55,
   );
-
-  // 閒聊不推測動作：沒有額外的敘述／台詞分色或分段。
-  if (isCasual) return Text(message, style: dialogueStyle);
-
-  // 只有明確的引號才視為台詞；括號和台詞之外的敘述視為動作。
-  // 沒有任何標記的舊訊息仍當作台詞，避免歷史訊息被誤判。
-  final matches = _aiMessageTokenRegex.allMatches(message).toList();
-  if (matches.isEmpty) return Text(message, style: dialogueStyle);
-
-  final parts = <({String value, bool action})>[];
-  var cursor = 0;
-  for (final match in matches) {
-    if (match.start > cursor) {
-      final narrative = message.substring(cursor, match.start).trim();
-      if (narrative.isNotEmpty) parts.add((value: narrative, action: true));
-    }
-    final token = match.group(0) ?? '';
-    if (match.group(1) != null) {
-      parts.add((value: token.trim(), action: true));
-      cursor = match.end;
-      continue;
-    }
-    final isAction = token.startsWith('（') || token.startsWith('(');
-    final value = (isAction && token.length >= 2)
-        ? token.substring(1, token.length - 1).trim()
-        : token.trim();
-    if (value.isNotEmpty) parts.add((value: value, action: isAction));
-    cursor = match.end;
-  }
-  if (cursor < message.length) {
-    final narrative = message.substring(cursor).trim();
-    if (narrative.isNotEmpty) parts.add((value: narrative, action: true));
-  }
-  if (parts.isEmpty) return Text(message, style: dialogueStyle);
-
   final spans = <TextSpan>[];
-  bool? previousWasAction;
-  for (final part in parts) {
-    if (previousWasAction != null) {
-      // 動作與台詞之間一定空一行，同種類的連續片段只換行。
-      spans.add(TextSpan(text: previousWasAction == part.action ? '\n' : '\n\n'));
+  final matches = isCasual ? <RegExpMatch>[] : _aiMessageTokenRegex
+      .allMatches(message)
+      .where((match) => _isAiStandaloneToken(message, match)).toList();
+  if (matches.isEmpty) {
+    if (creatorFooter.isEmpty) return Text(message, style: dialogueStyle);
+    if (message.isNotEmpty) spans.add(TextSpan(text: message, style: dialogueStyle));
+  } else {
+    final parts = <({String value, bool action, String gap})>[];
+    var pendingGap = '';
+    void addPart(String raw, bool action, {String? value}) {
+      final leading = RegExp(r'^\s*').firstMatch(raw)?.group(0) ?? '';
+      if (raw.trim().isEmpty) {
+        pendingGap += raw;
+        return;
+      }
+      final trailing = RegExp(r'\s*$').firstMatch(raw)?.group(0) ?? '';
+      final content = value ?? raw.trim();
+      if (content.isNotEmpty) {
+        parts.add((value: content, action: action, gap: pendingGap + leading));
+        pendingGap = trailing;
+      } else {
+        pendingGap += leading + trailing;
+      }
     }
-    spans.add(TextSpan(
-      text: part.value,
-      style: part.action ? actionStyle : dialogueStyle,
-    ));
-    previousWasAction = part.action;
+    var cursor = 0;
+    for (final match in matches) {
+      if (match.start > cursor) {
+        addPart(message.substring(cursor, match.start), true);
+      }
+      final token = match.group(0) ?? '';
+      final isAction = token.startsWith('（') || token.startsWith('(');
+      addPart(token, isAction || match.group(1) != null,
+          value: isAction ? token.substring(1, token.length - 1).trim() : null);
+      cursor = match.end;
+    }
+    if (cursor < message.length) addPart(message.substring(cursor), true);
+    bool? previousWasAction;
+    for (final part in parts) {
+      if (previousWasAction != null) {
+        final count = '\n'.allMatches(part.gap).length;
+        // Preserve intentional line breaks; only enforce a blank line between
+        // genuine narration/action and spoken dialogue.
+        final gap = previousWasAction != part.action
+            ? (count >= 2 ? part.gap : '\n\n')
+            : (part.gap.isEmpty ? '\n' : part.gap);
+        spans.add(TextSpan(text: gap));
+      }
+      spans.add(TextSpan(text: part.value,
+          style: part.action ? actionStyle : dialogueStyle));
+      previousWasAction = part.action;
+    }
+    if (parts.isEmpty && message.isNotEmpty) {
+      spans.add(TextSpan(text: message, style: dialogueStyle));
+    }
+  }
+  // The verified creator footer is rendered literally, including punctuation,
+  // quoted words, parentheses, and line breaks. Never tokenize it as dialogue.
+  if (creatorFooter.isNotEmpty) {
+    if (spans.isNotEmpty) spans.add(TextSpan(text: footerSeparator));
+    spans.add(TextSpan(text: creatorFooter, style: actionStyle));
   }
   return Text.rich(TextSpan(children: spans));
 }

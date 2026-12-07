@@ -14617,4 +14617,60 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get sharedWorkReadFailed =>
       'अभी रचना लोड नहीं हो सकी। बाद में फिर कोशिश करें।';
+
+  @override
+  String get memoryRoomNotCreated =>
+      'चैट रूम अभी बनाया नहीं गया है, इसलिए यादें लोड नहीं की जा सकतीं।';
+
+  @override
+  String get memoryRoomOwnerMismatch =>
+      'चैट रूम मौजूदा खिलाड़ी या पात्र से मेल नहीं खाता, इसलिए यादें लोड नहीं की जा सकतीं।';
+
+  @override
+  String get memoryProfileSyncing =>
+      'आपकी Shiguang प्रोफ़ाइल सिंक हो रही है। चैट रूम में वापस जाकर यह पेज फिर खोलें।';
+
+  @override
+  String get memoryProfileNotBound =>
+      'इस चैट रूम से कोई Shiguang प्रोफ़ाइल जुड़ी नहीं है। यादों के दायरे की पुष्टि नहीं की जा सकती।';
+
+  @override
+  String get memoryProfileUnverified =>
+      'मौजूदा Shiguang प्रोफ़ाइल की पुष्टि नहीं हो सकी। चैट रूम में वापस जाकर उसे फिर चुनें।';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature अभी बैकएंड से जुड़ा नहीं है। यह चैट इंटरफ़ेस का पूर्वावलोकन है।';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst =>
+      'दृश्य शुरू करने से पहले अपना लिखा जा रहा संदेश भेजें।';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return 'संवाद के $count हिस्से हटा दिए गए।';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name (जारी)';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue =>
+      'निर्यात करने के लिए कोई संवाद नहीं है।';
+
+  @override
+  String get worldScreenshotTooLong =>
+      'चुना गया संवाद बहुत लंबा है। कम हिस्से चुनकर फिर स्क्रीनशॉट लें।';
+
+  @override
+  String get worldScreenshotEncodeFailed =>
+      'लंबे स्क्रीनशॉट को एन्कोड नहीं किया जा सका।';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return 'स्क्रीनशॉट शेयर नहीं किया जा सका: $error';
+  }
 }

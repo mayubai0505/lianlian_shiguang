@@ -24947,6 +24947,84 @@ abstract class AppLocalizations {
   /// In zh_Hant, this message translates to:
   /// **'暫時無法讀取作品，請稍後再試。'**
   String get sharedWorkReadFailed;
+
+  /// No description provided for @memoryRoomNotCreated.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'聊天室尚未建立，無法讀取記憶。'**
+  String get memoryRoomNotCreated;
+
+  /// No description provided for @memoryRoomOwnerMismatch.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'聊天室與目前玩家／角色不相符，無法讀取記憶。'**
+  String get memoryRoomOwnerMismatch;
+
+  /// No description provided for @memoryProfileSyncing.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'拾光檔案同步中，請返回聊天室後重新開啟。'**
+  String get memoryProfileSyncing;
+
+  /// No description provided for @memoryProfileNotBound.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'聊天室尚未綁定拾光檔案，無法確認記憶範圍。'**
+  String get memoryProfileNotBound;
+
+  /// No description provided for @memoryProfileUnverified.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'無法確認目前拾光檔案，請返回聊天室重新選擇。'**
+  String get memoryProfileUnverified;
+
+  /// No description provided for @worldFeaturePreviewNotice.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'{feature} 的正式資料與後端尚未串接，目前是聊天室介面預覽。'**
+  String worldFeaturePreviewNotice(String feature);
+
+  /// No description provided for @worldSceneSendDraftFirst.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'請先送出目前輸入框內容，再開始劇場。'**
+  String get worldSceneSendDraftFirst;
+
+  /// No description provided for @worldDialogueSegmentsDeleted.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'已刪除 {count} 段對話。'**
+  String worldDialogueSegmentsDeleted(int count);
+
+  /// No description provided for @worldScreenshotContinued.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'{name}（續）'**
+  String worldScreenshotContinued(String name);
+
+  /// No description provided for @worldScreenshotNoDialogue.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'沒有可以輸出的對話。'**
+  String get worldScreenshotNoDialogue;
+
+  /// No description provided for @worldScreenshotTooLong.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'選取的對話太長，請減少勾選段數後再截圖。'**
+  String get worldScreenshotTooLong;
+
+  /// No description provided for @worldScreenshotEncodeFailed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'長截圖編碼失敗。'**
+  String get worldScreenshotEncodeFailed;
+
+  /// No description provided for @worldScreenshotShareFailed.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'截圖分享失敗：{error}'**
+  String worldScreenshotShareFailed(String error);
 }
 
 class _AppLocalizationsDelegate

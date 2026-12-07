@@ -16,6 +16,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'character_model.dart';
 import '../utils/image_utils.dart';
+import '../widgets/user_avatar_with_frame.dart';
+import '../widgets/social_author_badges.dart';
 
 class MomentDetailPage extends StatefulWidget {
   final String postId; // 接收從外面傳進來的貼文 ID
@@ -170,6 +172,46 @@ class _MomentDetailPageState extends State<MomentDetailPage> {
     }
   }
 
+  // 身分裝飾屬於留言顯示的玩家本人，而非操作該角色的創作者。
+  // 舊留言若只有 isPlayer 與 authorId，仍使用 authorId 查詢共用元件。
+  String _detailCommentPlayerUid(Map<String, dynamic> data) {
+    final authorId = data['authorId']?.toString().trim() ?? '';
+    if (authorId.isEmpty || data['isPlayer'] == false) return '';
+    final ownerId = data['ownerUserId']?.toString().trim() ?? '';
+    final creatorId = data['createdBy']?.toString().trim() ?? '';
+    final owner = ownerId.isNotEmpty ? ownerId : creatorId;
+    if (owner.isNotEmpty && owner != authorId) return '';
+    return data['isPlayer'] == true || owner == authorId ? authorId : '';
+  }
+
+  Widget _buildDetailIdentityAvatar({
+    required String playerUid,
+    required String avatarPath,
+    required double radius,
+  }) {
+    final avatarImage = getAvatarImageProvider(
+      avatarPath.trim().isNotEmpty ? avatarPath.trim() : 'assets/images/avatar1.webp',
+    );
+    final backgroundColor = Theme.of(context).colorScheme.primary.withValues(alpha: 0.08);
+    if (playerUid.isEmpty) {
+      return CircleAvatar(
+        radius: radius,
+        backgroundImage: avatarImage,
+        backgroundColor: backgroundColor,
+      );
+    }
+    return UserAvatarWithFrame(
+      key: ValueKey(playerUid),
+      userId: playerUid,
+      socialCache: true,
+      size: radius * 2 + 6,
+      avatarRadius: radius,
+      frameScale: 1.10,
+      avatarImage: avatarImage,
+      backgroundColor: backgroundColor,
+    );
+  }
+
   Future<void> _showIdentitySwitcher() async {
     final l10n = AppLocalizations.of(context)!;
     final user = FirebaseAuth.instance.currentUser;
@@ -206,15 +248,22 @@ class _MomentDetailPageState extends State<MomentDetailPage> {
                 ),
               ),
               ListTile(
-                leading: CircleAvatar(
-                  backgroundImage: getAvatarImageProvider(
-                    playerAvatar,
-                  ),
+                leading: _buildDetailIdentityAvatar(
+                  playerUid: user.uid,
+                  avatarPath: playerAvatar,
+                  radius: 20,
                 ),
                 title: Text(
                   l10n.comment_identity_myself,
                 ),
-                subtitle: Text(playerNickname),
+                subtitle: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
+                  children: [
+                    Text(playerNickname),
+                    SocialAuthorBadges(userId: user.uid, size: 16),
+                  ],
+                ),
                 onTap: () {
                   setState(() {
                     _currentAuthorId = user.uid;
@@ -1151,8 +1200,10 @@ class _MomentDetailPageState extends State<MomentDetailPage> {
 
                         final String replyToName =
                             data['replyToName']?.toString().trim() ?? '';
+                        final String playerUid = _detailCommentPlayerUid(data);
 
                         return Padding(
+                          key: ValueKey(commentId),
                           padding: EdgeInsets.only(
                             left: isReply ? 40 : 0,
                           ),
@@ -1161,18 +1212,10 @@ class _MomentDetailPageState extends State<MomentDetailPage> {
                             onLongPress: () =>
                                 _showDetailCommentOptions(commentDoc),
                             child: ListTile(
-                              leading: CircleAvatar(
+                              leading: _buildDetailIdentityAvatar(
+                                playerUid: playerUid,
+                                avatarPath: data['authorAvatar']?.toString() ?? '',
                                 radius: isReply ? 15 : 18,
-                                backgroundColor: Colors.grey[200],
-                                backgroundImage: getAvatarImageProvider(
-                                  data['authorAvatar']
-                                      ?.toString()
-                                      .trim()
-                                      .isNotEmpty ==
-                                      true
-                                      ? data['authorAvatar'].toString().trim()
-                                      : 'assets/images/avatar1.webp',
-                                ),
                               ),
                               title: Wrap(
                                 crossAxisAlignment:
@@ -1186,6 +1229,11 @@ class _MomentDetailPageState extends State<MomentDetailPage> {
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
+                                  if (playerUid.isNotEmpty)
+                                    SocialAuthorBadges(
+                                      userId: playerUid,
+                                      size: 16,
+                                    ),
                                   if (isReply &&
                                       replyToName.isNotEmpty) ...[
                                     const Icon(
@@ -1510,14 +1558,10 @@ class _MomentDetailPageState extends State<MomentDetailPage> {
                           child: Stack(
                             clipBehavior: Clip.none,
                             children: [
-                              CircleAvatar(
+                              _buildDetailIdentityAvatar(
+                                playerUid: _currentAuthorId == _userId ? _userId : '',
+                                avatarPath: _currentAuthorAvatar,
                                 radius: 19,
-                                backgroundColor: Colors.grey[200],
-                                backgroundImage: getAvatarImageProvider(
-                                  _currentAuthorAvatar.isNotEmpty
-                                      ? _currentAuthorAvatar
-                                      : 'assets/images/avatar1.webp',
-                                ),
                               ),
                               Positioned(
                                 right: -3,

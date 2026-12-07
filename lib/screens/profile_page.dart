@@ -4362,35 +4362,60 @@ class _ProfilePageState extends State<ProfilePage>
             Positioned(
               top: 10,
               left: 10,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.42),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      '💬',
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1,
-                      ),
+              right: 44,
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      _formatPoints(character.playCount),
-                      style: GoogleFonts.notoSerifTc(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.42),
+                      borderRadius: BorderRadius.circular(20),
                     ),
-                  ],
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          '💬',
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          _formatPoints(character.playCount),
+                          style: GoogleFonts.notoSerifTc(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                        if (character.isPublic) ...[
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.favorite_rounded,
+                            size: 13,
+                            color: Color(0xFFF29CB5),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _formatPoints(character.likesCount),
+                            style: GoogleFonts.notoSerifTc(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -7736,5 +7736,46 @@
   "sharedWorkAndroidHint": "افتح العمل في التطبيق المثبّت أو ثبّت التطبيق من Google Play.",
   "sharedWorkGooglePlay": "فتح Google Play",
   "sharedWorkDownloadApp": "تنزيل تطبيق ليانليان شيغوانغ",
-  "sharedWorkReadFailed": "تعذّر تحميل العمل الآن. حاول مرة أخرى لاحقاً."
+  "sharedWorkReadFailed": "تعذّر تحميل العمل الآن. حاول مرة أخرى لاحقاً.",
+  "memoryRoomNotCreated": "لم تُنشأ غرفة الدردشة بعد، لذا لا يمكن تحميل الذكريات.",
+  "memoryRoomOwnerMismatch": "غرفة الدردشة لا تطابق اللاعب أو الشخصية الحالية، لذا لا يمكن تحميل الذكريات.",
+  "memoryProfileSyncing": "تجري مزامنة ملف Shiguang الشخصي. عد إلى غرفة الدردشة وافتح هذه الصفحة مجددًا.",
+  "memoryProfileNotBound": "لم يُربط ملف Shiguang شخصي بهذه الغرفة، لذا لا يمكن التحقق من نطاق الذكريات.",
+  "memoryProfileUnverified": "تعذر التحقق من ملف Shiguang الشخصي الحالي. عد إلى غرفة الدردشة واختره مجددًا.",
+  "worldFeaturePreviewNotice": "لم تُربط ميزة {feature} بالنظام الخلفي بعد. هذه معاينة لواجهة الدردشة.",
+  "@worldFeaturePreviewNotice": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "worldSceneSendDraftFirst": "أرسل الرسالة التي تكتبها قبل بدء المشهد.",
+  "worldDialogueSegmentsDeleted": "تم حذف {count} من مقاطع الحوار.",
+  "@worldDialogueSegmentsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "worldScreenshotContinued": "{name} (تابع)",
+  "@worldScreenshotContinued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worldScreenshotNoDialogue": "لا يوجد حوار للتصدير.",
+  "worldScreenshotTooLong": "الحوار المحدد طويل جدًا. اختر مقاطع أقل ثم حاول التقاط الشاشة مجددًا.",
+  "worldScreenshotEncodeFailed": "تعذر ترميز لقطة الشاشة الطويلة.",
+  "worldScreenshotShareFailed": "تعذرت مشاركة لقطة الشاشة: {error}",
+  "@worldScreenshotShareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

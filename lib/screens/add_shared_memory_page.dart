@@ -10,11 +10,13 @@ import '../services/toast_utils.dart';
 class AddSharedMemoryPage extends StatefulWidget {
   final String currentUserId;
   final String characterId;
+  final String sessionId;
 
   const AddSharedMemoryPage({
     super.key,
     required this.currentUserId,
     required this.characterId,
+    required this.sessionId,
   });
 
   @override
@@ -34,10 +36,8 @@ class _AddSharedMemoryPageState extends State<AddSharedMemoryPage> {
 
   CollectionReference get _memoriesRef {
     return FirebaseFirestore.instance
-        .collection('users')
-        .doc(widget.currentUserId)
-        .collection('characters')
-        .doc(widget.characterId)
+        .collection('artifacts').doc('lianlianshiguang')
+        .collection('chat_sessions').doc(widget.sessionId)
         .collection('shared_memories');
   }
 

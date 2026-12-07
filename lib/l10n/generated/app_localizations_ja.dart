@@ -13926,4 +13926,56 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get sharedWorkReadFailed => '作品を読み込めませんでした。後でもう一度お試しください。';
+
+  @override
+  String get memoryRoomNotCreated => 'チャットルームがまだ作成されていないため、記憶を読み込めません。';
+
+  @override
+  String get memoryRoomOwnerMismatch =>
+      'チャットルームが現在のプレイヤーまたはキャラクターと一致しないため、記憶を読み込めません。';
+
+  @override
+  String get memoryProfileSyncing =>
+      '拾光プロフィールを同期しています。チャットルームに戻ってから、このページを開き直してください。';
+
+  @override
+  String get memoryProfileNotBound =>
+      'チャットルームに拾光プロフィールが紐付けられていないため、記憶の範囲を確認できません。';
+
+  @override
+  String get memoryProfileUnverified =>
+      '現在の拾光プロフィールを確認できません。チャットルームに戻って選び直してください。';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature はまだバックエンドに接続されていません。現在はチャット画面のプレビューです。';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst => 'シーンを開始する前に、入力中のメッセージを送信してください。';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return '会話を $count 件削除しました。';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name（続き）';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue => '出力できる会話がありません。';
+
+  @override
+  String get worldScreenshotTooLong =>
+      '選択した会話が長すぎます。選択する件数を減らしてから、再度スクリーンショットを撮影してください。';
+
+  @override
+  String get worldScreenshotEncodeFailed => '長いスクリーンショットのエンコードに失敗しました。';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return 'スクリーンショットの共有に失敗しました：$error';
+  }
 }

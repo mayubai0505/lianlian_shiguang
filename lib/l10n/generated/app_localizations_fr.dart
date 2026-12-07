@@ -14845,4 +14845,59 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get sharedWorkReadFailed =>
       'Impossible de charger cette œuvre pour le moment. Réessayez plus tard.';
+
+  @override
+  String get memoryRoomNotCreated =>
+      'Le salon de discussion n’a pas encore été créé. Impossible de charger les souvenirs.';
+
+  @override
+  String get memoryRoomOwnerMismatch =>
+      'Le salon de discussion ne correspond pas au joueur ou au personnage actuel. Impossible de charger les souvenirs.';
+
+  @override
+  String get memoryProfileSyncing =>
+      'Votre profil Shiguang est en cours de synchronisation. Retournez au salon de discussion puis ouvrez à nouveau cette page.';
+
+  @override
+  String get memoryProfileNotBound =>
+      'Aucun profil Shiguang n’est associé à ce salon. Impossible de vérifier la portée des souvenirs.';
+
+  @override
+  String get memoryProfileUnverified =>
+      'Impossible de vérifier le profil Shiguang actuel. Retournez au salon de discussion et sélectionnez-le à nouveau.';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature n’est pas encore relié au serveur. Ceci est un aperçu de l’interface de discussion.';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst =>
+      'Envoyez le message en cours avant de lancer une scène.';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return '$count segments de dialogue supprimés.';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name (suite)';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue => 'Aucun dialogue à exporter.';
+
+  @override
+  String get worldScreenshotTooLong =>
+      'Le dialogue sélectionné est trop long. Sélectionnez moins de segments et réessayez la capture.';
+
+  @override
+  String get worldScreenshotEncodeFailed =>
+      'Échec de l’encodage de la capture d’écran longue.';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return 'Impossible de partager la capture d’écran : $error';
+  }
 }

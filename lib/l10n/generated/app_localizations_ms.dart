@@ -14650,4 +14650,59 @@ class AppLocalizationsMs extends AppLocalizations {
   @override
   String get sharedWorkReadFailed =>
       'Karya tidak dapat dimuatkan sekarang. Cuba lagi kemudian.';
+
+  @override
+  String get memoryRoomNotCreated =>
+      'Bilik sembang belum diwujudkan. Ingatan tidak dapat dimuatkan.';
+
+  @override
+  String get memoryRoomOwnerMismatch =>
+      'Bilik sembang tidak sepadan dengan pemain atau watak semasa. Ingatan tidak dapat dimuatkan.';
+
+  @override
+  String get memoryProfileSyncing =>
+      'Profil Shiguang sedang disegerakkan. Kembali ke bilik sembang dan buka halaman ini semula.';
+
+  @override
+  String get memoryProfileNotBound =>
+      'Tiada Profil Shiguang dipautkan kepada bilik sembang ini. Skop ingatan tidak dapat disahkan.';
+
+  @override
+  String get memoryProfileUnverified =>
+      'Profil Shiguang semasa tidak dapat disahkan. Kembali ke bilik sembang dan pilih semula.';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature belum disambungkan ke sistem belakang. Ini ialah pratonton antara muka sembang.';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst =>
+      'Hantar mesej yang sedang ditaip sebelum memulakan babak.';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return '$count bahagian dialog telah dipadamkan.';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name (sambungan)';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue => 'Tiada dialog untuk dieksport.';
+
+  @override
+  String get worldScreenshotTooLong =>
+      'Dialog yang dipilih terlalu panjang. Kurangkan bahagian yang dipilih dan cuba tangkap skrin sekali lagi.';
+
+  @override
+  String get worldScreenshotEncodeFailed =>
+      'Gagal mengekod tangkapan skrin panjang.';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return 'Gagal berkongsi tangkapan skrin: $error';
+  }
 }

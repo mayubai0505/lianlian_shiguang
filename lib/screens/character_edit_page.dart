@@ -89,6 +89,13 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
   bool _isInit = false; // ✨ 專屬防護旗標
   bool _isTestingSettings = false;
   bool _isLeavingPage = false;
+  bool _isExitDialogOpen = false;
+  static const String _blankAvatarAsset = 'assets/images/blank_avatar.webp';
+
+  bool _isBundledImage(String path) => path.startsWith('assets/');
+  bool _isStoredImageReference(String path) =>
+      path.startsWith('http://') || path.startsWith('https://') ||
+          _isBundledImage(path);
   final FirebaseFunctions _functions =
   FirebaseFunctions.instanceFor(region: 'us-central1');
   Map<String, String> _relationships = {};
@@ -102,6 +109,38 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
   static const String genderIdFemale = 'female';
   static const String genderIdOther = 'other';
   String? _currentDraftId;
+  // Draft identity is distinct from the published character identity.
+  Map<String, dynamic> get _openedDraftData =>
+      (widget.draftDoc?.data() as Map<String, dynamic>?) ??
+          <String, dynamic>{};
+  String? get _linkedDraftSourceId {
+    final value = _openedDraftData['sourceCharacterId'];
+    return value is String && value.trim().isNotEmpty ? value : null;
+  }
+  bool get _updatesExistingCharacter => isEditing || _linkedDraftSourceId != null;
+
+  void _validateDraftIdentity(Map<String, dynamic> data) {
+    final sourceId = data['sourceCharacterId'];
+    final wasPublic = data['sourceWasPublic'];
+    if (sourceId == null && wasPublic == null) return;
+    if (sourceId is! String || sourceId.trim().isEmpty ||
+        sourceId != sourceId.trim() || sourceId.contains('/') ||
+        sourceId == '.' || sourceId == '..' || wasPublic is! bool) {
+      throw StateError('Invalid draft source identity');
+    }
+  }
+
+  void _verifyOpenedDraft(Map<String, dynamic>? data, String uid) {
+    if (data == null || data['createdBy'] != uid ||
+        (data['userId'] != null && data['userId'] != uid)) {
+      throw StateError('Draft unavailable or owner mismatch');
+    }
+    _validateDraftIdentity(data);
+    if (data['sourceCharacterId'] != _openedDraftData['sourceCharacterId'] ||
+        data['sourceWasPublic'] != _openedDraftData['sourceWasPublic']) {
+      throw StateError('Draft source changed; reopen the draft');
+    }
+  }
   int? _selectedSampleIndex;
   int? _playingSampleIndex;
   int? _loadingSampleIndex;
@@ -172,6 +211,159 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
   List<String> _extraInfoItems = [];
   // 變成這樣，用來存包含門檻與描述的完整圖片資料
   List<CharacterPhoto> _galleryPhotos = [];
+  bool _galleryReady = true;
+  bool _galleryLoading = false;
+  bool get _galleryEditable => _galleryReady && !_isSaving &&
+      !_isSavingCreatorDraft && !_isDeleting;
+
+  CharacterPhoto _copyPhoto(CharacterPhoto photo) => CharacterPhoto(
+    imageUrl: photo.imageUrl,
+    localFile: photo.localFile,
+    requiredAffection: photo.requiredAffection,
+    description: photo.description,
+  );
+
+  // The legacy readers use gallery[0] as the public avatar. Only a free
+  // photo may occupy that position. Never sort the remaining photos by req.
+  int get _mainPhotoIndex => _galleryPhotos.indexWhere(
+          (photo) => photo.requiredAffection == 0);
+
+  void _ensureMainPhotoFirst() {
+    final index = _mainPhotoIndex;
+    if (index > 0) {
+      _galleryPhotos.insert(0, _galleryPhotos.removeAt(index));
+    }
+  }
+
+  String _galleryLabel(String traditional, String simplified, String english) {
+    final locale = Localizations.localeOf(context);
+    if (locale.languageCode != 'zh') return english;
+    return locale.scriptCode == 'Hans' || locale.countryCode == 'CN' ||
+        locale.countryCode == 'SG' ? simplified : traditional;
+  }
+
+  String get _galleryNeedsMain => _galleryLabel(
+      '請先新增或指定一張好感度門檻為 0 的主照片。',
+      '请先新增或指定一张好感度门槛为 0 的主照片。',
+      'Choose a main photo with an affection requirement of 0.');
+
+  // Read the authoritative gallery before allowing an existing character to
+  // be saved. A lightweight list model or a failed photos read may be partial.
+  Future<void> _loadExistingGallery() async {
+    if (!isEditing || _galleryLoading || !mounted) return;
+    setState(() { _galleryReady = false; _galleryLoading = true; });
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) throw StateError('Not signed in');
+      final ref = _creatorMessageSource(uid);
+      final snapshot = await ref.get(const GetOptions(source: fs.Source.server));
+      final data = snapshot.data();
+      if (data == null || data['createdBy'] != uid) {
+        throw StateError('Character gallery owner mismatch');
+      }
+      final photos = await ref.collection('photos')
+          .get(const GetOptions(source: fs.Source.server));
+      final loaded = <CharacterPhoto>[];
+      if (photos.docs.isNotEmpty) {
+        final docs = photos.docs.toList();
+        final rawPaths = data['galleryPaths'];
+        final paths = rawPaths is List ? rawPaths.map((e) => e.toString()).toList() : <String>[];
+        int orderOf(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+          final order = doc.data()['orderIndex'];
+          if (order is num) return order.toInt();
+          final pathIndex = paths.indexOf((doc.data()['url'] ?? doc.data()['imageUrl'] ?? '').toString());
+          return pathIndex >= 0 ? pathIndex : 1000000;
+        }
+        docs.sort((a, b) {
+          final result = orderOf(a).compareTo(orderOf(b));
+          return result == 0 ? a.id.compareTo(b.id) : result;
+        });
+        loaded.addAll(docs.map((doc) => CharacterPhoto.fromMap(doc.data())));
+      } else if (data['gallery'] is List && (data['gallery'] as List).isNotEmpty) {
+        for (final item in data['gallery'] as List) {
+          if (item is! Map) throw StateError('Invalid gallery entry');
+          loaded.add(CharacterPhoto.fromMap(Map<String, dynamic>.from(item)));
+        }
+      } else {
+        // Legacy documents with no per-photo metadata used public URLs only.
+        final rawPaths = data['galleryPaths'];
+        if (rawPaths is List) {
+          for (final path in rawPaths) {
+            loaded.add(CharacterPhoto(imageUrl: path.toString(), requiredAffection: 0));
+          }
+        }
+        if (loaded.isEmpty) {
+          final avatar = (data['avatarPath'] ?? '').toString();
+          if (avatar.isNotEmpty && avatar != _blankAvatarAsset) {
+            loaded.add(CharacterPhoto(imageUrl: avatar, requiredAffection: 0));
+          }
+        }
+      }
+      loaded.removeWhere((p) => p.imageUrl.trim() == _blankAvatarAsset);
+      for (final photo in loaded) {
+        if (photo.imageUrl.trim().isEmpty) throw StateError('Missing gallery URL');
+        if (photo.imageUrl.startsWith('gs://')) {
+          photo.imageUrl = await _storage.refFromURL(photo.imageUrl).getDownloadURL();
+        }
+      }
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != uid) return;
+      setState(() {
+        _galleryPhotos = loaded;
+        _ensureMainPhotoFirst();
+        _galleryReady = true;
+      });
+    } catch (error) {
+      debugPrint('Character gallery source read failed: ${error.runtimeType}');
+    } finally {
+      if (mounted) setState(() => _galleryLoading = false);
+    }
+  }
+
+  void _setMainPhoto(CharacterPhoto photo) {
+    if (!_galleryEditable || photo.requiredAffection != 0 ||
+        !_galleryPhotos.contains(photo)) return;
+    setState(() {
+      _galleryPhotos.remove(photo);
+      _galleryPhotos.insert(0, photo);
+    });
+  }
+
+  Future<void> _removeGalleryPhoto(CharacterPhoto photo) async {
+    if (!_galleryEditable || !_galleryPhotos.contains(photo)) return;
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.confirm_delete_title),
+        content: Text(_galleryLabel('移除這張照片？儲存後才會生效。',
+            '移除这张照片？保存后才会生效。', 'Remove this photo? Changes apply when saved.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(l10n.cancelButton)),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(l10n.confirm_delete_title)),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || !_galleryEditable ||
+        !_galleryPhotos.contains(photo)) return;
+    setState(() {
+      _galleryPhotos.remove(photo);
+      _ensureMainPhotoFirst();
+    });
+  }
+
+  void _reorderOtherPhotos(int oldIndex, int newIndex) {
+    if (!_galleryEditable) return;
+    final offset = _mainPhotoIndex >= 0 ? 1 : 0;
+    final count = _galleryPhotos.length - offset;
+    if (oldIndex < 0 || oldIndex >= count || newIndex < 0 || newIndex > count) return;
+    if (newIndex > oldIndex) newIndex--;
+    if (oldIndex == newIndex) return;
+    setState(() {
+      final photo = _galleryPhotos.removeAt(oldIndex + offset);
+      _galleryPhotos.insert(newIndex + offset, photo);
+    });
+  }
+
   // 🖼️ 角色首頁橫幅
   XFile? _bannerLocalFile;
   String _bannerImagePath = '';
@@ -284,14 +476,11 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       } else {
         _gender = savedGender1;
       }      // -- 照片畫廊 --
-      if (char.gallery != null) {
-        _galleryPhotos = List.from(char.gallery!);
-      } else {
-        _galleryPhotos = char.galleryPaths.map((url) =>
-            CharacterPhoto(imageUrl: url, requiredAffection: 0, description: '')
-        ).toList();
-      }
-      _galleryPhotos.sort((a, b) => a.requiredAffection.compareTo(b.requiredAffection));
+      _galleryPhotos = (char.gallery ?? <CharacterPhoto>[]).map(_copyPhoto).toList();
+      _ensureMainPhotoFirst();
+      // Never publish a partial cached gallery.
+      _galleryReady = false;
+      unawaited(_loadExistingGallery());
       // -- 關係設定 --
       if (char.relationships != null) {
         _relationships = Map<String, String>.from(char.relationships!);
@@ -409,51 +598,54 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       _voiceStability = (data['voiceStability'] is num) ? data['voiceStability'].toDouble() : 0.33;
       _voiceStyle = (data['voiceStyle'] is num) ? data['voiceStyle'].toDouble() : 0.75;
 
-      // 5. 【照片合併：對齊 url/req/desc】
-      // ✨ 修正 2：讀取草稿時，如果是本機路徑，要還原成 XFile
-      List<CharacterPhoto> tempGallery = [];
-      if (data['gallery'] != null) {
-        var rawGallery = data['gallery'] as List<dynamic>;
-        tempGallery = rawGallery.map((item) {
-          final photoData = item as Map<String, dynamic>;
-          final String savedUrl = photoData['url'] ?? '';
-
-          return CharacterPhoto(
-              imageUrl: savedUrl.startsWith('http') ? savedUrl : '',
-              // 如果不是 http 開頭，代表它是上次存在手機裡的暫存檔，還原給 localFile
-              localFile: (!savedUrl.startsWith('http') && savedUrl.isNotEmpty) ? XFile(savedUrl) : null,
-              requiredAffection: photoData['req'] ?? 0,
-              description: photoData['desc'] ?? ''
-          );
-        }).where((photo) => photo.imageUrl.isNotEmpty || photo.localFile != null).toList(); // 放寬條件：有本機檔案的也要留著！
+      // 5. 草稿圖片：內建預設頭像只是佔位圖，不是使用者上傳的照片。
+      final List<CharacterPhoto> tempGallery = [];
+      if (data['gallery'] is List) {
+        for (final item in data['gallery'] as List<dynamic>) {
+          final photo = CharacterPhoto.fromMap(Map<String, dynamic>.from(item as Map));
+          final savedUrl = photo.imageUrl.trim();
+          if (savedUrl.isEmpty || savedUrl == _blankAvatarAsset) continue;
+          final stored = _isStoredImageReference(savedUrl);
+          photo.imageUrl = stored ? savedUrl : '';
+          photo.localFile = stored ? null : XFile(savedUrl);
+          tempGallery.add(photo);
+        }
+      } else if (data['galleryPaths'] is List) {
+        // Older drafts may only contain the legacy paths array.
+        for (final item in data['galleryPaths'] as List) {
+          final path = item.toString().trim();
+          if (path.isEmpty || path == _blankAvatarAsset) continue;
+          final stored = _isStoredImageReference(path);
+          tempGallery.add(CharacterPhoto(imageUrl: stored ? path : '',
+              localFile: stored ? null : XFile(path), requiredAffection: 0));
+        }
       }
 
-      // ✨ 修正 3：大頭貼也比照辦理
-      String? mainAvatar = data['avatarPath'];
-      if (mainAvatar != null && mainAvatar.isNotEmpty) {
-        bool alreadyIn = tempGallery.any((p) =>
-        p.imageUrl == mainAvatar || (p.localFile != null && p.localFile!.path == mainAvatar));
+      final mainAvatar = (data['avatarPath'] ?? '').toString().trim();
+      if (mainAvatar.isNotEmpty && mainAvatar != _blankAvatarAsset) {
+        final alreadyIn = tempGallery.any((p) =>
+        p.imageUrl == mainAvatar || p.localFile?.path == mainAvatar);
         if (!alreadyIn) {
+          final stored = _isStoredImageReference(mainAvatar);
           tempGallery.insert(0, CharacterPhoto(
-              imageUrl: mainAvatar.startsWith('http') ? mainAvatar : '',
-              localFile: (!mainAvatar.startsWith('http') && mainAvatar.isNotEmpty) ? XFile(mainAvatar) : null,
-              requiredAffection: 0,
-              description: ''
+            imageUrl: stored ? mainAvatar : '',
+            localFile: stored ? null : XFile(mainAvatar),
+            requiredAffection: 0,
+            description: '',
           ));
         }
       }
-      final String savedBannerPath =
-          data['bannerImagePath']?.toString() ?? '';
-
+      final savedBannerPath =
+      (data['bannerImagePath'] ?? '').toString().trim();
       if (savedBannerPath.isNotEmpty) {
-        if (savedBannerPath.startsWith('http')) {
+        if (_isStoredImageReference(savedBannerPath)) {
           _bannerImagePath = savedBannerPath;
         } else {
           _bannerLocalFile = XFile(savedBannerPath);
         }
       }
       _galleryPhotos = tempGallery;
-      _galleryPhotos.sort((a, b) => a.requiredAffection.compareTo(b.requiredAffection));
+      _ensureMainPhotoFirst();
       // 1. 【初始關係：翻譯轉換】
       // 解決顯示 "relationship_other" 或 "relationship_childhood_friend" 的問題
       final savedRel = data['initialRelationship'] ?? '';
@@ -520,6 +712,11 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       }
 
       _currentDraftId = widget.draftDoc!.id;
+      // isPublic=false describes the draft itself, not its intended publication.
+      final targetVisibility = data['draftPublishIsPublic'];
+      final originalVisibility = data['sourceWasPublic'];
+      _isPublic = targetVisibility is bool ? targetVisibility :
+      (originalVisibility is bool ? originalVisibility : true);
     } else {
       // ✨✨✨ 路線三：完全從零開始的全新角色 ✨✨✨
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -539,7 +736,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       return character.isPublic
           ? base.collection('public_characters').doc(character.id)
           : base.collection('users').doc(uid)
-              .collection('private_characters').doc(character.id);
+          .collection('private_characters').doc(character.id);
     }
     return _db.collection('draft_characters').doc(widget.draftDoc!.id);
   }
@@ -742,7 +939,11 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
 
     final l10n = AppLocalizations.of(context)!;
     final user = FirebaseAuth.instance.currentUser;
-    if (_isSavingCreatorDraft) return false;
+    if (_isSavingCreatorDraft || _isSaving) return false;
+    if (!_galleryReady) {
+      ToastUtils.showCenterToast(context, l10n.draft_save_failed, isError: true);
+      return false;
+    }
     if (!_creatorMessageReady) {
       ToastUtils.showCenterToast(context, l10n.save_error_detail('creatorMessage'), isError: true);
       return false;
@@ -755,6 +956,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
 
     debugPrint('👤 _saveToDraft user=${user.uid}');
     _isSavingCreatorDraft = true;
+    String draftSaveStage = 'prepare';
     // ✨ 1. 聰明判斷玩家要存哪個聲音 ID
     final String finalVoiceIdToSave = _generatedVoiceId ?? _selectedVoiceId ?? '';
     try {
@@ -767,15 +969,22 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
 
       // 圖片先上傳至 Storage，Firestore 草稿不可儲存只在 A 手機有效的路徑。
       // 已有雲端網址的圖片不重複上傳。
+      draftSaveStage = 'gallery_upload';
+      // Defensive cleanup for a placeholder that may already have entered the list.
+      // Never upload the bundled blank avatar or count it as an actual photo.
+      _galleryPhotos.removeWhere((photo) =>
+      photo.imageUrl.trim() == _blankAvatarAsset ||
+          photo.localFile?.path == _blankAvatarAsset);
       for (final photo in _galleryPhotos) {
         if (photo.imageUrl.trim().isEmpty && photo.localFile != null) {
           photo.imageUrl = await _uploadImageFile(photo.localFile!);
           photo.localFile = null;
         }
       }
-      _galleryPhotos.sort(
-            (a, b) => a.requiredAffection.compareTo(b.requiredAffection),
-      );
+      _ensureMainPhotoFirst();
+      if (_galleryPhotos.any((p) => p.imageUrl.trim().isEmpty)) {
+        throw StateError('Missing draft photo URL');
+      }
       final galleryPathsOnly = _galleryPhotos
           .map((p) => p.imageUrl.trim())
           .where((url) => url.isNotEmpty)
@@ -786,10 +995,9 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
         'desc': p.description,
       }).toList();
       // 🌟 3. 大頭貼防護罩：從剛才整理好的 galleryPathsOnly 拿第一張，絕對不會拿到空字串
-      String currentAvatarPath = widget.character?.avatarPath ?? 'assets/images/blank_avatar.webp';
-      if (galleryPathsOnly.isNotEmpty) {
-        currentAvatarPath = galleryPathsOnly.first;
-      }
+      // An intentionally deleted last photo must not return from avatarPath.
+      final String currentAvatarPath = _mainPhotoIndex == 0 && galleryPathsOnly.isNotEmpty
+          ? galleryPathsOnly.first : _blankAvatarAsset;
 
       // 🌟 總裁補位：動態產生給後端看的多角色【名字與關係】對照字串！
       String multiCharactersString = appL10n.character_edit_save_to_draft_message_current_character(_nameController.text.trim());
@@ -834,6 +1042,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       });
 
       final String draftBannerPath;
+      draftSaveStage = 'banner_upload';
 
       if (_bannerLocalFile != null) {
         draftBannerPath = await _uploadImageFile(_bannerLocalFile!);
@@ -845,6 +1054,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
         draftBannerPath = _bannerImagePath;
       }
 
+      draftSaveStage = 'prepare_data';
       // 🌟 4. 終極草稿資料大集合
       final draftData = {
         'avatarPath': currentAvatarPath,
@@ -904,11 +1114,13 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
         'relationships': _relationships, // 🌟 補上這行，Tab 3 的關係就不會消失了！
         'npcCharacters': _npcCharacters,
         'multiCharacters': multiCharactersString,
-        'sourceCharacterId': widget.character?.id,
-        'sourceWasPublic': widget.character?.isPublic,
+        'sourceCharacterId': widget.character?.id ?? _openedDraftData['sourceCharacterId'],
+        'sourceWasPublic': widget.character?.isPublic ?? _openedDraftData['sourceWasPublic'],
+        'draftPublishIsPublic': _isPublic,
       };
 
       // 如果目前沒有草稿 ID，但這是從既有角色編輯來的，先查是否已經有草稿
+      draftSaveStage = 'find_draft';
       if (_currentDraftId == null && widget.character?.id != null) {
         final existingDraftQuery = await _db
             .collection('draft_characters')
@@ -926,12 +1138,24 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       // 🌟 5. 寫入 Firestore 的草稿區 (draft_characters)
       debugPrint('🟣 準備寫入草稿：currentDraftId=$_currentDraftId');
 
+      draftSaveStage = 'verify_draft_owner';
       if (_currentDraftId != null) {
         final existing = await _db.collection('draft_characters')
             .doc(_currentDraftId).get(const GetOptions(source: fs.Source.server));
-        if (existing.exists && existing.data()?['createdBy'] != user.uid) {
-          throw StateError('草稿所屬帳號不符，已停止儲存');
+        if (widget.draftDoc != null) {
+          _verifyOpenedDraft(existing.data(), user.uid);
+          // Do not overwrite source metadata from a stale editor snapshot.
+          draftData.remove('sourceCharacterId');
+          draftData.remove('sourceWasPublic');
+        } else if (existing.exists) {
+          final stored = existing.data()!;
+          if (stored['createdBy'] != user.uid ||
+              stored['sourceCharacterId'] != widget.character?.id ||
+              stored['sourceWasPublic'] != widget.character?.isPublic) {
+            throw StateError('Draft owner or source mismatch');
+          }
         }
+        draftSaveStage = 'preserve_creator_message';
         if (_hasCreatorMessageSource && !_creatorMessageChanged && existing.exists) {
           // Keep an existing draft's own message if no edit was made.
           if (existing.data()!.containsKey('creatorMessage') || widget.draftDoc != null) {
@@ -945,12 +1169,28 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
         if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
           throw StateError('Character owner changed');
         }
-        await _db
-            .collection('draft_characters')
-            .doc(_currentDraftId)
-            .set(draftData, SetOptions(merge: true));
+        draftSaveStage = 'update_draft';
+        final draftRef = _db.collection('draft_characters').doc(_currentDraftId);
+        await _db.runTransaction<void>((tx) async {
+          final latest = await tx.get(draftRef);
+          if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+            throw StateError('Character owner changed');
+          }
+          if (widget.draftDoc != null) {
+            _verifyOpenedDraft(latest.data(), user.uid);
+          } else {
+            final data = latest.data();
+            if (data == null || data['createdBy'] != user.uid ||
+                data['sourceCharacterId'] != widget.character?.id ||
+                data['sourceWasPublic'] != widget.character?.isPublic) {
+              throw StateError('Draft owner or source mismatch');
+            }
+          }
+          tx.update(draftRef, draftData);
+        });
       } else {
         debugPrint('🟣 新增草稿中...');
+        draftSaveStage = 'preserve_creator_message';
         if (_hasCreatorMessageSource && !_creatorMessageChanged) {
           draftData['creatorMessage'] = await _readOriginalCreatorMessage(user.uid);
         }
@@ -958,6 +1198,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
           throw StateError('Character owner changed');
         }
 
+        draftSaveStage = 'create_draft';
         final docRef = await _db.collection('draft_characters').add({
           ...draftData,
           'createdAt': FieldValue.serverTimestamp(),
@@ -976,7 +1217,9 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       }
       return true;
     } catch (e) {
-      print("儲存草稿失敗: $e"); // 開發者除錯用，保留沒問題
+      // Only log the failing stage and error code, not the creator's content.
+      final errorCode = e is FirebaseException ? e.code : e.runtimeType.toString();
+      debugPrint('儲存草稿失敗: stage=$draftSaveStage code=$errorCode');
       if (mounted) {
         // ⚠️ 總裁級防護：儲存失敗的緊急提醒！讓玩家有機會先手動複製文字備份
         ToastUtils.showCenterToast(
@@ -1009,91 +1252,81 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
 
   Future<Map<String, dynamic>?> _showExitConfirmationDialog() async {
     final l10n = AppLocalizations.of(context)!;
-
-    if (_nameController.text.isEmpty && _storySummaryController.text.isEmpty) {
-      return {
-        'shouldLeave': true,
-        'changed': false,
-      };
-    }
-
-    final result = await showDialog<Map<String, dynamic>?>(
+    bool saving = false;
+    // Even an unnamed draft may contain extensive settings in other fields.
+    // Never skip the confirmation based only on the name and summary.
+    return showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.draft_save_title),
-        content: Text(l10n.draft_save_content),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              Navigator.of(dialogContext).pop();
-
-              await Future.delayed(const Duration(milliseconds: 200));
-
-              if (!mounted) return;
-
-              await _leaveCharacterEditPage({
-                'shouldLeave': true,
-                'changed': false,
-                'notSaved': true,
-                'goProfile': true,
-              });
-            },
-            child: Text(
-              l10n.not_save,
-              style: const TextStyle(color: Colors.grey),
-            ),
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => PopScope(
+          canPop: !saving,
+          child: AlertDialog(
+            title: Text(l10n.draft_save_title),
+            content: Text(l10n.draft_save_content),
+            actions: [
+              TextButton(
+                onPressed: saving ? null : () {
+                  Navigator.of(dialogContext).pop({
+                    'shouldLeave': true,
+                    'changed': false,
+                    'notSaved': true,
+                    'goProfile': true,
+                  });
+                },
+                child: Text(l10n.not_save,
+                    style: const TextStyle(color: Colors.grey)),
+              ),
+              TextButton(
+                onPressed: saving ? null : () {
+                  Navigator.of(dialogContext).pop({
+                    'shouldLeave': false,
+                    'changed': false,
+                  });
+                },
+                child: Text(l10n.cancel),
+              ),
+              ElevatedButton(
+                onPressed: saving ? null : () async {
+                  if (saving) return;
+                  setDialogState(() => saving = true);
+                  final saved = await _saveToDraft();
+                  if (!dialogContext.mounted) return;
+                  if (!saved) {
+                    setDialogState(() => saving = false);
+                    return;
+                  }
+                  Navigator.of(dialogContext).pop({
+                    'shouldLeave': true,
+                    'changed': true,
+                    'goProfile': true,
+                    'draftSaved': true,
+                  });
+                },
+                child: saving
+                    ? const SizedBox(width: 18, height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                    : Text(l10n.save_draft),
+              ),
+            ],
           ),
-
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop({
-                'shouldLeave': false,
-                'changed': false,
-              });
-            },
-            child: Text(l10n.cancel),
-          ),
-
-          ElevatedButton(
-            onPressed: () async {
-              debugPrint('🟣 離開確認視窗：儲存草稿按鈕被點擊');
-
-              final saved = await _saveToDraft();
-              if (!saved) return;
-
-              debugPrint('✅ _saveToDraft 已結束，準備關閉確認視窗');
-
-              if (dialogContext.mounted) {
-                Navigator.of(dialogContext).pop(); // 只關儲存確認視窗
-              }
-
-              await Future.delayed(const Duration(milliseconds: 500));
-
-              if (!mounted) return;
-
-              await _leaveCharacterEditPage({
-                'changed': true,
-                'goProfile': true,
-                'draftSaved': true,
-              });
-            },
-            child: Text(l10n.save_draft),
-          ),
-        ],
+        ),
       ),
     );
-    return result;
   }
 
   Future<void> _handleExitPressed() async {
-    if (!mounted || _isLeavingPage) return;
-
-    final result = await _showExitConfirmationDialog();
-
-    if (!mounted || result == null) return;
-
-    if (result['shouldLeave'] == true) {
-      await _leaveCharacterEditPage(result);
+    if (!mounted || _isLeavingPage || _isExitDialogOpen ||
+        _isSavingCreatorDraft || _isSaving || _isDeleting) return;
+    _isExitDialogOpen = true;
+    try {
+      final result = await _showExitConfirmationDialog();
+      if (!mounted || result == null) return;
+      if (result['shouldLeave'] == true) {
+        await _leaveCharacterEditPage(result);
+      }
+    } finally {
+      _isExitDialogOpen = false;
     }
   }
 
@@ -1313,8 +1546,17 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       debugPrint('⛔ _saveCharacter 被擋：_isSaving 已經是 true');
       return;
     }
-    if (_isSaving) return;
+    if (_isSaving || _isSavingCreatorDraft) return;
     final l10n = AppLocalizations.of(context)!;
+    if (!_galleryReady) {
+      _showErrorDialog(l10n.cannot_save_title, _galleryLabel('相簿尚未完整讀取，請重試。', '相册尚未完整读取，请重试。', 'Gallery has not loaded. Please retry.'));
+      return;
+    }
+    _ensureMainPhotoFirst();
+    if (_galleryPhotos.isNotEmpty && _mainPhotoIndex != 0) {
+      _showErrorDialog(l10n.cannot_save_title, _galleryNeedsMain);
+      return;
+    }
     if (!_creatorMessageReady) {
       _showErrorDialog(l10n.cannot_save_title, l10n.save_error_detail('creatorMessage'));
       return;
@@ -1420,74 +1662,56 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     try {
       final db = FirebaseFirestore.instance;
       final storage = FirebaseStorage.instance;
-      final batch = db.batch();
-
-      DocumentReference charDocRef;
-      bool isMovingFolder = false; // ✨ 紀錄是否需要搬家
-
-      // 搬家時暫存舊路徑與記憶碎片，避免只搬主文件、漏掉 lores 子集合
-      DocumentReference? oldDocRefForMove;
+      final draftRef = widget.draftDoc == null ? null :
+      db.collection('draft_characters').doc(widget.draftDoc!.id);
+      if (draftRef != null) {
+        final latestDraft = await draftRef.get(const GetOptions(source: fs.Source.server));
+        _verifyOpenedDraft(latestDraft.data(), currentUser.uid);
+      }
+      final sourceId = widget.character?.id ?? _linkedDraftSourceId;
+      final sourceWasPublic = widget.character?.isPublic ??
+          (_openedDraftData['sourceWasPublic'] is bool
+              ? _openedDraftData['sourceWasPublic'] as bool : null);
+      final updatingExisting = sourceId != null;
+      final base = db.collection('artifacts').doc(AppConfig.appId);
+      final publicCollection = base.collection('public_characters');
+      final privateCollection = base.collection('users').doc(currentUser.uid)
+          .collection('private_characters');
+      final targetCollection = _isPublic ? publicCollection : privateCollection;
+      final DocumentReference<Map<String, dynamic>> charDocRef;
+      DocumentReference<Map<String, dynamic>>? sourceRef;
+      Map<String, dynamic>? originalCharacterData;
+      bool isMovingFolder = false;
       List<QueryDocumentSnapshot<Map<String, dynamic>>> loreDocsToMove = [];
+      // Stage all writes; the transaction validates identity and destination before writing.
+      final writes = <void Function(Transaction)>[];
 
-      if (isEditing) {
-        // 1. 找出它原本住在哪裡 (依據 widget.character 傳進來的舊狀態)
-        DocumentReference oldDocRef = widget.character!.isPublic
-            ? _db.collection('artifacts').doc(AppConfig.appId).collection('public_characters').doc(widget.character!.id)
-            : _db.collection('artifacts').doc(AppConfig.appId).collection('users').doc(currentUser.uid).collection('private_characters').doc(widget.character!.id);
-
-        // 2. 找出它現在「應該」住在哪裡 (依據按鈕切換後的新狀態 _isPublic)
-        charDocRef = _isPublic
-            ? _db.collection('artifacts').doc(AppConfig.appId).collection('public_characters').doc(widget.character!.id)
-            : _db.collection('artifacts').doc(AppConfig.appId).collection('users').doc(currentUser.uid).collection('private_characters').doc(widget.character!.id);
-
-        // 3. 判斷是否搬家
-        if (oldDocRef.path != charDocRef.path) {
-          isMovingFolder = true;
-          oldDocRefForMove = oldDocRef;
-
-          // Firestore 不會自動搬移子集合，所以先把舊家的記憶碎片全部讀出來
-          final oldLoresSnapshot = await oldDocRef
-              .collection('lores')
-              .get();
-
-          loreDocsToMove = oldLoresSnapshot.docs;
-          debugPrint(
-            '📦 準備搬移 ${loreDocsToMove.length} 則記憶碎片：'
-                '${oldDocRef.path} → ${charDocRef.path}',
-          );
+      if (updatingExisting) {
+        if (sourceWasPublic == null) throw StateError('Missing source visibility');
+        sourceRef = (sourceWasPublic ? publicCollection : privateCollection).doc(sourceId!);
+        final original = await sourceRef.get(const GetOptions(source: fs.Source.server));
+        originalCharacterData = original.data();
+        if (originalCharacterData == null ||
+            originalCharacterData['createdBy'] != currentUser.uid) {
+          throw StateError('Original character unavailable or owner mismatch; publication stopped');
         }
-
-        // 🧹 【大掃除魔法】：去「舊家」把照片子集合清掉
-        final oldPhotosSnapshot = await oldDocRef.collection('photos').get();
-        for (var doc in oldPhotosSnapshot.docs) {
-          batch.delete(doc.reference);
-        }
-
-        // ✨✨✨ 如果有搬家，把舊家的主體文件也無情刪除！
+        charDocRef = targetCollection.doc(sourceId!);
+        isMovingFolder = sourceRef.path != charDocRef.path;
         if (isMovingFolder) {
-          batch.delete(oldDocRef);
+          final target = await charDocRef.get(const GetOptions(source: fs.Source.server));
+          if (target.exists) throw StateError('Destination already exists; publication stopped');
+          loreDocsToMove = (await sourceRef.collection('lores')
+              .get(const GetOptions(source: fs.Source.server))).docs;
+        }
+        final oldPhotos = await sourceRef.collection('photos')
+            .get(const GetOptions(source: fs.Source.server));
+        for (final photo in oldPhotos.docs) {
+          writes.add((tx) => tx.delete(photo.reference));
         }
       } else {
-        final collectionRef = _isPublic
-            ? _db
-            .collection('artifacts')
-            .doc(AppConfig.appId)
-            .collection('public_characters')
-            : _db
-            .collection('artifacts')
-            .doc(AppConfig.appId)
-            .collection('users')
-            .doc(currentUser.uid)
-            .collection('private_characters');
-
-        // ✅ 關鍵：如果是從草稿發布，就用草稿 id 當角色 id
-        // 這樣同一份草稿不會每按一次就生一個新角色
-        if (widget.draftDoc != null) {
-          charDocRef = collectionRef.doc(widget.draftDoc!.id);
-        } else {
-          _newCharacterDocRef ??= collectionRef.doc();
-          charDocRef = _newCharacterDocRef!;
-        }
+        final id = widget.draftDoc?.id ?? _newCharacterDocRef?.id ?? targetCollection.doc().id;
+        charDocRef = targetCollection.doc(id);
+        _newCharacterDocRef = charDocRef;
       }
 
       // 🚀 【極速優化】：照片平行上傳大法！
@@ -1561,6 +1785,9 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       }
 
       // 🌟 【順序優化】：照片都拿到網址了，發號碼牌排隊寫入資料庫！
+      if (_mainPhotoIndex != 0 || _galleryPhotos.any((p) => p.imageUrl.trim().isEmpty)) {
+        throw StateError('Invalid gallery for publication');
+      }
       List<String> galleryPathsOnly = [];
 
       for (int i = 0; i < _galleryPhotos.length; i++) {
@@ -1569,13 +1796,13 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
 
         // 寫入 photos 子集合
         final photoDocRef = charDocRef.collection('photos').doc();
-        batch.set(photoDocRef, {
+        writes.add((tx) => tx.set(photoDocRef, {
           'url': photoObj.imageUrl,
           'req': photoObj.requiredAffection,
           'desc': photoObj.description,
           'orderIndex': i, // ✨✨✨ 絕對關鍵：號碼牌發下去，順序再也不會亂！
           'createdAt': FieldValue.serverTimestamp(),
-        });
+        }));
       }
 
       // 🌟 總裁補位：動態產生給後端看的多角色【名字與關係】對照字串！
@@ -1628,9 +1855,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
           ? _customRelationshipController.text.trim() // 抓手寫內容
           : (_selectedRelationship == 'relationship_none' ? '' : (_selectedRelationship ?? '')); // 「無」存成空字串
       final String originalCreatedBy =
-      (widget.character?.createdBy ?? '').trim().isNotEmpty
-          ? widget.character!.createdBy
-          : currentUser.uid;
+          originalCharacterData?['createdBy'] as String? ?? currentUser.uid;
       final creatorProfileDoc = await _db
           .collection('users')
           .doc(currentUser.uid)
@@ -1705,9 +1930,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
         'relationships': _relationships,
         'npcCharacters': _npcCharacters,   // 👈 加這裡
         'multiCharacters': multiCharactersString,
-        'createdAt': (widget.character != null && widget.character!.createdAt != null)
-            ? Timestamp.fromDate(widget.character!.createdAt)
-            : FieldValue.serverTimestamp(),
+        if (!updatingExisting) 'createdAt': FieldValue.serverTimestamp(),
         'lastEditTime': FieldValue.serverTimestamp(),
       };
 
@@ -1718,59 +1941,73 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
           characterData.remove('creatorMessage');
         } else {
           characterData['creatorMessage'] =
-              await _readOriginalCreatorMessage(currentUser.uid);
+          await _readOriginalCreatorMessage(currentUser.uid);
         }
       }
       if (FirebaseAuth.instance.currentUser?.uid != currentUser.uid) {
         throw StateError('Character owner changed');
       }
 
-      // 🌟 5. 區分編輯 vs 創建的寫入動作
-      if (isEditing) {
-        if (isMovingFolder) {
-          // ✨ 總裁急救包：搬家的時候，強制把「出生時間」和「親媽身分證」塞進行李箱！
-
-          // 1. 確保親媽 ID 不會掉
-          characterData['createdBy'] = originalCreatedBy;
-          // 3. 原本的遊玩次數也順便帶過去，才不會搬個家就被歸零！
-          characterData['playCount'] = widget.character?.playCount ?? 0;
-
-          // 📦 裝備齊全，正式寫入新家！
-          batch.set(charDocRef, characterData);
-        } else {
-          batch.update(charDocRef, characterData); // 沒搬家，原本的 update 就好
-        }
-      } else {
-        // (這裡是妳原本的新建模式，不用動)
-        characterData['createdAt'] = FieldValue.serverTimestamp();
-        characterData['playCount'] = 0;
-        characterData['isNew'] = true;
-        batch.set(charDocRef, characterData, SetOptions(merge: true));
-      }
-
-      // 如果公開／私人狀態改變，連同記憶碎片一起搬到新路徑
-      if (isMovingFolder &&
-          oldDocRefForMove != null &&
-          loreDocsToMove.isNotEmpty) {
+      // Preserve identity and live engagement counters. For same-path updates,
+      // update only editable fields, leaving all server-managed fields untouched.
+      if (isMovingFolder) {
         for (final loreDoc in loreDocsToMove) {
-          final newLoreRef = charDocRef
-              .collection('lores')
-              .doc(loreDoc.id);
-
-          // 保留原本文件 ID 與全部欄位
-          batch.set(
-            newLoreRef,
-            loreDoc.data(),
-            SetOptions(merge: true),
-          );
-
-          // 新家寫入成功後，同一批次刪除舊家的記憶
-          batch.delete(loreDoc.reference);
+          final newLoreRef = charDocRef.collection('lores').doc(loreDoc.id);
+          writes.add((tx) => tx.set(newLoreRef, loreDoc.data(), SetOptions(merge: true)));
+          writes.add((tx) => tx.delete(loreDoc.reference));
         }
       }
-
-      // 🌟 6. 管家，執行 Batch 寫入！
-      await batch.commit();
+      final totalWrites = writes.length + 1 + (isMovingFolder ? 1 : 0) +
+          (draftRef != null ? 1 : 0);
+      if (totalWrites > 450) throw StateError('Too many character records to publish safely');
+      await db.runTransaction<void>((tx) async {
+        if (FirebaseAuth.instance.currentUser?.uid != currentUser.uid) {
+          throw StateError('Character owner changed');
+        }
+        if (draftRef != null) {
+          final latestDraft = await tx.get(draftRef);
+          _verifyOpenedDraft(latestDraft.data(), currentUser.uid);
+        }
+        Map<String, dynamic>? liveSource;
+        final checkedSourceRef = sourceRef;
+        if (checkedSourceRef != null) {
+          final latest = await tx.get(checkedSourceRef);
+          liveSource = latest.data();
+          if (liveSource == null || liveSource['createdBy'] != currentUser.uid) {
+            throw StateError('Original character unavailable or owner mismatch');
+          }
+          if (liveSource['lastEditTime'] != originalCharacterData?['lastEditTime']) {
+            throw StateError('Original character changed during publication; please reopen');
+          }
+        }
+        if (!updatingExisting || isMovingFolder) {
+          final target = await tx.get(charDocRef);
+          if (target.exists) throw StateError('Destination already exists; publication stopped');
+        }
+        if (FirebaseAuth.instance.currentUser?.uid != currentUser.uid) {
+          throw StateError('Character owner changed');
+        }
+        final data = Map<String, dynamic>.from(characterData);
+        if (updatingExisting && !isMovingFolder) {
+          tx.update(charDocRef, data);
+        } else if (isMovingFolder) {
+          // Only carry known public-safe identity/engagement metadata across visibility changes.
+          // Do not copy arbitrary private-only fields into a public character.
+          final preserved = liveSource!;
+          for (final key in const ['createdAt', 'playCount', 'likesCount', 'isNew', 'publishedAt']) {
+            if (preserved.containsKey(key)) data[key] = preserved[key];
+          }
+          tx.set(charDocRef, data);
+          tx.delete(sourceRef!);
+        } else {
+          data['playCount'] = 0;
+          data['isNew'] = true;
+          tx.set(charDocRef, data);
+        }
+        for (final write in writes) { write(tx); }
+        // Remove the draft only as part of the successful publication transaction.
+        if (draftRef != null) tx.delete(draftRef);
+      });
 
       if (isMovingFolder && loreDocsToMove.isNotEmpty) {
         debugPrint(
@@ -1804,20 +2041,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
         // 同步失敗不影響主流程，所以印出錯誤即可
         debugPrint("❌ 同步聊天室資料失敗: $e");
       }
-      // ✨✨✨ 總裁指定的：自動清理草稿箱的特定草稿 ✨✨✨
-      if (widget.draftDoc != null) {
-        try {
-          await FirebaseFirestore.instance
-              .collection('draft_characters')
-              .doc(widget.draftDoc!.id)
-              .delete();
-          debugPrint("✅ 偵測到從草稿發布：舊草稿 ${widget.draftDoc!.id} 已自動清除！");
-        } catch (e) {
-          debugPrint("⚠️ 自動清除草稿失敗: $e");
-        }
-      }
-      // 如果是新建，清除草稿
-      if (!isEditing) {
+      if (!updatingExisting) {
         await _clearDraft();
       }
       // 關閉轉圈圈並跳出成功訊息
@@ -1832,19 +2056,19 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       final result = {
         'changed': true,
         'goProfile': true,
-        'action': isEditing ? 'updated' : 'created',
+        'action': updatingExisting ? 'updated' : 'created',
         'message': l10n.char_saved_success(
           characterData['name'],
-          isEditing ? l10n.update_action : l10n.createButton,
+          updatingExisting ? l10n.update_action : l10n.createButton,
         ),
       };
 
       // Only a newly public work gets the optional official promotion invitation.
       // Publication already succeeded: promotion failure cannot roll it back.
-      if (_isPublic && (!isEditing || widget.character?.isPublic == false) &&
+      if (_isPublic && (!updatingExisting || sourceWasPublic == false) &&
           originalCreatedBy == currentUser.uid) {
         await CreatorSocialPromotionPage.invite(context,
-          workType: 'character', workId: charDocRef.id);
+            workType: 'character', workId: charDocRef.id);
       }
       if (!mounted) return;
       debugPrint('✅ 準備返回上一頁 result=$result');
@@ -1863,6 +2087,9 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
   }
 
   Future<String> _uploadImageFile(XFile imageFile) async {
+    if (_isBundledImage(imageFile.path)) {
+      throw StateError('Bundled assets are not uploadable local files');
+    }
     final User? currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) throw Exception("找不到使用者");
 
@@ -1881,6 +2108,8 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     if (imageSource is String) {
       if (imageSource.startsWith('http')) {
         return NetworkImage(imageSource);
+      } else if (_isBundledImage(imageSource)) {
+        return AssetImage(imageSource);
       } else if (imageSource.startsWith('/')) {
         // 💡 如果字串是 '/' 開頭，代表它是手機裡的實體路徑！
         return FileImage(File(imageSource));
@@ -2047,7 +2276,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       final savedBannerPath =
           prefs.getString('temp_char_bannerImagePath') ?? '';
 
-      if (savedBannerPath.startsWith('http')) {
+      if (_isStoredImageReference(savedBannerPath)) {
         _bannerImagePath = savedBannerPath;
       } else if (savedBannerPath.isNotEmpty) {
         _bannerLocalFile = XFile(savedBannerPath);
@@ -2938,8 +3167,8 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
         .where((url) => url.isNotEmpty)
         .toList();
 
-    final String previewAvatarPath = previewGalleryPaths.isNotEmpty
-        ? previewGalleryPaths.first
+    final String previewAvatarPath = _mainPhotoIndex == 0 && _galleryPhotos.first.imageUrl.trim().isNotEmpty
+        ? _galleryPhotos.first.imageUrl
         : 'assets/images/blank_avatar.webp';
 
     final String previewId =
@@ -3123,7 +3352,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                   ),
                 )
                     : Text(
-                  isEditing
+                  _updatesExistingCharacter
                       ? l10n.save_changes_button
                       : l10n.createButton,
                   style: const TextStyle(
@@ -3281,7 +3510,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                 const SizedBox(width: 16),
                 Expanded(child: ClipRRect(
                   borderRadius: BorderRadius.circular(18),
-                  child: ColoredBox(color: theme.colorScheme.surfaceContainerLowest,
+                  child: Material(color: theme.colorScheme.surfaceContainerLowest,
                       child: editor),
                 )),
                 if (showPreview) ...[
@@ -3300,7 +3529,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                           borderRadius: BorderRadius.circular(14),
                           child: AspectRatio(
                             aspectRatio: 3 / 4,
-                            child: _galleryPhotos.isNotEmpty &&
+                            child: _galleryReady && _mainPhotoIndex == 0 &&
                                 _galleryPhotos.first.imageUrl.startsWith('http')
                                 ? Image.network(_galleryPhotos.first.imageUrl,
                                 fit: BoxFit.cover,
@@ -3397,8 +3626,8 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
               elevation: 0,
               centerTitle: true,
               title: Text(
-                isEditing
-                    ? l10n.edit_character_title(widget.character!.name)
+                _updatesExistingCharacter
+                    ? l10n.edit_character_title(widget.character?.name ?? _nameController.text)
                     : l10n.createCharacterTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -3484,7 +3713,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
             ),
             body: Builder(builder: (tabContext) {
               final tabController = DefaultTabController.of(tabContext);
-              final editor = ColoredBox(
+              final editor = Material(
                 color: theme.scaffoldBackgroundColor,
                 child: TabBarView(
                   children: [
@@ -4370,6 +4599,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
   }
 
   void _showEditPhotoDialog(int index) {
+    if (!_galleryEditable || index < 0 || index >= _galleryPhotos.length) return;
     final photo = _galleryPhotos[index];
     final TextEditingController descController = TextEditingController(text: photo.description);
     final TextEditingController reqController = TextEditingController(text: photo.requiredAffection.toString());
@@ -4398,14 +4628,16 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
           TextButton(onPressed: () => Navigator.pop(context), child:  Text(l10n.cancelButton)),
           ElevatedButton(
             onPressed: () {
+              if (!_galleryEditable || !_galleryPhotos.contains(photo)) return;
+              final req = int.tryParse(reqController.text.trim());
+              if (req == null || req < 0) {
+                ToastUtils.showCenterToast(context, _galleryLabel('請輸入有效的非負整數。', '请输入有效的非负整数。', 'Enter a valid non-negative integer.'), isError: true);
+                return;
+              }
               setState(() {
-                _galleryPhotos[index] = CharacterPhoto(
-                  imageUrl: photo.imageUrl,
-                  localFile: photo.localFile,
-                  description: descController.text,
-                  requiredAffection: int.tryParse(reqController.text) ?? 0,
-                );
-                _galleryPhotos.sort((a, b) => a.requiredAffection.compareTo(b.requiredAffection));
+                photo.description = descController.text;
+                photo.requiredAffection = req;
+                _ensureMainPhotoFirst();
               });
               Navigator.pop(context);
             },
@@ -4647,18 +4879,17 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
 
-    int mainPhotoIndex = -1;
-    CharacterPhoto? mainPhoto;
-
-    if (_galleryPhotos.isNotEmpty) {
-      mainPhotoIndex = _galleryPhotos.indexWhere(
-            (photo) => photo.requiredAffection == 0,
-      );
-      if (mainPhotoIndex < 0) {
-        mainPhotoIndex = 0;
-      }
-      mainPhoto = _galleryPhotos[mainPhotoIndex];
+    if (!_galleryReady) {
+      return Center(child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: _galleryLoading ? const CircularProgressIndicator() :
+        TextButton.icon(onPressed: _loadExistingGallery,
+            icon: const Icon(Icons.refresh),
+            label: Text(_galleryLabel('相簿讀取失敗，點此重試', '相册读取失败，点击重试', 'Gallery failed to load. Retry'))),
+      ));
     }
+    final mainPhotoIndex = _mainPhotoIndex;
+    final CharacterPhoto? mainPhoto = mainPhotoIndex >= 0 ? _galleryPhotos[mainPhotoIndex] : null;
 
     ImageProvider? mainProvider;
     if (mainPhoto != null) {
@@ -4684,14 +4915,17 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
         ),
         const SizedBox(height: 4),
         Text(
-          l10n.localeName.toLowerCase().startsWith('zh')
-              ? l10n.character_edit_main_photo_hint
-              : l10n.characterEditCharacterImage,
+          _galleryLabel('主照片會作為角色公開頭像（好感度門檻須為 0）。',
+              '主照片将作为角色公开头像（好感度门槛须为 0）。',
+              'The main photo is the public avatar and must be LV.0.'),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurface.withValues(alpha: 0.48),
           ),
         ),
         const SizedBox(height: 10),
+        if (mainProvider == null && _galleryPhotos.isNotEmpty)
+          Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_galleryNeedsMain,
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error))),
 
         if (mainProvider == null)
           InkWell(
@@ -4752,18 +4986,14 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                                   theme,
                                   icon: Icons.edit_outlined,
                                   onTap: () => _showEditPhotoDialog(
-                                    mainPhotoIndex,
+                                    _galleryPhotos.indexOf(mainPhoto!),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
                                 _imageActionButton(
                                   theme,
                                   icon: Icons.delete_outline_rounded,
-                                  onTap: () {
-                                    setState(() {
-                                      _galleryPhotos.removeAt(mainPhotoIndex);
-                                    });
-                                  },
+                                  onTap: () => _removeGalleryPhoto(mainPhoto!),
                                 ),
                               ],
                             ),
@@ -4789,71 +5019,70 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
         const SizedBox(height: 9),
 
         SizedBox(
-          height: 96,
-          child: ListView.separated(
+          height: 150,
+          child: ReorderableListView.builder(
             scrollDirection: Axis.horizontal,
-            itemCount: otherPhotoIndexes.length + 1,
-            separatorBuilder: (context, index) =>
-            const SizedBox(width: 9),
+            buildDefaultDragHandles: false,
+            itemCount: otherPhotoIndexes.length,
+            onReorder: _reorderOtherPhotos,
+            footer: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Align(alignment: Alignment.topCenter, child: _buildAddImageButton()),
+            ),
             itemBuilder: (context, index) {
-              if (index == otherPhotoIndexes.length) {
-                return _buildAddImageButton();
-              }
-
               final photoIndex = otherPhotoIndexes[index];
               final photo = _galleryPhotos[photoIndex];
-              final provider = _getImageProvider(
-                photo.localFile ??
-                    (photo.imageUrl.isNotEmpty ? photo.imageUrl : null),
-              );
-
-              return SizedBox(
-                width: 78,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
+              final provider = _getImageProvider(photo.localFile ??
+                  (photo.imageUrl.isNotEmpty ? photo.imageUrl : null));
+              return Padding(
+                key: ObjectKey(photo),
+                padding: const EdgeInsets.only(right: 9),
+                child: SizedBox(
+                  width: 112,
+                  child: Column(children: [
+                    Expanded(child: Stack(children: [
+                      Positioned.fill(child: ReorderableDelayedDragStartListener(
+                        index: index,
+                        enabled: _galleryEditable,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Material(
+                            color: theme.colorScheme.surface,
+                            child: InkWell(
+                              onTap: () => _showImagePreview(provider, title: 'LV.${photo.requiredAffection}'),
+                              child: Image(image: provider, fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(color: Colors.grey.shade200)),
+                            ),
+                          ),
+                        ),
+                      )),
+                      Positioned(top: 4, left: 4,
                         child: Material(
-                          color: theme.colorScheme.surface,
-                          child: InkWell(
-                            onTap: () => _showImagePreview(
-                              provider,
-                              title: 'LV.${photo.requiredAffection}',
-                            ),
-                            child: Image(
-                              image: provider,
-                              fit: BoxFit.cover,
-                              errorBuilder:
-                                  (context, error, stackTrace) =>
-                                  Container(color: Colors.grey.shade200),
-                            ),
-                          ),
+                          color: theme.colorScheme.surface.withValues(alpha: 0.92),
+                          shape: const CircleBorder(),
+                          child: ReorderableDragStartListener(index: index, enabled: _galleryEditable,
+                              child: const Padding(padding: EdgeInsets.all(6), child: Icon(Icons.drag_indicator, size: 18))),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      right: 4,
-                      top: 4,
-                      child: Material(
-                        color: theme.colorScheme.surface.withValues(
-                          alpha: 0.92,
-                        ),
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => _showEditPhotoDialog(photoIndex),
-                          child: const Padding(
-                            padding: EdgeInsets.all(5),
-                            child: Icon(
-                              Icons.edit_outlined,
-                              size: 15,
-                            ),
-                          ),
+                      Positioned(bottom: 4, right: 4,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                          decoration: BoxDecoration(color: theme.colorScheme.surface.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(6)),
+                          child: Text('LV.${photo.requiredAffection}', style: theme.textTheme.labelSmall),
                         ),
                       ),
-                    ),
-                  ],
+                    ])),
+                    // Each action receives exactly one third of the card width.
+                    // Material 3 may otherwise expand each IconButton's tap target.
+                    Row(children: [
+                      Expanded(child: _gallerySmallAction(Icons.star_outline, _galleryLabel('設為主照片', '设为主照片', 'Set as main photo'),
+                          _galleryEditable && photo.requiredAffection == 0 ? () => _setMainPhoto(photo) : null)),
+                      Expanded(child: _gallerySmallAction(Icons.edit_outlined, l10n.gallery_photo_edit_title,
+                          _galleryEditable ? () => _showEditPhotoDialog(_galleryPhotos.indexOf(photo)) : null)),
+                      Expanded(child: _gallerySmallAction(Icons.delete_outline_rounded, l10n.confirm_delete_title,
+                          _galleryEditable ? () => _removeGalleryPhoto(photo) : null)),
+                    ]),
+                  ]),
                 ),
               );
             },
@@ -4861,14 +5090,30 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
         ),
         const SizedBox(height: 6),
         Text(
-          l10n.localeName.toLowerCase().startsWith('zh')
-              ? l10n.character_edit_photo_action_hint
-              : l10n.charAlbumTitle,
+          _galleryLabel('長按照片或拖曳把手排序；星號可設為主照片（僅限 LV.0）。',
+              '长按照片或拖动把手排序；星号可设为主照片（仅限 LV.0）。',
+              'Hold or drag the handle to reorder. Star a LV.0 photo to make it the avatar.'),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _gallerySmallAction(IconData icon, String tooltip, VoidCallback? onPressed) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 19),
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(height: 40),
+      visualDensity: VisualDensity.compact,
+      style: IconButton.styleFrom(
+        minimumSize: const Size(0, 40),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
     );
   }
 
@@ -4898,6 +5143,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
 
   // --- 🌟 上傳圖片並彈出設定視窗的核心邏輯 ---
   Future<void> _addCharacterImage() async {
+    if (!_galleryEditable) return;
     final l10n = AppLocalizations.of(context)!;
     if (_galleryPhotos.length >= 10) {
       // ✨ 總裁級防護：溫柔的畫廊上限提示，保護畫面的整體美感！
@@ -4918,7 +5164,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
       maxHeight: 1600,
     );
 
-    if (image == null || !mounted) return;
+    if (image == null || !mounted || !_galleryEditable || _galleryPhotos.length >= 10) return;
 
     final affController = TextEditingController(text: '0');
     final descController = TextEditingController(text: l10n.default_photo_desc);
@@ -4973,14 +5219,21 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
           ),
           ElevatedButton(
             onPressed: () {
+              if (!_galleryEditable || _galleryPhotos.length >= 10) return;
+              final req = int.tryParse(affController.text.trim());
+              if (req == null || req < 0) {
+                ToastUtils.showCenterToast(context, _galleryLabel('請輸入有效的非負整數。', '请输入有效的非负整数。', 'Enter a valid non-negative integer.'), isError: true);
+                return;
+              }
               // 儲存到陣列中
               setState(() {
                 _galleryPhotos.add(CharacterPhoto(
                   imageUrl: '', // 尚未上傳，所以網址是空的
                   localFile: image, // 👈 存入本地檔案 (此時已經是被嚴重壓縮過的版本了！)
-                  requiredAffection: int.tryParse(affController.text) ?? 0,
+                  requiredAffection: req,
                   description: descController.text.isEmpty ?l10n.default_photo_desc : descController.text,
                 ));
+                _ensureMainPhotoFirst();
               });
               Navigator.pop(context);
             },

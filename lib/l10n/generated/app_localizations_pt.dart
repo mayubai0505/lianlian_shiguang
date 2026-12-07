@@ -14735,4 +14735,59 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get sharedWorkReadFailed =>
       'Não foi possível carregar a obra agora. Tente novamente mais tarde.';
+
+  @override
+  String get memoryRoomNotCreated =>
+      'A sala de conversa ainda não foi criada. Não é possível carregar as memórias.';
+
+  @override
+  String get memoryRoomOwnerMismatch =>
+      'A sala de conversa não corresponde ao jogador ou personagem atual. Não é possível carregar as memórias.';
+
+  @override
+  String get memoryProfileSyncing =>
+      'Seu perfil Shiguang está sendo sincronizado. Volte à sala de conversa e abra esta página novamente.';
+
+  @override
+  String get memoryProfileNotBound =>
+      'Nenhum perfil Shiguang está vinculado a esta sala. Não é possível verificar o escopo das memórias.';
+
+  @override
+  String get memoryProfileUnverified =>
+      'Não foi possível verificar o perfil Shiguang atual. Volte à sala de conversa e selecione-o novamente.';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature ainda não está conectado ao servidor. Esta é uma prévia da interface de conversa.';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst =>
+      'Envie a mensagem que está digitando antes de iniciar uma cena.';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return 'Foram excluídos $count trechos de diálogo.';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name (cont.)';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue => 'Não há diálogos para exportar.';
+
+  @override
+  String get worldScreenshotTooLong =>
+      'O diálogo selecionado é muito longo. Selecione menos trechos e tente capturar a tela novamente.';
+
+  @override
+  String get worldScreenshotEncodeFailed =>
+      'Falha ao codificar a captura de tela longa.';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return 'Não foi possível compartilhar a captura de tela: $error';
+  }
 }

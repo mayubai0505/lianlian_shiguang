@@ -75,6 +75,8 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     return _activeWorldWrites[_worldWriteKey(uid, sid)];
   }
   bool get _worldWriteBusy => _sending || _roomActiveWrite != null;
+  bool _regenerateFlowBusy = false;
+  bool get _modeSwitchLocked => _regenerateFlowBusy || _worldWriteBusy;
   bool get _canSubmitWorldWrite => mounted && !_loading && !_worldWriteBusy &&
       _sessionId != null && _modeOwnerUid != null &&
       FirebaseAuth.instance.currentUser?.uid == _modeOwnerUid;
@@ -130,7 +132,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   bool _canRestoreMode(int revision, {bool skipWhileSending = false}) =>
       mounted && FirebaseAuth.instance.currentUser?.uid == _modeOwnerUid &&
           revision == _modeSelectionRevision && _pendingModeCloudWrites == 0 &&
-          !(skipWhileSending && _sending);
+          !_modeSwitchLocked && !(skipWhileSending && _sending);
 
   void _cacheSelectedMode(String mode) {
     final key = _modePrefKey;
@@ -188,7 +190,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   }
 
   void _selectMode(String mode) {
-    if (!mounted || !_modes.containsKey(mode) ||
+    if (!mounted || _modeSwitchLocked || !_modes.containsKey(mode) ||
         FirebaseAuth.instance.currentUser?.uid != _modeOwnerUid) return;
     setState(() { _selectedMode = mode; _modeSelectionRevision++; });
     final ref = _modeCloudRef;
@@ -907,10 +909,12 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   // Best-effort idle summary when the user leaves the world chat.
   // The server applies minimum-turn rules and an idempotent lease.
   void _requestExitSummary() {
-    if (_sessionId == null || _worldWriteBusy || _loading) return;
+    final sid = _sessionId;
+    if (sid == null || sid.isEmpty || _worldWriteBusy || _loading ||
+        FirebaseAuth.instance.currentUser?.uid != _modeOwnerUid) return;
     unawaited(FirebaseFunctions.instanceFor(region: 'asia-east1')
         .httpsCallable('worldStoryMemory', options: HttpsCallableOptions(timeout: const Duration(seconds: 120)))
-        .call({'worldId': widget.worldId, if (widget.sessionId != null) 'sessionId':widget.sessionId, 'action': 'generate'})
+        .call({'worldId': widget.worldId, 'sessionId':sid, 'action': 'generate'})
         .then((_) {}, onError: (Object error) {
       debugPrint('World story summary deferred: $error');
     }));
@@ -1121,7 +1125,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     } finally { _recoveringWorldReply=false; }
   }
 
-  Future<void> _run(String action, {String message='', bool silent=false, Map<String,dynamic>? interaction}) async {
+  Future<void> _run(String action, {String message='', bool silent=false, Map<String,dynamic>? interaction, String? regenerateMode, String? regenerateTargetId}) async {
     if (!mounted) return;
     final isWrite=const ['send','interact','regenerate','continue'].contains(action);
     final requestIdAtStart = isWrite ? _pendingRequestId : null;
@@ -1135,7 +1139,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     final String? writeKey = isWrite && sidAtStart != null ? _worldWriteKey(uidAtStart, sidAtStart) : null;
     _WorldActiveWrite? activeWrite;
     if (isWrite) {
-      if (!_canSubmitWorldWrite || requestIdAtStart == null || writeKey == null) return;
+      if ((_regenerateFlowBusy && action != 'regenerate') || !_canSubmitWorldWrite || requestIdAtStart == null || writeKey == null) return;
       activeWrite = _WorldActiveWrite(requestIdAtStart, action, action == 'send' ? message : '');
       _activeWorldWrites[writeKey] = activeWrite;
       setState(() { _sending = true; _pendingFailed = false; });
@@ -1148,7 +1152,8 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       if(isWrite) 'sessionId':sidAtStart,
       if(!isWrite && expectedRoomId.isNotEmpty) 'sessionId':expectedRoomId,
       if(action=='send') 'message':message,
-      if(action=='send' || action=='regenerate' || action=='continue') 'mode':_selectedMode,
+      if(action=='send' || action=='regenerate' || action=='continue') 'mode':action=='regenerate' ? regenerateMode : _selectedMode,
+      if(action=='regenerate') 'regenerateTargetMessageId':regenerateTargetId,
       if(action=='regenerate') 'paidRegenerateConfirmed':_paidRegenerateConfirmed,
       if(action=='send' || action=='regenerate' || action=='continue') 'birthdayExpectedFree':BirthdayChatService.cachedActive,
       if(isWrite) 'requestId':requestIdAtStart,
@@ -1425,50 +1430,64 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   // 重新生成：後端直接替換最新 AI 回覆，不重複收費或修改原回合好感度。
   Future<void> _regenerateWorld() async {
-    if (!_canSubmitWorldWrite) return;
+    if (!_canSubmitWorldWrite || _regenerateFlowBusy) return;
     if (!_messages.any((m) => m is Map && m['sender'] == 'ai' && m['id'] != 'opening')) {
       _showCenterNotice(AppLocalizations.of(context)!.world_chat_no_regenerate1);
       return;
     }
-    final birthdayFree = await BirthdayChatService.isActive();
-    if (!_canSubmitWorldWrite) return;
-    if (_regenerateFreeRemaining <= 0 && !birthdayFree) {
-      // 重新生成按原 AI 回覆的模式收費；後端仍是唯一計費權威。
-      final latestAi = _messages.whereType<Map>().where((m) => m['sender'] == 'ai' && m['id'] != 'opening').lastOrNull;
-      final originalMode = (latestAi?['chatMode'] ?? 'story').toString();
-      final price = _modes[originalMode] ?? 5;
-      if (_flowerPoints < price) {
-        _showCenterNotice(appL10n.world_regenerate_insufficient(price), isError:true);
-        return;
-      }
-      final confirmed = await showDialog<bool>(
-        context:context,
-        builder:(c) => AlertDialog(
-          title:Text(AppLocalizations.of(context)!.world_chat_paid_regenerate1),
-          content:Text(appL10n.world_regenerate_paid_confirm(price)),
-          actions:[
-            TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(AppLocalizations.of(context)!.world_chat_cancel1)),
-            TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(AppLocalizations.of(context)!.world_chat_confirm1)),
-          ],
-        ),
-      );
-      if (confirmed != true || !_canSubmitWorldWrite) return;
+    final latestAi = _messages.whereType<Map>().where((m) => m['sender'] == 'ai' && m['id'] != 'opening').lastOrNull;
+    final originalMode = (latestAi?['chatMode'] ?? '').toString();
+    final targetId = (latestAi?['id'] ?? '').toString();
+    if (!_modes.containsKey(originalMode) || targetId.isEmpty) {
+      _showCenterNotice(AppLocalizations.of(context)!.world_chat_no_regenerate1, isError:true);
+      return;
     }
-    _paidRegenerateConfirmed = _regenerateFreeRemaining <= 0 && !birthdayFree;
-    _pendingRequestId = 'r_${DateTime.now().microsecondsSinceEpoch}';
-    _pendingRequestText = null;
-    await _run('regenerate');
+    final flowSession = _sessionId;
+    setState(() => _regenerateFlowBusy = true);
+    try {
+      final birthdayFree = await BirthdayChatService.isActive();
+      if (!_canSubmitWorldWrite) return;
+      bool paidConfirmed = false;
+      if (_regenerateFreeRemaining <= 0 && !birthdayFree) {
+        // 重新生成按原 AI 回覆的模式收費；後端仍是唯一計費權威。
+        final price = _modes[originalMode]!;
+        if (_flowerPoints < price) {
+          _showCenterNotice(appL10n.world_regenerate_insufficient(price), isError:true);
+          return;
+        }
+        final confirmed = await showDialog<bool>(
+          context:context,
+          builder:(c) => AlertDialog(
+            title:Text(AppLocalizations.of(context)!.world_chat_paid_regenerate1),
+            content:Text(appL10n.world_regenerate_paid_confirm(price)),
+            actions:[
+              TextButton(onPressed:()=>Navigator.pop(c,false),child:Text(AppLocalizations.of(context)!.world_chat_cancel1)),
+              TextButton(onPressed:()=>Navigator.pop(c,true),child:Text(AppLocalizations.of(context)!.world_chat_confirm1)),
+            ],
+          ),
+        );
+        if (confirmed != true || !_canSubmitWorldWrite) return;
+        paidConfirmed = true;
+      }
+      if (!_canSubmitWorldWrite || _sessionId != flowSession) return;
+      _paidRegenerateConfirmed = paidConfirmed;
+      _pendingRequestId = 'r_${DateTime.now().microsecondsSinceEpoch}';
+      _pendingRequestText = null;
+      await _run('regenerate', regenerateMode:originalMode, regenerateTargetId:targetId);
+    } finally {
+      if (mounted) setState(() => _regenerateFlowBusy = false);
+    }
   }
 
   // 繼續：不替玩家做動作；依當前模式產生下一段，按模式扣花花。
   Future<void> _continueWorld() async {
-    if (!_canSubmitWorldWrite) return;
+    if (_regenerateFlowBusy || !_canSubmitWorldWrite) return;
     if (!_messages.any((m) => m is Map && m['sender'] == 'ai' && m['id'] != 'opening')) {
       _showCenterNotice(AppLocalizations.of(context)!.world_chat_no_continue1);
       return;
     }
     final birthdayFree = await BirthdayChatService.isActive();
-    if (!_canSubmitWorldWrite) return;
+    if (_regenerateFlowBusy || !_canSubmitWorldWrite) return;
     final price = birthdayFree ? 0 : (_modes[_selectedMode] ?? 5);
     if (_flowerPoints < price) {
       _showCenterNotice(appL10n.chat_gift_points_needed(price.toString()), isError: true);
@@ -1486,7 +1505,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
 
   void _send(){
     final text=_input.text.trim();
-    if(text.isEmpty || !_canSubmitWorldWrite)return;
+    if(text.isEmpty || _regenerateFlowBusy || !_canSubmitWorldWrite)return;
     // Retry an uncertain network result with the same ID; never charge/generate twice.
     if (_pendingRequestText != text || _pendingRequestId == null) {
       _pendingRequestId = 'm_${DateTime.now().microsecondsSinceEpoch}';
@@ -1896,12 +1915,13 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   }
 
   void _notReady(String feature) {
-    _showCenterNotice('$feature 的正式資料與後端尚未串接，目前是聊天室介面預覽');
+    _showCenterNotice(appL10n.worldFeaturePreviewNotice(feature));
   }
 
   Future<void> _pickMode() async {
+    if (!mounted || _modeSwitchLocked) return;
     final birthdayFree = await BirthdayChatService.isActive();
-    if (!mounted) return;
+    if (!mounted || _modeSwitchLocked) return;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -2040,7 +2060,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   // 互動玩法使用獨立 action=interact，避免被當成一般聊天模式再次扣 12 朵。
   Future<void> _sendWorldInteraction(Map<String,dynamic> event) async {
     if (!mounted) return;
-    if (!_canSubmitWorldWrite) {
+    if (_regenerateFlowBusy || !_canSubmitWorldWrite) {
       _showCenterNotice(AppLocalizations.of(context)!.world_chat_not_ready1, isError:true);
       return;
     }
@@ -2088,7 +2108,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     // 使用正式世界觀訊息管線，不寫入一般聊天室 rooms / friendshipScore。
     // 劇場狀態尚未由世界觀後端獨立持久化，這是情境開場訊息。
     if (_input.text.trim().isNotEmpty) {
-      _showCenterNotice('請先送出目前輸入框內容，再開始劇場');
+      _showCenterNotice(appL10n.worldSceneSendDraftFirst);
       return;
     }
     _input.text = result;
@@ -2447,7 +2467,9 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
           FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(AppLocalizations.of(context)!.world_chat_delete1))]));
     if(confirmed!=true)return;
     try{
-      await _api.call({'worldId':widget.worldId, if (widget.sessionId != null) 'sessionId':widget.sessionId,'action':'deleteSegment',
+      final sid = _sessionId;
+      if (sid == null || sid.isEmpty) throw StateError('Missing world chat session');
+      await _api.call({'worldId':widget.worldId, 'sessionId':sid,'action':'deleteSegment',
         'messageId':messageId,'segmentIndex':index});
       if(mounted)_showCenterNotice(AppLocalizations.of(context)!.world_chat_deleted_segment1);
     }catch(e){if(mounted)_showCenterNotice(appL10n.scene_delete_failed,isError:true);}
@@ -2487,37 +2509,27 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       ],
     ));
     if (confirmed != true) return;
-    // 同筆 AI 訊息由大索引開始刪除，確保先前選取索引不位移。
-    keys.sort((a, b) {
-      final ai = a.lastIndexOf('::');
-      final bi = b.lastIndexOf('::');
-      final ap = ai >= 0 ? a.substring(0, ai) : a;
-      final bp = bi >= 0 ? b.substring(0, bi) : b;
-      if (ap != bp) return ap.compareTo(bp);
-      final an = ai >= 0 ? int.tryParse(a.substring(ai + 2)) ?? -1 : -1;
-      final bn = bi >= 0 ? int.tryParse(b.substring(bi + 2)) ?? -1 : -1;
-      return bn.compareTo(an);
-    });
-    int done = 0;
+    // Send all selected paragraphs/whole messages as one authenticated mutation.
+    // The server applies indexes against the original message in one transaction.
+    final sid = _sessionId;
+    if (sid == null || sid.isEmpty) return;
+    final messageIds = <String>[];
+    final segments = <Map<String, dynamic>>[];
     for (final key in keys) {
-      try {
-        final split = key.lastIndexOf('::');
-        if (split >= 0) {
-          await _api.call({'worldId': widget.worldId, if (widget.sessionId != null) 'sessionId':widget.sessionId, 'action': 'deleteSegment',
-            'messageId': key.substring(0, split),
-            'segmentIndex': int.parse(key.substring(split + 2))});
-        } else {
-          await _api.call({'worldId': widget.worldId, if (widget.sessionId != null) 'sessionId':widget.sessionId, 'action': 'delete', 'messageId': key});
-        }
-        done++;
-      } catch (e) {
-        if (mounted) _showCenterNotice('已刪除 $done 段，但有部分刪除失敗：$e', isError: true);
-        break;
-      }
+      final split = key.lastIndexOf('::');
+      if (split < 0) { messageIds.add(key); }
+      else { segments.add({'id':key.substring(0, split), 'index':int.parse(key.substring(split + 2))}); }
     }
-    if (!mounted) return;
-    _exitWorldSelection();
-    if (done == keys.length) _showCenterNotice('已刪除 $done 段對話');
+    try {
+      final result = await _api.call({'worldId':widget.worldId,'sessionId':sid,'action':'deleteSelection','messageIds':messageIds,'segments':segments});
+      final data = result.data;
+      if (data is! Map || data['ok'] != true) throw StateError('Delete not confirmed');
+      if (!mounted || _sessionId != sid) return;
+      _exitWorldSelection();
+      _showCenterNotice(appL10n.worldDialogueSegmentsDeleted(keys.length));
+    } catch (e) {
+      if (mounted) _showCenterNotice(appL10n.scene_delete_failed,isError:true);
+    }
   }
 
   List<Map<String, String>> _selectedWorldScreenshotLines() {
@@ -2528,7 +2540,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       final id = (message['id'] ?? '').toString();
       if (message['sender'] == 'user') {
         if (_selectedMessageIds.contains(id)) {
-          lines.add({'speaker': '玩家', 'text': (message['text'] ?? '').toString(),
+          lines.add({'speaker': appL10n.chat_default_player_name, 'text': (message['text'] ?? '').toString(),
             'avatar': '', 'kind': 'user'});
         }
         continue;
@@ -2542,7 +2554,9 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         final npcId = _officialNpcId((segment['npcId'] ?? '').toString(),
             (segment['name'] ?? '').toString());
         final kind = (segment['kind'] ?? '').toString();
-        lines.add({'speaker': _speakerName(segment),
+        lines.add({'speaker': segment['isStatusBar'] == true
+            ? appL10n.world_chat_status1
+            : kind == 'npc' ? _speakerName(segment) : appL10n.world_records_narrator_name1,
           'text': (segment['text'] ?? '').toString(),
           'avatar': kind == 'npc' ? (_npcs[npcId] ?? _worldCoverImage) : _worldCoverImage,
           'kind': kind});
@@ -2600,8 +2614,9 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
                               : theme.colorScheme.primaryContainer,
                           backgroundImage: _worldAvatarProvider(line['avatar'] ?? ''),
                           child: _worldAvatarProvider(line['avatar'] ?? '') == null
-                              ? Text((line['speaker'] ?? '世').isEmpty ? '世'
-                              : (line['speaker'] ?? '世').substring(0, 1),
+                              ? Text(String.fromCharCode((line['speaker'] ?? '').isEmpty
+                              ? appL10n.world_records_narrator_name1.runes.first
+                              : line['speaker']!.runes.first),
                               style: TextStyle(fontSize: 12, color: accent))
                               : null),
                       const SizedBox(width: 8),
@@ -2673,7 +2688,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         result.add(<String, String>{
           ...line,
           'text': String.fromCharCodes(points.sublist(offset, end)),
-          'speaker': offset == 0 ? (line['speaker'] ?? '') : '${line['speaker'] ?? ''}（續）',
+          'speaker': offset == 0 ? (line['speaker'] ?? '') : appL10n.worldScreenshotContinued(line['speaker'] ?? ''),
         });
       }
     }
@@ -2710,12 +2725,12 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
           codec.dispose();
         }
       }
-      if (images.isEmpty) throw StateError('沒有可以輸出的對話');
+      if (images.isEmpty) throw StateError(appL10n.worldScreenshotNoDialogue);
       final width = images.first.width;
       final height = images.fold<int>(0, (sum, img) => sum + img.height);
       // 避免極大量訊息造成裝置圖片緩衝區配置失敗。
       if (height > 16000 || width * height > 18000000) {
-        throw StateError('選取的對話太長，請減少勾選段數後再截圖');
+        throw StateError(appL10n.worldScreenshotTooLong);
       }
       final recorder = ui.PictureRecorder();
       final canvas = ui.Canvas(recorder);
@@ -2729,7 +2744,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         final merged = await picture.toImage(width, height);
         try {
           final data = await merged.toByteData(format: ui.ImageByteFormat.png);
-          if (data == null) throw StateError('長截圖編碼失敗');
+          if (data == null) throw StateError(appL10n.worldScreenshotEncodeFailed);
           return data.buffer.asUint8List();
         } finally {
           merged.dispose();
@@ -2815,7 +2830,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
                 await Share.shareXFiles([
                   XFile.fromData(bytes, mimeType: 'image/png',
                       name: 'lianlian_world_screenshot.png'),
-                ], text: '戀戀拾光 · $_name');
+                ], text: '${appL10n.app_name} · $_name');
                 if (mounted) _exitWorldSelection();
               },
             );
@@ -2824,7 +2839,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       );
     } catch (e) {
       if (dialogOpen && mounted) Navigator.of(context).pop();
-      if (mounted) _showCenterNotice('截圖分享失敗：$e', isError: true);
+      if (mounted) _showCenterNotice(appL10n.worldScreenshotShareFailed(e.toString()), isError: true);
     }
   }
 

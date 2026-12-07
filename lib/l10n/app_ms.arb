@@ -7625,5 +7625,46 @@
   "sharedWorkAndroidHint": "Buka karya dalam aplikasi yang telah dipasang atau pasang melalui Google Play.",
   "sharedWorkGooglePlay": "Buka Google Play",
   "sharedWorkDownloadApp": "Muat turun aplikasi Lianlian Shiguang",
-  "sharedWorkReadFailed": "Karya tidak dapat dimuatkan sekarang. Cuba lagi kemudian."
+  "sharedWorkReadFailed": "Karya tidak dapat dimuatkan sekarang. Cuba lagi kemudian.",
+  "memoryRoomNotCreated": "Bilik sembang belum diwujudkan. Ingatan tidak dapat dimuatkan.",
+  "memoryRoomOwnerMismatch": "Bilik sembang tidak sepadan dengan pemain atau watak semasa. Ingatan tidak dapat dimuatkan.",
+  "memoryProfileSyncing": "Profil Shiguang sedang disegerakkan. Kembali ke bilik sembang dan buka halaman ini semula.",
+  "memoryProfileNotBound": "Tiada Profil Shiguang dipautkan kepada bilik sembang ini. Skop ingatan tidak dapat disahkan.",
+  "memoryProfileUnverified": "Profil Shiguang semasa tidak dapat disahkan. Kembali ke bilik sembang dan pilih semula.",
+  "worldFeaturePreviewNotice": "{feature} belum disambungkan ke sistem belakang. Ini ialah pratonton antara muka sembang.",
+  "@worldFeaturePreviewNotice": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "worldSceneSendDraftFirst": "Hantar mesej yang sedang ditaip sebelum memulakan babak.",
+  "worldDialogueSegmentsDeleted": "{count} bahagian dialog telah dipadamkan.",
+  "@worldDialogueSegmentsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "worldScreenshotContinued": "{name} (sambungan)",
+  "@worldScreenshotContinued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worldScreenshotNoDialogue": "Tiada dialog untuk dieksport.",
+  "worldScreenshotTooLong": "Dialog yang dipilih terlalu panjang. Kurangkan bahagian yang dipilih dan cuba tangkap skrin sekali lagi.",
+  "worldScreenshotEncodeFailed": "Gagal mengekod tangkapan skrin panjang.",
+  "worldScreenshotShareFailed": "Gagal berkongsi tangkapan skrin: {error}",
+  "@worldScreenshotShareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

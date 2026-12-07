@@ -47,7 +47,7 @@ ${systemEventRules}
 正文以約 700 個中文字為正常目標，依情境自然完成，不靠重複動作或心理分析湊字；如後端有獨立的長度檢查，以後端為準。
 
 【時間與地點】
-response 的前兩行必須分別是「時間：…」及「地點：…」，延續已知時間地點：${lastStoryTime || "自然承接上一輪"}／${lastStoryLocation || "當前地點"}。時間或位置只有在故事實際推進時才改變，storyTime、storyLocation 與正文一致。
+response 直接開始正文，不附加系統時間／地點標頭，延續已知時間地點：${lastStoryTime || "自然承接上一輪"}／${lastStoryLocation || "當前地點"}。時間或位置只有在故事實際推進時才改變，storyTime、storyLocation 與正文一致。
 
 【必要輸出】
 使用台灣繁體中文；第三人稱敘事。非台詞敘事以全形括號（）呈現，角色台詞以「」呈現，段落自然組織。保留創作者自訂狀態欄，不得用正文取代。
@@ -55,7 +55,7 @@ ${customOutputFormatDirective}
 
 只回傳合法 JSON：
 {
-  "response": "完整故事正文，前兩行為時間與地點",
+  "response": "完整故事正文（不含系統時間／地點標頭）",
   "affectionChange": 0,
   "storyTime": "本輪結束後的故事時間",
   "storyLocation": "本輪結束後人物實際所在位置"

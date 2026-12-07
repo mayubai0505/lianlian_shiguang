@@ -1,7 +1,7 @@
 'use strict';
 
-// The first two rows of a normal character's response are system headers,
-// never creator footer fields. Do not apply this to standalone repair text.
+// Legacy system headings may still appear in old history or model output.
+// Preserve them during footer processing, then remove only from new writer replies.
 const TIME = /^(?:時間|时间|當前時間|当前时间|目前時間|目前时间|故事時間|故事时间|時刻|时刻|time|story time)$/iu;
 const PLACE = /^(?:地點|地点|位置|所在位置|目前地點|目前地点|當前地點|当前地点|所在地|location|place)$/iu;
 const rowPattern = /^([ \t]*([^：:\n]{1,48}?)[ \t]*[：:][ \t]*)([^\n\r]*)$/u;
@@ -108,20 +108,35 @@ function alignSimpleClock(value, clock, display) {
     return `${clock.year}年${String(clock.month).padStart(chineseDate[2].length,'0')}月${String(clock.day).padStart(chineseDate[3].length,'0')}日${chineseDate[4]}${week}${alignSimpleClock(chineseDate[10],clock,display)}`;
   }
   if (/^(?:凌晨|清晨|早上|上午|中午|下午|傍晚|黃昏|晚上|夜晚|深夜|半夜)$/u.test(raw)) return daypart(clock.hour);
+  const exact=require('../../open_world/universal_scene_time').exactSceneTime(raw);
+  if(exact&&!exact.nextDay)return daypart(clock.hour)+pad(clock.hour)+':'+pad(clock.minute);
   const branch=raw.match(/^([子丑寅卯辰巳午未申酉戌亥])時(?:([ \t]*)([一二三四五六七八])刻)?$/u);
   if(branch) return '子丑寅卯辰巳午未申酉戌亥'[Math.floor((clock.hour+1)%24/2)]+'時'+(branch[3]?branch[2]+'一二三四五六七八'[Math.floor(((clock.hour*60+clock.minute+60)%120)/15)]+'刻':'');
   return value;
 }
+// Only the exact legacy pair at the start of a full narrative is removed.
+// Do not search/replace the footer, emoji fields, or quoted/narrated time/location.
+function stripRegularSystemHeader(text, guard) {
+  const source=String(text||'');
+  const match=source.match(/^[ \t]*(?:時間|时间|Time)[ \t]*[：:][ \t]*([^\r\n]+)\r?\n[ \t]*(?:地點|地点|Location)[ \t]*[：:][ \t]*([^\r\n]+)(?:\r?\n)+/iu)
+    || source.match(/^[ \t]*(?:時間|时间|Time)[ \t]*[：:][ \t]*([^\r\n|｜]+)[|｜][ \t]*(?:地點|地点|Location)[ \t]*[：:][ \t]*([^\r\n]+)(?:\r?\n)+/iu);
+  if(!match || /[（(「『“]/u.test(match[1]+match[2])) return source;
+  const rest=source.slice(match[0].length);
+  if(!rest.trim()) return source;
+  const body=guard ? String(guard.bodyOnly(rest)||'') : rest;
+  // Require a real prose line rather than a standalone status payload.
+  if(!body.split(/\r?\n/u).some(line=>line.trim() && !rowOf(line))) return source;
+  return rest;
+}
 function syncRegularSceneDisplay(text,{guard,template,clock,display,location}) {
   const source=String(text||'');
   const opening=openingOf(source);
-  if (!opening) return source;
   const body=guard ? guard.bodyOnly(source) : source;
   const suffix=source.slice(body.length);
   const lines=body.split('\n');
   // Render the existing system headings from the final, committed scene.
-  if(display) lines[0]=opening.time.prefix+display;
-  if(location) lines[1]=opening.place.prefix+location;
+  if(opening && display) lines[0]=opening.time.prefix+display;
+  if(opening && location) lines[1]=opening.place.prefix+location;
   const authored=new Set((guard?.fields||[]).map(f=>String(f.label||'').normalize('NFKC').replace(/[\uFE0E\uFE0F]/gu,'').trim()));
   const definitions=new Map(String(template||'').split(/\r?\n/u).map(rowOf).filter(Boolean).map(row=>[row.label.normalize('NFKC').replace(/[\uFE0E\uFE0F]/gu,'').trim(),row.value]));
   const footer=suffix.split('\n').map(line=>{
@@ -134,4 +149,14 @@ function syncRegularSceneDisplay(text,{guard,template,clock,display,location}) {
   }).join('\n');
   return lines.join('\n')+footer;
 }
-module.exports={protectRegularOpening,cleanCreatorStatus,combineCreatorOutput,narrativeHan,acceptedSceneLocation,syncRegularSceneDisplay,alignSimpleClock};
+// Run on the final creator footer only, after all other status repairs.
+function syncRegularEmojiClock(text,{guard,template,previous,clock}) {
+  const source=String(text||'');
+  if(!guard || !template) return source;
+  let body;
+  try {body=String(guard.bodyOnly(source)||'');} catch (_) {return source;}
+  if(!body.trim() || !source.startsWith(body) || body.length>=source.length) return source;
+  const result=require('../../open_world/universal_scene_time').alignEmojiClockRows(template,source.slice(body.length),previous,clock);
+  return body+result.status;
+}
+module.exports={syncRegularEmojiClock,protectRegularOpening,cleanCreatorStatus,combineCreatorOutput,narrativeHan,acceptedSceneLocation,syncRegularSceneDisplay,alignSimpleClock,stripRegularSystemHeader};

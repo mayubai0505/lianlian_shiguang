@@ -68,14 +68,12 @@ function buildStoryPrompt(context) {
         - 不要用重複的視線、呼吸、喉結、指尖、低笑或環境光線灌篇幅。
 
         【時間與場景】
-        - response 前兩行固定：
-          時間：${lastStoryTime || "根據當前情境自然承接"}
-          地點：${lastStoryLocation || "當前地點"}
+        - response 直接開始正文，不附加系統時間／地點標頭。故事時間參考：${lastStoryTime || "根據當前情境自然承接"}；場景參考：${lastStoryLocation || "當前地點"}。
         - 沒有真正發生時間流逝或移動時，不要憑空跳時間或地點。
         - storyTime / storyLocation 是本輪結束後的最新故事狀態。
 
         【排版】
-        - 第一行以外，非台詞敘事使用全形括號（）。
+        - 非台詞敘事使用全形括號（）。
         - 角色台詞使用「」並自然分段。
         - 不得替玩家補出「」中的新台詞。
         - 正文至少 300 個中文字。

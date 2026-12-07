@@ -14506,4 +14506,59 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get sharedWorkReadFailed =>
       'ไม่สามารถโหลดผลงานได้ในขณะนี้ โปรดลองใหม่ภายหลัง';
+
+  @override
+  String get memoryRoomNotCreated =>
+      'ยังไม่ได้สร้างห้องแชท จึงไม่สามารถโหลดความทรงจำได้';
+
+  @override
+  String get memoryRoomOwnerMismatch =>
+      'ห้องแชทไม่ตรงกับผู้เล่นหรือตัวละครปัจจุบัน จึงไม่สามารถโหลดความทรงจำได้';
+
+  @override
+  String get memoryProfileSyncing =>
+      'กำลังซิงค์โปรไฟล์ Shiguang โปรดกลับไปที่ห้องแชทแล้วเปิดหน้านี้อีกครั้ง';
+
+  @override
+  String get memoryProfileNotBound =>
+      'ห้องแชทนี้ยังไม่ได้เชื่อมโยงกับโปรไฟล์ Shiguang จึงไม่สามารถตรวจสอบขอบเขตความทรงจำได้';
+
+  @override
+  String get memoryProfileUnverified =>
+      'ไม่สามารถตรวจสอบโปรไฟล์ Shiguang ปัจจุบันได้ โปรดกลับไปที่ห้องแชทและเลือกโปรไฟล์อีกครั้ง';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature ยังไม่ได้เชื่อมต่อกับระบบหลังบ้าน ขณะนี้เป็นเพียงตัวอย่างหน้าจอแชท';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst =>
+      'โปรดส่งข้อความที่กำลังพิมพ์ก่อนเริ่มฉาก';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return 'ลบบทสนทนาแล้ว $count ส่วน';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name (ต่อ)';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue => 'ไม่มีบทสนทนาที่จะส่งออก';
+
+  @override
+  String get worldScreenshotTooLong =>
+      'บทสนทนาที่เลือกยาวเกินไป โปรดเลือกให้น้อยลงแล้วลองจับภาพหน้าจออีกครั้ง';
+
+  @override
+  String get worldScreenshotEncodeFailed =>
+      'ไม่สามารถเข้ารหัสภาพหน้าจอแบบยาวได้';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return 'ไม่สามารถแชร์ภาพหน้าจอได้: $error';
+  }
 }

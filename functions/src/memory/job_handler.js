@@ -1,4 +1,5 @@
 'use strict';
+const rollback=require('./story_rollback');
 // Background memory_jobs handler. Preserve the legacy processing and error semantics.
 function createMemoryJobHandler({FieldValue, db, savePlayerMemoryIfNeeded}) {
   return async (event) => {
@@ -156,6 +157,7 @@ function createMemoryJobHandler({FieldValue, db, savePlayerMemoryIfNeeded}) {
                 if (!room.exists || roomData.userId !== userId || String(roomData.characterId || '') !== characterId) {
                     throw new Error('MEMORY_SESSION_SCOPE_MISMATCH');
                 }
+                if(rollback.revision(roomData)!==rollback.revision(jobData)){await jobRef.set({status:'skipped',errorCode:'STORY_ROLLED_BACK',completedAt:FieldValue.serverTimestamp()},{merge:true});return;}
                 const source = await sessionRef.collection('messages').doc(sourceMessageId).get();
                 if (!source.exists) {
                     await jobRef.set({status:'skipped', errorCode:'SOURCE_REMOVED',completedAt:FieldValue.serverTimestamp()},{merge:true});
@@ -163,6 +165,7 @@ function createMemoryJobHandler({FieldValue, db, savePlayerMemoryIfNeeded}) {
                 }
                 const data = source.data() || {};
                 assistantMessage = String(data.text || '');
+                let pairEdited=Boolean(data.editedAt);
                 sourceTimestamp = data.timestamp || sourceTimestamp;
                 sourceHashes.assistant = require('crypto').createHash('sha256').update(assistantMessage).digest('hex');
                 if (userMessageId) {
@@ -171,7 +174,13 @@ function createMemoryJobHandler({FieldValue, db, savePlayerMemoryIfNeeded}) {
                         await jobRef.set({status:'skipped',errorCode:'USER_SOURCE_REMOVED',completedAt:FieldValue.serverTimestamp()},{merge:true});
                         return;
                     }
-                    sourceHashes.user = require('crypto').createHash('sha256').update(String(userSource.data()?.text || '')).digest('hex');
+                    const liveUserText=String(userSource.data()?.text||'');
+                    if(userSource.data()?.editedAt)pairEdited=true;
+                    sourceHashes.user = require('crypto').createHash('sha256').update(liveUserText).digest('hex');
+                }
+                if(pairEdited){
+                    await jobRef.set({status:'skipped',errorCode:'SOURCE_EDITED',completedAt:FieldValue.serverTimestamp()},{merge:true});
+                    return;
                 }
             }
             const savedMemory =
@@ -187,7 +196,8 @@ function createMemoryJobHandler({FieldValue, db, savePlayerMemoryIfNeeded}) {
                     chatMode,
                     assistantMessage,
                     recentHistory: jobData.recentHistory || [],
-                    sourceMessageId, userMessageId, sourceTimestamp, sourceHashes,
+                    personContext: jobData.personContext || {},
+                    sourceMessageId, userMessageId, sourceTimestamp, sourceHashes, storyRollbackRevision:rollback.revision(jobData),
                     abortController: null,
                 });
 

@@ -14578,4 +14578,59 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sharedWorkReadFailed =>
       'Unable to load this work right now. Please try again later.';
+
+  @override
+  String get memoryRoomNotCreated =>
+      'The chat room has not been created yet. Memories cannot be loaded.';
+
+  @override
+  String get memoryRoomOwnerMismatch =>
+      'This chat room does not match the current player or character. Memories cannot be loaded.';
+
+  @override
+  String get memoryProfileSyncing =>
+      'Your Shiguang Profile is syncing. Return to the chat room and open this page again.';
+
+  @override
+  String get memoryProfileNotBound =>
+      'No Shiguang Profile is linked to this chat room. The memory scope cannot be verified.';
+
+  @override
+  String get memoryProfileUnverified =>
+      'The current Shiguang Profile cannot be verified. Return to the chat room and select it again.';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature is not connected to the backend yet. This is a preview of the chat interface.';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst =>
+      'Send your current draft before starting a scene.';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return 'Deleted $count dialogue segments.';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name (cont.)';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue => 'There is no dialogue to export.';
+
+  @override
+  String get worldScreenshotTooLong =>
+      'The selected dialogue is too long. Select fewer segments and try capturing it again.';
+
+  @override
+  String get worldScreenshotEncodeFailed =>
+      'Failed to encode the long screenshot.';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return 'Unable to share screenshot: $error';
+  }
 }

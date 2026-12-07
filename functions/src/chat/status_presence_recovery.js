@@ -16,8 +16,35 @@ const emojiDirective = /^\s*(\p{Extended_Pictographic}(?:[\uFE0E\uFE0F]|\u200D\p
 function createStatusPresencePlan(template, originalGuard) {
   const source = String(template || '').trim();
   if (!source) return null;
-  const guard = originalGuard || createCustomStatusGuard(source);
+  const guard = originalGuard || createCustomStatusGuard(String(template || ''));
   const fields = guard.fields.filter(f => !f.optional && safeLabel(f.label));
+  // A recognized gated section does not disable rescue of independent public
+  // rows. Never send the gated section or its instructions to a repair model.
+  // Any additional unrecognized directive still fails closed.
+  if (guard.visibilityPolicy?.sections.length) {
+    const sections=guard.visibilityPolicy.sections;
+    const allowed=new Map(fields.map(f=>[f.label.trim(),f]));
+    const rows=[]; const seen=new Set();
+    for (const [index,raw] of String(template || '').split(/\r?\n/u).entries()) {
+      const section=sections.find(s=>index>=s.directiveIndex && index<s.endIndex);
+      if(section){
+        if(index!==section.directiveIndex && /(?:全部|所有|整個|整份|整體|其他|其餘|all|entire).{0,30}(?:隱藏|不顯示|不輸出|hide|omit)/iu.test(raw))return null;
+        continue;
+      }
+      const line=raw.trim();
+      if (!line || /^[-─━—=_*]+$/u.test(line) || /^【[^】]{0,48}狀態欄】$/u.test(line)) continue;
+      const match=line.match(emojiDirective)||line.match(explicitRow);
+      if (!match || !allowed.has(match[1].trim()) || VISIBILITY.test(withoutMandatoryOmission(line)) || GLOBAL_VISIBILITY.test(line)) return null;
+      if(seen.has(match[1].trim()))return null;
+      seen.add(match[1].trim()); rows.push(line);
+    }
+    if (!rows.length || seen.size!==allowed.size) return null;
+    const repairTemplate=rows.join('\n');
+    const repairGuard=createCustomStatusGuard(repairTemplate);
+    const fixed=repairGuard.fields.filter(f=>!f.optional&&safeLabel(f.label));
+    if(!fixed.length)return null;
+    return {template:repairTemplate,guard:repairGuard,fields:fixed,mixed:true};
+  }
   if (!VISIBILITY.test(withoutMandatoryOmission(source))) {
     if (!fields.length) return null;
     return {template:source, guard, fields, mixed:false};

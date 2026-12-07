@@ -7625,5 +7625,46 @@
   "sharedWorkAndroidHint": "เปิดผลงานในแอปที่ติดตั้งแล้ว หรือติดตั้งจาก Google Play",
   "sharedWorkGooglePlay": "เปิด Google Play",
   "sharedWorkDownloadApp": "ดาวน์โหลดแอป Lianlian Shiguang",
-  "sharedWorkReadFailed": "ไม่สามารถโหลดผลงานได้ในขณะนี้ โปรดลองใหม่ภายหลัง"
+  "sharedWorkReadFailed": "ไม่สามารถโหลดผลงานได้ในขณะนี้ โปรดลองใหม่ภายหลัง",
+  "memoryRoomNotCreated": "ยังไม่ได้สร้างห้องแชท จึงไม่สามารถโหลดความทรงจำได้",
+  "memoryRoomOwnerMismatch": "ห้องแชทไม่ตรงกับผู้เล่นหรือตัวละครปัจจุบัน จึงไม่สามารถโหลดความทรงจำได้",
+  "memoryProfileSyncing": "กำลังซิงค์โปรไฟล์ Shiguang โปรดกลับไปที่ห้องแชทแล้วเปิดหน้านี้อีกครั้ง",
+  "memoryProfileNotBound": "ห้องแชทนี้ยังไม่ได้เชื่อมโยงกับโปรไฟล์ Shiguang จึงไม่สามารถตรวจสอบขอบเขตความทรงจำได้",
+  "memoryProfileUnverified": "ไม่สามารถตรวจสอบโปรไฟล์ Shiguang ปัจจุบันได้ โปรดกลับไปที่ห้องแชทและเลือกโปรไฟล์อีกครั้ง",
+  "worldFeaturePreviewNotice": "{feature} ยังไม่ได้เชื่อมต่อกับระบบหลังบ้าน ขณะนี้เป็นเพียงตัวอย่างหน้าจอแชท",
+  "@worldFeaturePreviewNotice": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "worldSceneSendDraftFirst": "โปรดส่งข้อความที่กำลังพิมพ์ก่อนเริ่มฉาก",
+  "worldDialogueSegmentsDeleted": "ลบบทสนทนาแล้ว {count} ส่วน",
+  "@worldDialogueSegmentsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "worldScreenshotContinued": "{name} (ต่อ)",
+  "@worldScreenshotContinued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worldScreenshotNoDialogue": "ไม่มีบทสนทนาที่จะส่งออก",
+  "worldScreenshotTooLong": "บทสนทนาที่เลือกยาวเกินไป โปรดเลือกให้น้อยลงแล้วลองจับภาพหน้าจออีกครั้ง",
+  "worldScreenshotEncodeFailed": "ไม่สามารถเข้ารหัสภาพหน้าจอแบบยาวได้",
+  "worldScreenshotShareFailed": "ไม่สามารถแชร์ภาพหน้าจอได้: {error}",
+  "@worldScreenshotShareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }
