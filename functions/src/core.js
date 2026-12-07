@@ -7887,6 +7887,19 @@ if (sessionId) {
         }
         finalResponseText = cleanDisplayText;
     }
+    // REGULAR_STATUS_FOOTER_DEDUP_V1: final display-only dedupe before persistence.
+    if (supportsCustomStatusBar && !hasConfidentialLeak) {
+        const savedClock = isRegularStoryClockMode ? regularClockAuthority.parseStored(finalStoryTime) : null;
+        const deduped = require('./chat/regular_status_dedupe').dedupeRegularStatusFooter(cleanDisplayText, {
+            template: customOutputFormat, guard: customStatusGuard,
+            clock: savedClock ? localStoryClock(savedClock) : null,
+        });
+        if (deduped !== cleanDisplayText) {
+            cleanDisplayText = deduped;
+            finalResponseText = deduped;
+            console.info('REGULAR_STATUS_FOOTER_DEDUP_V1', {chatMode, changed:true});
+        }
+    }
     // Inspect the completed visible reply, including repaired status, before
     // any atomic billing/write. Do not remove isolated numbered story headings.
     if (isRegularStoryClockMode && isChinesePlanningOutlineLeak(cleanDisplayText)) {

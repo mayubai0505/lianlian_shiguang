@@ -58,39 +58,37 @@ class _WorldProfilePageState extends State<_WorldProfilePage> {
   List<Map<String, dynamic>> _profiles = [];
   String? _currentRoomProfileId;
   String? _editingProfileId;
+  String? _pendingCreateProfileId;
 
-  // 檔案清單全帳號共用；各世界只儲存自己的選取狀態。
-  // 後端目前只接受 nickname/identity，完整欄位組成 identity 傳給 AI。
-  Future<void> _syncWorldProfile(Map<String, dynamic>? profile) async {
-    final nickname = (profile?['name'] ?? '').toString().trim();
-    final sections = <String>[
-      if ((profile?['height'] ?? '').toString().trim().isNotEmpty)
-        '身高：${profile!['height']}',
-      if ((profile?['appearance'] ?? '').toString().trim().isNotEmpty)
-        '外貌：${profile!['appearance']}',
-      if ((profile?['occupation'] ?? '').toString().trim().isNotEmpty)
-        '職業：${profile!['occupation']}',
-      if ((profile?['intro'] ?? '').toString().trim().isNotEmpty)
-        '關於這個我：${profile!['intro']}',
-    ];
-    if (nickname.length > 40) {
-      throw StateError(AppLocalizations.of(context)!.world_profile_name_too_long1);
-    }
-    final identity = sections.join('\n');
-    if (identity.length > 2000) {
-      throw StateError(AppLocalizations.of(context)!.world_profile_identity_too_long1);
-    }
-    await FirebaseFunctions.instanceFor(region: 'asia-east1')
+  // 帳號檔案與世界聊天室綁定在同一個後端交易完成。
+  Future<Map<String, dynamic>> _syncWorldProfile(
+    Map<String, dynamic>? profile, {
+    required String operation,
+  }) async {
+    final response = await FirebaseFunctions.instanceFor(region: 'asia-east1')
         .httpsCallable('worldPrivateTest',
         options: HttpsCallableOptions(timeout: const Duration(seconds: 60)))
         .call({
-      'worldId': widget.worldId, if (widget.sessionId != null) 'sessionId': widget.sessionId,
-      'action': 'saveProfile',
-      'nickname': nickname,
-      'identity': identity,
-      if (profile != null) 'profileId': profile['id'],
-      if (profile?['gender'] != null) 'gender': profile!['gender'],
+      'worldId': widget.worldId,
+      if (widget.sessionId != null) 'sessionId': widget.sessionId,
+      'action': 'saveProfileAtomic',
+      'profileMutation': {
+        'operation': operation,
+        if (profile != null) 'profileId': profile['id']?.toString(),
+        if (operation == 'create' || operation == 'edit') 'profile': profile,
+      },
     });
+    final result = Map<String, dynamic>.from(response.data as Map);
+    if (result['ok'] != true || result['profileMutationApplied'] != true) {
+      throw StateError('World profile transaction not confirmed');
+    }
+    return result;
+  }
+
+  // Do not expose callable exceptions or stack traces in a player toast.
+  String _profileError(AppLocalizations l10n, Object error) {
+    debugPrint('World profile operation failed: ${error is FirebaseFunctionsException ? error.code : error.runtimeType}');
+    return l10n.common_operation_failed_retry;
   }
 
   @override
@@ -182,10 +180,25 @@ class _WorldProfilePageState extends State<_WorldProfilePage> {
         selectedId = roomProfiles['world_${widget.worldId}']?.toString();
       }
 
-      if (!mounted) return;
+      // The room, not the world-wide last-selection hint, is authoritative.
+      if (widget.sessionId != null) {
+        selectedId = null;
+        try {
+          final response = await FirebaseFunctions.instanceFor(region: 'asia-east1')
+              .httpsCallable('worldPrivateTest',
+                  options: HttpsCallableOptions(timeout: const Duration(seconds: 60)))
+              .call({'worldId': widget.worldId, 'sessionId': widget.sessionId, 'action': 'loadProfile'});
+          final result = Map<String, dynamic>.from(response.data as Map);
+          final profile = result['profile'];
+          selectedId = profile is Map ? profile['profileId']?.toString() : null;
+        } catch (error) {
+          debugPrint('World room profile load failed: ${error is FirebaseFunctionsException ? error.code : error.runtimeType}');
+        }
+      }
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != user.uid) return;
       setState(() {
         _profiles = loadedProfiles;
-        _currentRoomProfileId = selectedId;
+        _currentRoomProfileId = loadedProfiles.any((p) => p['id']?.toString() == selectedId) ? selectedId : null;
         _isLoading = false;
         // 全帳號完全沒有檔案時，直接引導建立第一份。
         _isEditingView = loadedProfiles.isEmpty;
@@ -198,6 +211,7 @@ class _WorldProfilePageState extends State<_WorldProfilePage> {
 
   void _startCreate() {
     _editingProfileId = null;
+    _pendingCreateProfileId = null;
     _profileGender = 'unset';
     _profileNameController.clear();
     _nameController.clear();
@@ -209,6 +223,7 @@ class _WorldProfilePageState extends State<_WorldProfilePage> {
   }
 
   void _startEdit(Map<String, dynamic> profile) {
+    _pendingCreateProfileId = null;
     final l10n = AppLocalizations.of(context)!;
     _editingProfileId = profile['id']?.toString();
     _profileGender = _profileGenderCode(profile['gender']);
@@ -225,84 +240,68 @@ class _WorldProfilePageState extends State<_WorldProfilePage> {
 
   Future<void> _saveProfile() async {
     final l10n = AppLocalizations.of(context)!;
-
+    if (_isSaving) return;
     if (_profileNameController.text.trim().isEmpty) {
-      ToastUtils.showCenterToast(
-        context,
-        l10n.profileNameEmptyWarning,
-        isError: true,
-      );
+      ToastUtils.showCenterToast(context, l10n.profileNameEmptyWarning, isError: true);
       return;
     }
-
-    if (_editingProfileId == null && _profiles.length >= 10) return;
-
+    final editingId = _editingProfileId;
+    if (editingId == null && _pendingCreateProfileId == null && _profiles.length >= 10) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
-
+    final nickname = _nameController.text.trim();
+    final height = _heightController.text.trim();
+    final appearance = _appearanceController.text.trim();
+    final occupation = _occupationController.text.trim();
+    final intro = _personalityController.text.trim();
+    final identity = [
+      if (height.isNotEmpty) '身高：$height',
+      if (appearance.isNotEmpty) '外貌：$appearance',
+      if (occupation.isNotEmpty) '職業：$occupation',
+      if (intro.isNotEmpty) '關於這個我：$intro',
+    ].join('\n');
+    if (nickname.runes.length > 40 || identity.runes.length > 2000) {
+      ToastUtils.showCenterToast(context, nickname.runes.length > 40
+          ? l10n.world_profile_name_too_long1 : l10n.world_profile_identity_too_long1,
+          isError: true);
+      return;
+    }
+    // Allocate only an ID locally. Reuse it when retrying an uncertain create response.
+    final selectedProfileId = editingId ?? (_pendingCreateProfileId ??=
+        FirebaseFirestore.instance.collection('users').doc().id);
     setState(() => _isSaving = true);
-
     try {
       final newProfile = <String, dynamic>{
-        'id': _editingProfileId ??
-            DateTime.now().millisecondsSinceEpoch.toString(),
-        // 不再寫入 characterId：拾光檔案改為所有角色共用。
+        'id': selectedProfileId,
         'profileName': _profileNameController.text.trim(),
-        'name': _nameController.text.trim(),
+        'name': nickname,
         if (_profileGender != null) 'gender': _profileGender,
-        'height': _heightController.text.trim(),
-        'appearance': _appearanceController.text.trim(),
-        'occupation': _occupationController.text.trim(),
-        'intro': _personalityController.text.trim(),
-        'updatedAt': DateTime.now().toIso8601String(),
+        'height': height,
+        'appearance': appearance,
+        'occupation': occupation,
+        'intro': intro,
       };
-
-      final selectedProfileId = newProfile['id'] as String;
-      await _syncWorldProfile(newProfile);
-      final userRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
-      final updatedProfiles = await FirebaseFirestore.instance.runTransaction<List<Map<String, dynamic>>>((tx) async {
-        final snapshot = await tx.get(userRef);
-        final data = snapshot.data() ?? <String, dynamic>{};
-        final profiles = List<Map<String, dynamic>>.from(data['profiles'] ?? const []);
-        if (_editingProfileId != null) {
-          final index = profiles.indexWhere((p) => p['id']?.toString() == _editingProfileId);
-          if (index == -1) throw StateError('This identity no longer exists');
-          profiles[index] = newProfile;
-        } else {
-          if (profiles.length >= 10) throw StateError('Profile limit reached');
-          profiles.add(newProfile);
-        }
-        final rawRooms = data['roomProfiles'];
-        final rooms = rawRooms is Map ? Map<String, dynamic>.from(rawRooms) : <String, dynamic>{};
-        rooms['world_${widget.worldId}'] = selectedProfileId;
-        tx.set(userRef, {
-          'profiles': profiles,
-          'profileSchemaVersion': 2,
-          'hasHandledProfileIntro': true,
-          'hasSkippedProfile': true,
-          'roomProfiles': rooms,
-        }, SetOptions(merge: true));
-        return profiles;
-      });
-
-      if (!mounted) return;
+      final result = await _syncWorldProfile(newProfile,
+          operation: editingId == null ? 'create' : 'edit');
+      final profiles = (result['profiles'] as List)
+          .map((item) => Map<String, dynamic>.from(item as Map)).toList();
+      if (result['selectedProfileId'] != selectedProfileId) {
+        throw StateError('World profile binding not confirmed');
+      }
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != user.uid) return;
       setState(() {
-        _profiles = updatedProfiles;
+        _profiles = profiles;
         _currentRoomProfileId = selectedProfileId;
         _editingProfileId = null;
-        _isEditingView = false; // 儲存後回到拾光檔案列表頁
-        _isSaving = false;
+        _pendingCreateProfileId = null;
+        _isEditingView = false;
       });
-
       widget.onSaved();
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _isSaving = false);
-      ToastUtils.showCenterToast(
-        context,
-        l10n.profileSaveError(e.toString()),
-        isError: true,
-      );
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != user.uid) return;
+      ToastUtils.showCenterToast(context, l10n.profileSaveError(_profileError(l10n, e)), isError: true);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
@@ -310,60 +309,30 @@ class _WorldProfilePageState extends State<_WorldProfilePage> {
     final l10n = AppLocalizations.of(context)!;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || _isSaving) return;
-
-    // 再次點擊目前已選中的檔案 = 取消套用個人檔案
-    final bool isDeselecting = _currentRoomProfileId == profileId;
-    final String? previousProfileId = _currentRoomProfileId;
-
-    setState(() {
-      _currentRoomProfileId = isDeselecting ? null : profileId;
-      _isSaving = true;
-    });
-
+    final isDeselecting = _currentRoomProfileId == profileId;
+    setState(() => _isSaving = true);
     try {
       final chosen = isDeselecting ? null : _profiles.firstWhere(
-              (item) => item['id']?.toString() == profileId);
-      await _syncWorldProfile(chosen);
-
-      final userDoc = FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid);
-
-      if (isDeselecting) {
-        // 取消時移除目前聊天室的 profile 綁定，
-        // 不刪除 profile 本身，之後仍可再次選取。
-        await userDoc.update({
-          'roomProfiles.${'world_${widget.worldId}'}': FieldValue.delete(),
-        });
-      } else {
-        try {
-          await userDoc.update({
-            'roomProfiles.${'world_${widget.worldId}'}': profileId,
-          });
-        } catch (_) {
-          await userDoc.set({
-            'roomProfiles': {'world_${widget.worldId}': profileId},
-          }, SetOptions(merge: true));
-        }
+          (item) => item['id']?.toString() == profileId);
+      final result = await _syncWorldProfile(chosen,
+          operation: isDeselecting ? 'clear' : 'select');
+      final profiles = (result['profiles'] as List)
+          .map((item) => Map<String, dynamic>.from(item as Map)).toList();
+      final selectedId = result['selectedProfileId']?.toString();
+      if (selectedId != (isDeselecting ? null : profileId)) {
+        throw StateError('World profile binding not confirmed');
       }
-
-      if (!mounted) return;
-      setState(() => _isSaving = false);
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != user.uid) return;
+      setState(() {
+        _profiles = profiles;
+        _currentRoomProfileId = selectedId;
+      });
       widget.onSaved();
     } catch (e) {
-      if (!mounted) return;
-
-      // 儲存失敗就還原畫面上的原始選取狀態
-      setState(() {
-        _currentRoomProfileId = previousProfileId;
-        _isSaving = false;
-      });
-
-      ToastUtils.showCenterToast(
-        context,
-        l10n.profileSwitchError(e.toString()),
-        isError: true,
-      );
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != user.uid) return;
+      ToastUtils.showCenterToast(context, l10n.profileSwitchError(_profileError(l10n, e)), isError: true);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
@@ -409,7 +378,7 @@ class _WorldProfilePageState extends State<_WorldProfilePage> {
       });
       widget.onSaved();
     } catch (e) {
-      if (mounted) ToastUtils.showCenterToast(context, '${l10n.delete_failed_msg}: $e', isError: true);
+      if (mounted) ToastUtils.showCenterToast(context, '${l10n.delete_failed_msg}: ${_profileError(l10n, e)}', isError: true);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

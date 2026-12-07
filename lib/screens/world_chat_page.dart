@@ -273,7 +273,10 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
       // 若 Firestore 已有本機磁碟快取，可在網路回覆前直接顯示。
       unawaited(_restoreFirestoreCachedRoom());
     }
-    _run('load');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _run('load');
+    });
   }
 
   void _applyCachedRoom(Map<String, dynamic> data) {

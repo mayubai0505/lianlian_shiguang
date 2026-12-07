@@ -1053,7 +1053,7 @@ exports.worldPrivateTest = onCall({
   if (!/^[\w-]{1,160}$/.test(worldId)) {
     throw new HttpsError('invalid-argument', '世界觀 ID 不正確');
   }
-  if (!['newRoom','load','send','edit','delete','editSegment','deleteSegment','deleteSelection','renameRoom','pinRoom','deleteRoom','loadProfile','saveProfile','loadStatus','saveStatus','activateScene','clearScene','loadScenes','saveCustomScene','deleteCustomScene','interact','regenerate','continue','cancel','resetMemory'].includes(action)) {
+  if (!['newRoom','load','send','edit','delete','editSegment','deleteSegment','deleteSelection','renameRoom','pinRoom','deleteRoom','loadProfile','saveProfile','saveProfileAtomic','loadStatus','saveStatus','activateScene','clearScene','loadScenes','saveCustomScene','deleteCustomScene','interact','regenerate','continue','cancel','resetMemory'].includes(action)) {
     throw new HttpsError('invalid-argument', '不支援的操作');
   }
   if (action === 'send' && (!rawMessage || rawMessage.length > 2500)) {
@@ -1271,7 +1271,7 @@ exports.worldPrivateTest = onCall({
     });
   }
   // 玩家專屬拾光檔案與世界狀態欄設定；由伺服器檢查房間擁有權。
-  if (['loadProfile','saveProfile','loadStatus','saveStatus'].includes(action)) {
+  if (['loadProfile','saveProfile','saveProfileAtomic','loadStatus','saveStatus'].includes(action)) {
     const snap = await room.get();
     if (!snap.exists || snap.data()?.userId !== uid || snap.data()?.worldId !== worldId)
       throw new HttpsError('permission-denied','沒有設定這個世界房間的權限');
@@ -1281,6 +1281,11 @@ exports.worldPrivateTest = onCall({
       return {profile: Object.fromEntries(Object.entries(profile).filter(([,v])=>v!==undefined))};
     }
     if (action === 'loadStatus') return {statusSettings: snap.data()?.statusSettings || {}, statusBarEnabled: snap.data()?.statusBarEnabled !== false};
+    if (action === 'saveProfileAtomic') {
+      return await require('./world_profile_atomic').saveWorldProfileAtomic({
+        db, room, uid, worldId, mutation:payload.profileMutation, HttpsError, FieldValue,
+      });
+    }
     if (action === 'saveProfile') {
       const nickname = String(payload.nickname || '').trim();
       const identity = String(payload.identity || '').trim();

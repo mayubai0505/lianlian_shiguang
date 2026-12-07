@@ -1,0 +1,30 @@
+'use strict';
+const {test}=require('node:test'); const assert=require('node:assert/strict');
+const {prepareMutation,saveWorldProfileAtomic}=require('../open_world/world_profile_atomic');
+class HttpsError extends Error { constructor(code,msg){super(msg);this.code=code;} }
+const profile={profileName:'角色',name:'默語白',height:'160',appearance:'黑髮',occupation:'學生',intro:'喜歡茶',gender:'female'};
+const stored={...profile,id:'old',updatedAt:'old',extra:'keep'};
+const room={userId:'u',worldId:'w'};
+const base={profiles:[stored],roomProfiles:{other:'old',world_other:'old',world_w:'old'},flowerPoints:99};
+function plan(mutation,account=base,r=room){return prepareMutation({mutation,account,room:r,uid:'u',worldId:'w',HttpsError,updatedAt:'new'});}
+const create={operation:'create',profileId:'new',profile};
+const edit={operation:'edit',profileId:'old',profile:{...profile,name:'新人'}};
+const select={operation:'select',profileId:'old'};
+const fail=(f,c)=>assert.throws(f,e=>e.code===c);
+test('create saves full profile and selects same ID',()=>{const p=plan(create); assert.equal(p.profiles.length,2);assert.equal(p.profiles[1].profileName,'角色');assert.equal(p.playerWorldProfile.profileId,'new');assert.equal(p.accountUpdate.roomProfiles.world_w,'new');assert.equal(p.accountUpdate.flowerPoints,undefined);assert.equal(p.playerWorldProfile.gender,'female');});
+test('edit existing preserves ID and other fields',()=>{const p=plan(edit);assert.equal(p.profiles.length,1);assert.equal(p.profiles[0].extra,'keep');assert.equal(p.playerWorldProfile.nickname,'新人');});
+test('retry same create ID does not duplicate',()=>{const p=plan(create);const again=plan(create,{...base,profiles:p.profiles});assert.equal(again.profiles.length,2);assert.equal(again.accountUpdate.profiles,undefined);});
+test('collision with other content cannot overwrite',()=>fail(()=>plan({...create,profileId:'old',profile:{...profile,name:'different'}}),'already-exists'));
+test('new profile maximum checked at server',()=>fail(()=>plan(create,{profiles:Array.from({length:10},(_,i)=>({...stored,id:String(i)}))}),'failed-precondition'));
+test('edit at limit allowed',()=>assert.equal(plan(edit,{profiles:[stored,...Array.from({length:10},(_,i)=>({...stored,id:String(i)}))]}).profiles.length,11));
+test('missing edit cannot recreate deleted profile',()=>fail(()=>plan(edit,{profiles:[]}),'failed-precondition'));
+test('missing selection fails closed',()=>fail(()=>plan(select,{profiles:[]}),'failed-precondition'));
+test('selection uses stored data, not client fields',()=>{const p=plan({...select,profile:{name:'fake'}});assert.equal(p.playerWorldProfile.nickname,stored.name);assert.equal(p.accountUpdate.profiles,undefined);});
+test('clear only clears current world map',()=>{const p=plan({operation:'clear'});assert.deepEqual(p.accountUpdate.roomProfiles,{other:'old',world_other:'old'});assert.deepEqual(p.playerWorldProfile,{nickname:'',identity:''});assert.equal(p.profiles.length,1);});
+test('other owner and other world denied',()=>{fail(()=>plan(create,base,{...room,userId:'other'}),'permission-denied');fail(()=>plan(create,base,{...room,worldId:'other'}),'permission-denied');});
+test('missing owner rejected',()=>fail(()=>plan(create,null),'failed-precondition'));
+test('invalid name, identity, gender rejected',()=>{for(const change of [{name:'x'.repeat(41)},{intro:'x'.repeat(2001)},{gender:'fake'},{profileName:''}]) fail(()=>plan({...create,profile:{...profile,...change}}),'invalid-argument');});
+test('forged profile extra fields ignored',()=>{const p=plan({...create,profile:{...profile,flowerPoints:999,characterId:'other'}});assert.equal(p.profiles[1].flowerPoints,undefined);assert.equal(p.profiles[1].characterId,undefined);});
+test('legacy account without profiles can create first',()=>assert.equal(plan(create,{nickname:'u'}).profiles.length,1));
+test('transaction reads both then writes account and authorized room',async()=>{const writes=[], reads=[];const tx={get:async ref=>{reads.push(ref);return {exists:true,data:()=>ref==='room'?room:base};},update:(ref,data)=>writes.push([ref,data])};const db={collection:()=>({doc:()=> 'account'}),runTransaction:async fn=>fn(tx)};const r=await saveWorldProfileAtomic({db,room:'room',uid:'u',worldId:'w',mutation:create,HttpsError,FieldValue:{serverTimestamp:()=> 'SERVER_TIME'}});assert.deepEqual(reads,['room','account']);assert.equal(writes.length,2);assert.equal(writes[1][1].profileUpdatedAt,'SERVER_TIME');assert.equal(r.profileMutationApplied,true);});
+test('transaction denied before any writes',async()=>{let writes=0;const tx={get:async ref=>({exists:true,data:()=>ref==='room'?{...room,userId:'other'}:base}),update:()=>writes++};const db={collection:()=>({doc:()=> 'account'}),runTransaction:async fn=>fn(tx)};await assert.rejects(saveWorldProfileAtomic({db,room:'room',uid:'u',worldId:'w',mutation:create,HttpsError,FieldValue:{serverTimestamp:()=> 'SERVER_TIME'}}),e=>e.code==='permission-denied');assert.equal(writes,0);});
