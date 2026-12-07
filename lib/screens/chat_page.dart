@@ -5732,6 +5732,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     _pendingRoleAgreement = null;
     final now = DateTime.now();
     final fromPlayer = RoleAgreementCandidateDetector.extractForConfirmation(player, requestId, now);
+    debugPrint(
+        '📞 [AGREEMENT_DEBUG] '
+            'candidateFound=${fromPlayer != null} '
+            'scheduledAt=${fromPlayer?.scheduledAt}'
+    );
     if (fromPlayer != null) {
       await _showRoleAgreementConfirmation(fromPlayer, sessionId);
       return;
@@ -5864,6 +5869,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   }
 
   Future<void> _showRoleAgreementConfirmation(RoleAgreementCandidate candidate, String sessionId) async {
+    debugPrint(
+        '📞 [AGREEMENT_DEBUG] 開啟確認視窗 '
+            'mounted=$mounted '
+            'dialogOpen=$_roleAgreementDialogOpen '
+            'mode=$_currentMode'
+    );
     if (!mounted || _roleAgreementDialogOpen || _currentMode != ChatMode.gemini) return;
     _roleAgreementDialogOpen = true;
     DateTime selectedDateTime = candidate.scheduledAt;
@@ -6960,6 +6971,23 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             });
           }
           // 只在正常閒聊文字回合觸發；不影響非閒聊、重生、繼續或特殊互動。
+          debugPrint(
+              '📞 [AGREEMENT_DEBUG] '
+                  'mounted=$mounted '
+                  'mode=$_currentMode '
+                  'requestMatch=${_activeAiRequestId == clientRequestId} '
+                  'userMatch=${FirebaseAuth.instance.currentUser?.uid == userId} '
+                  'routeCurrent=${_chatRoute?.isCurrent} '
+                  'billingType=$billingType '
+                  'showInChat=$showInChat '
+                  'alreadySaved=$userMessageAlreadySaved '
+                  'isContinue=$isContinue '
+                  'testMode=${requestWidget.isTestMode} '
+                  'hasSession=${_sessionId != null} '
+                  'dialogOpen=$_roleAgreementDialogOpen '
+                  'hasSecret=${secretPrompt != null} '
+                  'hasOverride=${overridePrompt != null}'
+          );
           if (mounted && _activeAiRequestId == clientRequestId &&
               FirebaseAuth.instance.currentUser?.uid == userId &&
               _chatRoute?.isCurrent != false && !isContinue && billingType == 'chat' &&
