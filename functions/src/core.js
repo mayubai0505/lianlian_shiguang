@@ -172,6 +172,7 @@ const {createUpdateRoleAgreementHandler} = require('./agreements/update');
 const {isAiContentFiltered,hasUsableAiContent,isAiTimeoutError} = require('./ai/response_checks');
 
 const openRouterApiKey = defineSecret("OPENROUTER_API_KEY");
+const appleVoipPrivateKey = defineSecret("APPLE_VOIP_APNS_PRIVATE_KEY");
 const elevenLabsApiKey = defineSecret("ELEVENLABS_API_KEY");
 const deepseekApiKey = defineSecret('DEEPSEEK_API_KEY');
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
@@ -261,7 +262,7 @@ exports.cancelRoleAgreement = onCall({
 // 每分鐘掃描到期的約定。Handler 內含 transaction lease、重試與防重複配送。
 exports.dispatchRoleAgreements = onSchedule({
   schedule:'every 1 minutes', region:'us-central1', timeZone:'Etc/UTC',
-  memory:'256MiB', timeoutSeconds:120, maxInstances:1, cpu:'gcf_gen1', concurrency:1, minInstances:0, secrets:[openRouterApiKey],
+  memory:'256MiB', timeoutSeconds:120, maxInstances:1, cpu:'gcf_gen1', concurrency:1, minInstances:0, secrets:[openRouterApiKey, appleVoipPrivateKey],
 }, createRoleAgreementDelivery({db,APP_ID,FieldValue,sendToUserDevices,logger,openRouterApiKey,secureOpenRouterBody}));
 
 const roleAgreementCalls = createRoleAgreementCallHandlers({db,APP_ID,HttpsError,FieldValue,openRouterApiKey,secureOpenRouterBody,logger});

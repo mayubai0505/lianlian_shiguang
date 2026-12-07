@@ -5867,6 +5867,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     if (!mounted || _roleAgreementDialogOpen || _currentMode != ChatMode.gemini) return;
     _roleAgreementDialogOpen = true;
     DateTime selectedDateTime = candidate.scheduledAt;
+    bool timeSelected = !candidate.requiresManualTime;
     String method = 'notification';
     bool saving = false;
     try {
@@ -5887,8 +5888,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.event_outlined),
-                  title: Text(DateFormat('yyyy/MM/dd HH:mm').format(selectedDateTime)),
-                  subtitle: Text(appL10n.role_agreement_confirm_datetime),
+                  title: Text(timeSelected
+                      ? DateFormat('yyyy/MM/dd HH:mm').format(selectedDateTime)
+                      : appL10n.role_agreement_time_pending),
+                  subtitle: Text(timeSelected
+                      ? appL10n.role_agreement_confirm_datetime
+                      : appL10n.role_agreement_edit_datetime),
                   trailing: const Icon(Icons.edit_calendar_outlined),
                   onTap: saving ? null : () async {
                     final day = await showDatePicker(
@@ -5903,7 +5908,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       initialTime: TimeOfDay.fromDateTime(selectedDateTime),
                     );
                     if (time == null || !dialogContext.mounted) return;
-                    refresh(() => selectedDateTime = DateTime(day.year, day.month, day.day, time.hour, time.minute));
+                    refresh(() {
+                      selectedDateTime = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+                      timeSelected = true;
+                    });
                   },
                 ),
                 RadioListTile<String>(
@@ -5928,7 +5936,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 child: Text(appL10n.cancel),
               ),
               FilledButton(
-                onPressed: saving ? null : () async {
+                onPressed: (saving || !timeSelected) ? null : () async {
                   if (!selectedDateTime.isAfter(DateTime.now().add(const Duration(minutes: 1)))) {
                     ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text(appL10n.role_agreement_future_time)));
                     return;
