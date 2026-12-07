@@ -237,6 +237,18 @@ const {createConfirmRoleAgreementHandler} = require('./agreements/confirm');
 const {createCancelRoleAgreementHandler} = require('./agreements/cancel');
 const {createRoleAgreementDelivery} = require('./agreements/delivery');
 const {createRoleAgreementCallHandlers} = require('./agreements/call_handlers');
+const {createRegisterVoipToken} = require('./agreements/voip_tokens');
+
+exports.registerRoleAgreementVoipToken = onCall({
+  region: 'us-central1',
+  timeoutSeconds: 30,
+  memory: '256MiB',
+  maxInstances: 3,
+}, createRegisterVoipToken({
+  db,
+  HttpsError,
+  FieldValue,
+}));
 
 exports.confirmRoleAgreement = onCall({
   region:'us-central1', timeoutSeconds:30, memory:'256MiB', maxInstances:3, secrets:[openRouterApiKey],
