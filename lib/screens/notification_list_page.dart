@@ -15,6 +15,30 @@ import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lianlian_shiguang/l10n/app_l10n.dart';
+// Local labels for the new mailbox operations; existing ARB keys remain unchanged.
+String _mailActionText(BuildContext context, int key) {
+  final locale = Localizations.localeOf(context);
+  final language = locale.languageCode;
+  const labels = <String, List<String>>{
+    'zh_Hant': ['一鍵全部已讀','確定將所有未讀信件標記為已讀？','全部標記為已讀','回覆','輸入回覆內容','送出','回覆已送出','讀取往來紀錄失敗','我','客服','重試','寄送中','操作失敗，請稍後再試'],
+    'zh_Hans': ['一键全部已读','确定将所有未读信件标记为已读？','全部标记为已读','回复','输入回复内容','发送','回复已发送','读取往来记录失败','我','客服','重试','发送中','操作失败，请稍后再试'],
+    'en': ['Mark all as read','Mark every unread message as read?','All marked as read','Reply','Write a reply','Send','Reply sent','Could not load conversation','Me','Support','Retry','Sending','Operation failed. Please try again.'],
+    'ja': ['すべて既読にする','未読のメールをすべて既読にしますか？','すべて既読にしました','返信','返信を入力','送信','返信を送信しました','履歴を読み込めませんでした','自分','サポート','再試行','送信中','操作に失敗しました。もう一度お試しください。'],
+    'ko': ['모두 읽음 표시','읽지 않은 모든 메시지를 읽음으로 표시할까요?','모두 읽음으로 표시했습니다','답장','답장을 입력하세요','보내기','답장을 보냈습니다','대화 기록을 불러오지 못했습니다','나','고객 지원','다시 시도','전송 중','실패했습니다. 다시 시도해 주세요.'],
+    'es': ['Marcar todo como leído','¿Marcar todos los mensajes no leídos como leídos?','Todo marcado como leído','Responder','Escribe una respuesta','Enviar','Respuesta enviada','No se pudo cargar la conversación','Yo','Soporte','Reintentar','Enviando','No se pudo completar. Inténtalo de nuevo.'],
+    'fr': ['Tout marquer comme lu','Marquer tous les messages non lus comme lus ?','Tout est marqué comme lu','Répondre','Écrire une réponse','Envoyer','Réponse envoyée','Impossible de charger la conversation','Moi','Assistance','Réessayer','Envoi en cours','Échec. Veuillez réessayer.'],
+    'pt': ['Marcar tudo como lido','Marcar todas as mensagens não lidas como lidas?','Tudo marcado como lido','Responder','Escreva uma resposta','Enviar','Resposta enviada','Não foi possível carregar a conversa','Eu','Suporte','Tentar novamente','Enviando','Falha na operação. Tente novamente.'],
+    'id': ['Tandai semua telah dibaca','Tandai semua pesan belum dibaca sebagai telah dibaca?','Semua ditandai telah dibaca','Balas','Tulis balasan','Kirim','Balasan terkirim','Gagal memuat percakapan','Saya','Dukungan','Coba lagi','Mengirim','Operasi gagal. Coba lagi.'],
+    'ms': ['Tandakan semua sebagai dibaca','Tandakan semua mesej belum dibaca sebagai dibaca?','Semua ditandakan dibaca','Balas','Tulis balasan','Hantar','Balasan dihantar','Gagal memuatkan perbualan','Saya','Sokongan','Cuba lagi','Menghantar','Operasi gagal. Cuba lagi.'],
+    'th': ['ทำเครื่องหมายว่าอ่านทั้งหมด','ทำเครื่องหมายข้อความที่ยังไม่ได้อ่านทั้งหมดหรือไม่','ทำเครื่องหมายว่าอ่านทั้งหมดแล้ว','ตอบกลับ','เขียนข้อความตอบกลับ','ส่ง','ส่งข้อความแล้ว','โหลดการสนทนาไม่สำเร็จ','ฉัน','ฝ่ายสนับสนุน','ลองอีกครั้ง','กำลังส่ง','ดำเนินการไม่สำเร็จ โปรดลองอีกครั้ง'],
+    'vi': ['Đánh dấu tất cả đã đọc','Đánh dấu mọi thư chưa đọc là đã đọc?','Đã đánh dấu tất cả đã đọc','Trả lời','Nhập câu trả lời','Gửi','Đã gửi trả lời','Không tải được cuộc trò chuyện','Tôi','Hỗ trợ','Thử lại','Đang gửi','Thao tác thất bại. Vui lòng thử lại.'],
+    'ar': ['تمييز الكل كمقروء','هل تريد تمييز جميع الرسائل غير المقروءة كمقروءة؟','تم تمييز الكل كمقروء','رد','اكتب ردًا','إرسال','تم إرسال الرد','تعذر تحميل المحادثة','أنا','الدعم','إعادة المحاولة','جارٍ الإرسال','تعذر إكمال العملية. حاول مرة أخرى.'],
+    'hi': ['सभी को पढ़ा हुआ चिह्नित करें','सभी अपठित संदेशों को पढ़ा हुआ चिह्नित करें?','सभी पढ़े हुए चिह्नित हैं','उत्तर दें','उत्तर लिखें','भेजें','उत्तर भेजा गया','वार्तालाप लोड नहीं हो सका','मैं','सहायता','फिर कोशिश करें','भेज रहे हैं','कार्रवाई असफल रही। फिर कोशिश करें।'],
+  };
+  final lang = language == 'zh' ? ((locale.scriptCode == 'Hans' || ['CN','SG'].contains(locale.countryCode)) ? 'zh_Hans' : 'zh_Hant') : language;
+  return (labels[lang] ?? labels['en']!)[key];
+}
+
 // 信件內容
 class NotificationListPage extends StatefulWidget {
   const NotificationListPage({super.key});
@@ -25,9 +49,44 @@ class NotificationListPage extends StatefulWidget {
 
 class _NotificationListPageState extends State<NotificationListPage> {
   bool _isSelectionMode = false;
+  bool _isMarkingAllRead = false;
   bool _isSyncingRewardMail = false;
   bool _showCollectedOnly = false;
   final Set<String> _selectedMailIds = <String>{};
+  final Map<String, List<String>> _selectedMailGroups = {};
+
+  String _mailGroupKey(QueryDocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    final type = data['type'];
+    final reportId = data['reportId']?.toString().trim() ?? '';
+    if ((type == 'cs_received' || type == 'cs_reply') && reportId.isNotEmpty) {
+      return 'support:$reportId';
+    }
+    return 'mail:${doc.id}';
+  }
+
+  // A thread may contain old notification documents. Read only the revisions
+  // the player actually opened, so a concurrent new reply remains unread.
+  Future<void> _markSupportGroupRead(String uid, List<QueryDocumentSnapshot> docs) async {
+    if (FirebaseAuth.instance.currentUser?.uid != uid) return;
+    final db = FirebaseFirestore.instance;
+    final unread = docs.where((doc) => (doc.data() as Map<String, dynamic>)['isRead'] == false);
+    for (final doc in unread) {
+      if (FirebaseAuth.instance.currentUser?.uid != uid) return;
+      final observed = doc.data() as Map<String, dynamic>;
+      await db.runTransaction<void>((tx) async {
+        final ref = db.collection('users').doc(uid).collection('mailbox').doc(doc.id);
+        final latest = await tx.get(ref);
+        final data = latest.data();
+        if (FirebaseAuth.instance.currentUser?.uid != uid || data == null ||
+            data['isRead'] != false || data['reportId'] != observed['reportId'] ||
+            data['type'] != observed['type'] ||
+            data['supportThreadSeq'] != observed['supportThreadSeq'] ||
+            data['createdAt'] != observed['createdAt']) return;
+        tx.update(ref, {'isRead': true});
+      });
+    }
+  }
   final FirebaseFunctions _rewardMailFunctions = FirebaseFunctions.instanceFor(
     region: 'us-central1',
   );
@@ -77,6 +136,27 @@ class _NotificationListPageState extends State<NotificationListPage> {
         .update({'isRead': true});
   }
 
+  Future<void> _markAllAsRead(String uid) async {
+    if (_isMarkingAllRead || FirebaseAuth.instance.currentUser?.uid != uid) return;
+    final confirmed = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: Text(_mailActionText(ctx, 0)), content: Text(_mailActionText(ctx, 1)),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(ctx)!.cancelButton)),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(_mailActionText(ctx, 0)))],
+    ));
+    if (confirmed != true || !mounted || _isMarkingAllRead || FirebaseAuth.instance.currentUser?.uid != uid) return;
+    setState(() => _isMarkingAllRead = true);
+    try {
+      final result = await _rewardMailFunctions.httpsCallable('markAllMailboxReadUs', options: HttpsCallableOptions(timeout: const Duration(seconds: 120))).call({'expectedUid':uid});
+      if (result.data is! Map || result.data['success'] != true) throw StateError('Read-all not confirmed');
+      if (mounted && FirebaseAuth.instance.currentUser?.uid == uid) ToastUtils.showCenterToast(context, _mailActionText(context, 2));
+    } catch (e) {
+      debugPrint('mail read-all failed: ${e is FirebaseFunctionsException ? e.code : e.runtimeType}');
+      if (mounted && FirebaseAuth.instance.currentUser?.uid == uid) ToastUtils.showCenterToast(context, _mailActionText(context, 12), isError: true);
+    } finally {
+      if (mounted) setState(() => _isMarkingAllRead = false);
+    }
+  }
+
   Future<void> _toggleMailCollected({
     required String userId,
     required String docId,
@@ -105,6 +185,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
     setState(() {
       _isSelectionMode = true;
       _selectedMailIds.clear();
+      _selectedMailGroups.clear();
     });
   }
 
@@ -112,15 +193,18 @@ class _NotificationListPageState extends State<NotificationListPage> {
     setState(() {
       _isSelectionMode = false;
       _selectedMailIds.clear();
+      _selectedMailGroups.clear();
     });
   }
 
-  void _toggleMailSelection(String docId) {
+  void _toggleMailSelection(String key, List<QueryDocumentSnapshot> group) {
     setState(() {
-      if (_selectedMailIds.contains(docId)) {
-        _selectedMailIds.remove(docId);
+      if (_selectedMailIds.contains(key)) {
+        _selectedMailIds.remove(key);
+        _selectedMailGroups.remove(key);
       } else {
-        _selectedMailIds.add(docId);
+        _selectedMailIds.add(key);
+        _selectedMailGroups[key] = group.map((doc) => doc.id).toList();
       }
     });
   }
@@ -132,8 +216,8 @@ class _NotificationListPageState extends State<NotificationListPage> {
       return;
     }
     final l10n = AppLocalizations.of(context)!;
-    final int deleteCount =
-        _selectedMailIds.length;
+    final int deleteCount = _selectedMailIds.length;
+    final mailIds = _selectedMailIds.expand((key) => _selectedMailGroups[key] ?? const <String>[]).toSet();
 
     // ==========================================
     // 1. 置中確認
@@ -181,7 +265,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
         ) ??
             false;
 
-    if (!confirmed) {
+    if (!confirmed || !mounted || FirebaseAuth.instance.currentUser?.uid != userId) {
       return;
     }
 
@@ -190,7 +274,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
           FirebaseFirestore.instance;
 
       // 未領取的創作者禮物必須保留信件入口，避免玩家失去領取管道。
-      final pendingChecks = await Future.wait(_selectedMailIds.map((mailId) =>
+      final pendingChecks = await Future.wait(mailIds.map((mailId) =>
           db.collection('users').doc(userId).collection('mailbox').doc(mailId).get()));
       if (pendingChecks.any((mail) => (mail.data()?['type'] == 'creator_flower_gift' &&
           mail.data()?['claimStatus'] == 'pending') ||
@@ -198,20 +282,15 @@ class _NotificationListPageState extends State<NotificationListPage> {
         if (mounted) ToastUtils.showCenterToast(context, AppLocalizations.of(context)!.notification_claim_before_delete1, isError: true);
         return;
       }
-      final batch = db.batch();
-
-      for (final mailId
-      in _selectedMailIds) {
-        final mailRef = db
-            .collection('users')
-            .doc(userId)
-            .collection('mailbox')
-            .doc(mailId);
-
-        batch.delete(mailRef);
+      final ids = mailIds.toList();
+      for (var i = 0; i < ids.length; i += 400) {
+        if (FirebaseAuth.instance.currentUser?.uid != userId) return;
+        final batch = db.batch();
+        for (final mailId in ids.skip(i).take(400)) {
+          batch.delete(db.collection('users').doc(userId).collection('mailbox').doc(mailId));
+        }
+        await batch.commit();
       }
-
-      await batch.commit();
 
       if (!mounted) return;
 
@@ -221,6 +300,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
       setState(() {
         _isSelectionMode = false;
         _selectedMailIds.clear();
+        _selectedMailGroups.clear();
       });
 
       // ==========================================
@@ -277,12 +357,20 @@ class _NotificationListPageState extends State<NotificationListPage> {
     List<String> interactionDates = const [],
     String mailType = '',
     String reportId = '',
+    List<QueryDocumentSnapshot> supportGroup = const [],
   }) async {
-    if (!isRead) {
+    if (supportGroup.isNotEmpty) {
+      try {
+        await _markSupportGroupRead(userId, supportGroup);
+      } catch (e) {
+        debugPrint('Support group read failed: ${e.runtimeType}');
+        if (mounted) ToastUtils.showCenterToast(this.context, _mailActionText(this.context, 12), isError: true);
+      }
+    } else if (!isRead) {
       await _markAsRead(userId, docId);
     }
 
-    if (!context.mounted) return;
+    if (!context.mounted || FirebaseAuth.instance.currentUser?.uid != userId) return;
 
     String supportSubject = '';
     String supportContent = '';
@@ -330,7 +418,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
       }
     }
 
-    if (!context.mounted) return;
+    if (!context.mounted || FirebaseAuth.instance.currentUser?.uid != userId) return;
 
     await Navigator.push(
       context,
@@ -356,6 +444,11 @@ class _NotificationListPageState extends State<NotificationListPage> {
           supportReportedContent: supportReportedContent,
           supportImageUrl: supportImageUrl,
           supportReply: supportReply,
+          legacyMailboxReplies: supportGroup.reversed.where((doc) => (doc.data() as Map<String, dynamic>)['type'] == 'cs_reply').map((doc) {
+            final data = doc.data() as Map<String, dynamic>;
+            final stamp = data['createdAt'];
+            return <String, dynamic>{'role':'admin', 'body':data['body']?.toString() ?? '', 'createdAtMs':stamp is Timestamp ? stamp.millisecondsSinceEpoch : null, 'supportThreadSeq':data['supportThreadSeq']};
+          }).toList(),
         ),
       ),
     );
@@ -521,9 +614,20 @@ class _NotificationListPageState extends State<NotificationListPage> {
               onSelected: (value) {
                 if (value == 'delete') {
                   _enterSelectionMode();
+                } else if (value == 'read_all' && userId != null) {
+                  _markAllAsRead(userId);
                 }
               },
               itemBuilder: (_) =>  [
+                PopupMenuItem<String>(
+                  value: 'read_all',
+                  enabled: userId != null && !_isMarkingAllRead,
+                  child: Row(children: [
+                    Icon(Icons.mark_email_read_outlined, color: theme.colorScheme.primary, size: 22),
+                    const SizedBox(width: 10),
+                    Flexible(child: Text(_mailActionText(context, 0), style: GoogleFonts.notoSerifTc(fontSize: 13))),
+                  ]),
+                ),
                 PopupMenuItem<String>(
                   value: 'delete',
                   child: Row(
@@ -612,6 +716,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
                         setState(() {
                           _showCollectedOnly = false;
                           _selectedMailIds.clear();
+                          _selectedMailGroups.clear();
                         });
                       },
                     ),
@@ -622,6 +727,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
                         setState(() {
                           _showCollectedOnly = true;
                           _selectedMailIds.clear();
+                          _selectedMailGroups.clear();
                         });
                       },
                     ),
@@ -664,13 +770,14 @@ class _NotificationListPageState extends State<NotificationListPage> {
                 }
 
                 final allMailbox = snapshot.data!.docs;
-
-                final mailbox = _showCollectedOnly
-                    ? allMailbox.where((doc) {
-                  final data = doc.data() as Map<String, dynamic>;
-                  return data['isCollected'] == true;
-                }).toList()
-                    : allMailbox;
+                // Firestore already sorts newest-first. Group by reportId only,
+                // not by title or case number, so different cases never merge.
+                final groups = <String, List<QueryDocumentSnapshot>>{};
+                for (final doc in allMailbox) {
+                  (groups[_mailGroupKey(doc)] ??= <QueryDocumentSnapshot>[]).add(doc);
+                }
+                final mailbox = groups.entries.where((entry) => !_showCollectedOnly ||
+                    entry.value.any((doc) => (doc.data() as Map<String, dynamic>)['isCollected'] == true)).toList();
 
                 if (mailbox.isEmpty) {
                   return Center(
@@ -701,18 +808,19 @@ class _NotificationListPageState extends State<NotificationListPage> {
                   padding: const EdgeInsets.fromLTRB(12, 2, 12, 14),
                   itemCount: mailbox.length,
                   itemBuilder: (context, index) {
-                    final doc = mailbox[index];
+                    final entry = mailbox[index];
+                    final group = entry.value;
+                    final doc = group.first;
                     final data = doc.data() as Map<String, dynamic>;
-
-                    final bool isRead = data['isRead'] ?? true;
+                    final bool isSupportThread = entry.key.startsWith('support:');
+                    final bool isRead = group.every((mail) => (mail.data() as Map<String, dynamic>)['isRead'] != false);
                     final String type =
                         data['type']?.toString() ?? 'system';
                     final bool isQixiLetter =
                         type == 'qixi_letter' ||
                             data['theme']?.toString() == 'qixi_2026';
 
-                    final bool isCollected =
-                        data['isCollected'] == true;
+                    final bool isCollected = group.any((mail) => (mail.data() as Map<String, dynamic>)['isCollected'] == true);
                     String title =
                         data['title']?.toString() ?? l10n.new_notification;
                     String body = data['body']?.toString() ?? '';
@@ -756,7 +864,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
                         ? DateFormat('MM/dd HH:mm').format(createdAt.toDate())
                         : '';
 
-                    final bool isSelected = _selectedMailIds.contains(doc.id);
+                    final bool isSelected = _selectedMailIds.contains(entry.key);
 
                     Widget leadingIcon;
 
@@ -819,7 +927,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(5),
                           ),
-                          onChanged: (_) => _toggleMailSelection(doc.id),
+                          onChanged: (_) => _toggleMailSelection(entry.key, group),
                         );
                       }
 
@@ -947,7 +1055,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
                           ),
                           onTap: () async {
                             if (_isSelectionMode) {
-                              _toggleMailSelection(doc.id);
+                              _toggleMailSelection(entry.key, group);
                               return;
                             }
 
@@ -999,7 +1107,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
                         borderRadius: BorderRadius.circular(17),
                         onTap: () async {
                           if (_isSelectionMode) {
-                            _toggleMailSelection(doc.id);
+                            _toggleMailSelection(entry.key, group);
                             return;
                           }
 
@@ -1075,6 +1183,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
                             mailType: type,
                             reportId:
                             data['reportId']?.toString().trim() ?? '',
+                            supportGroup: isSupportThread ? group : const [],
                           );
                         },
                         child: Padding(
@@ -1625,6 +1734,7 @@ class _MailDetailPage extends StatefulWidget {
   final String supportReportedContent;
   final String supportImageUrl;
   final String supportReply;
+  final List<Map<String, dynamic>> legacyMailboxReplies;
 
   const _MailDetailPage({
     required this.userId,
@@ -1647,6 +1757,7 @@ class _MailDetailPage extends StatefulWidget {
     this.supportReportedContent = '',
     this.supportImageUrl = '',
     this.supportReply = '',
+    this.legacyMailboxReplies = const [],
   });
 
   @override
@@ -2336,7 +2447,10 @@ class _MailDetailPageState extends State<_MailDetailPage> {
                 ),
               ],
 
-              if (hasReply) ...[
+              if (widget.reportId.trim().isNotEmpty) ...[
+                const SizedBox(height: 24),
+                _SupportMailThreadPanel(userId: widget.userId, reportId: widget.reportId, legacyReply: widget.supportReply, legacyMailboxReplies: widget.legacyMailboxReplies),
+              ] else if (hasReply) ...[
                 const SizedBox(height: 24),
                 Divider(
                   color: theme.colorScheme.primary
@@ -2790,5 +2904,112 @@ class _MailDetailPageState extends State<_MailDetailPage> {
     }
 
     return _buildNormalMail(theme, l10n);
+  }
+}
+
+class _SupportMailThreadPanel extends StatefulWidget {
+  final String userId, reportId, legacyReply;
+  final List<Map<String, dynamic>> legacyMailboxReplies;
+  const _SupportMailThreadPanel({required this.userId, required this.reportId, required this.legacyReply, required this.legacyMailboxReplies});
+  @override
+  State<_SupportMailThreadPanel> createState() => _SupportMailThreadPanelState();
+}
+
+class _SupportMailThreadPanelState extends State<_SupportMailThreadPanel> {
+  final _functions = FirebaseFunctions.instanceFor(region: 'us-central1');
+  final _reply = TextEditingController();
+  List<Map<String, dynamic>> _messages = [];
+  bool _loading = true, _failed = false, _canReply = false, _sending = false, _composing = false;
+  String? _requestId;
+  String _requestBody = '';
+  bool get _ownAccount => FirebaseAuth.instance.currentUser?.uid == widget.userId;
+  @override
+  void initState() { super.initState(); _load(); }
+  @override
+  void dispose() { _reply.dispose(); super.dispose(); }
+  Future<void> _load() async {
+    if (!_ownAccount) return;
+    if (mounted) setState(() { _loading = true; _failed = false; });
+    try {
+      final result = await _functions.httpsCallable('getSupportMailThreadUs').call({'reportId':widget.reportId});
+      if (result.data is! Map || result.data['success'] != true) throw StateError('Thread not confirmed');
+      final raw = result.data['messages'];
+      if (!mounted || !_ownAccount) return;
+      setState(() {
+        _messages = raw is List ? raw.whereType<Map>().map((m)=>Map<String,dynamic>.from(m)).toList() : [];
+        _canReply = result.data['canReply'] == true;
+      });
+    } catch (e) {
+      if (mounted && _ownAccount) setState(() { _failed = true; _canReply = false; });
+    } finally { if (mounted) setState(() => _loading = false); }
+  }
+  Future<void> _send() async {
+    final body = _reply.text.trim();
+    if (_sending || !_canReply || !_ownAccount || body.isEmpty || body.length > 2000) return;
+    if (_requestId == null || _requestBody != body) {
+      _requestId = FirebaseFirestore.instance.collection('support_mail_threads').doc().id;
+      _requestBody = body;
+    }
+    setState(() => _sending = true);
+    try {
+      final result = await _functions.httpsCallable('sendSupportMailReplyUs', options: HttpsCallableOptions(timeout: const Duration(seconds: 60))).call({
+        'reportId':widget.reportId,'expectedUid':widget.userId,'requestId':_requestId,'body':body,
+      });
+      if (result.data is! Map || result.data['success'] != true) throw StateError('Send not confirmed');
+      if (!mounted || !_ownAccount) return;
+      setState(() { _reply.clear(); _requestId = null; _requestBody = ''; _composing = false; });
+      ToastUtils.showCenterToast(context, _mailActionText(context, 6));
+      await _load();
+    } catch (e) {
+      debugPrint('Support reply failed: ${e is FirebaseFunctionsException ? e.code : e.runtimeType}');
+      if (mounted && _ownAccount) ToastUtils.showCenterToast(context, _mailActionText(context, 12), isError: true);
+    } finally { if (mounted) setState(() => _sending = false); }
+  }
+  @override
+  Widget build(BuildContext context) {
+    if (!_ownAccount) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final current = _messages.isNotEmpty ? _messages : <Map<String, dynamic>>[if (widget.legacyReply.trim().isNotEmpty) {'role':'admin','body':widget.legacyReply}];
+    // Old notifications remain in Firestore. Show older stored mail bodies only
+    // when no authoritative thread entry already represents that notification.
+    final archived = <Map<String, dynamic>>[];
+    for (final mail in widget.legacyMailboxReplies) {
+      final body = (mail['body']?.toString() ?? '').trim();
+      if (body.isEmpty) continue;
+      final represented = current.any((m) {
+        if (m['role'] != 'admin') return false;
+        final seq = mail['supportThreadSeq'];
+        if (seq is num && m['seq'] == seq) return true;
+        final text = (m['body']?.toString() ?? '').trim();
+        final amount = m['amount'];
+        return text.isNotEmpty && (body == text ||
+            (amount is num && amount > 0 && body == '$text\n\n已補償 ${amount.toInt()} 點花花至您的帳號。') ||
+            (m['seq'] == 0 && body.startsWith('$text\n\n已補償 ')));
+      });
+      if (!represented && !archived.any((m) => m['body'] == body)) archived.add(mail);
+    }
+    final messages = <Map<String, dynamic>>[...archived, ...current];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final m in messages) Container(
+        margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: theme.colorScheme.primary.withValues(alpha: .045), borderRadius: BorderRadius.circular(16), border: Border.all(color: theme.colorScheme.primary.withValues(alpha: .12))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [Icon(m['role']=='player' ? Icons.person_outline : Icons.support_agent, size: 17, color: theme.colorScheme.primary), const SizedBox(width: 8),
+            Expanded(child: Text(_mailActionText(context, m['role']=='player' ? 8 : 9), style: TextStyle(fontWeight: FontWeight.w600, color: theme.colorScheme.primary))),
+            if (m['createdAtMs'] is num) Text(DateFormat('MM/dd HH:mm').format(DateTime.fromMillisecondsSinceEpoch((m['createdAtMs'] as num).toInt())), style: theme.textTheme.bodySmall),
+          ]), const SizedBox(height: 8), SelectableText(m['body']?.toString() ?? '', style: GoogleFonts.notoSerifTc(fontSize: 14.5, height: 1.7)),
+          if (m['amount'] is num && (m['amount'] as num) > 0) Padding(padding: const EdgeInsets.only(top: 8), child: Text(AppLocalizations.of(context)!.rewardCampaignFlowerAmount((m['amount'] as num).toInt()), style: TextStyle(color: theme.colorScheme.primary))),
+        ]),
+      ),
+      if (_loading) const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      if (_failed) TextButton.icon(onPressed: _sending ? null : _load, icon: const Icon(Icons.refresh), label: Text('${_mailActionText(context,7)} · ${_mailActionText(context,10)}')),
+      if (_canReply && !_loading && !_failed) ...[
+        if (!_composing) OutlinedButton.icon(onPressed: _sending ? null : () => setState(() => _composing = true), icon: const Icon(Icons.reply_rounded), label: Text(_mailActionText(context,3))),
+        if (_composing) ...[
+          TextField(controller: _reply, enabled: !_sending, maxLength: 2000, minLines: 3, maxLines: 7, decoration: InputDecoration(hintText: _mailActionText(context,4), border: const OutlineInputBorder())),
+          FilledButton.icon(onPressed: _sending ? null : _send, icon: const Icon(Icons.send_rounded), label: Text(_mailActionText(context, _sending ? 11 : 5))),
+        ],
+      ],
+    ]);
   }
 }

@@ -61,7 +61,7 @@ ${systemEventRules}
 - 自然延續眼前場景，篇幅隨事件而定，不為湊字數重述或說教。
 
 【時間、地點與輸出格式】
-- response 首行為「時間：……」，第二行為「地點：……」，以本輪實際進展為準；前情參考：${lastStoryTime || '承接最近對話'}／${lastStoryLocation || '承接最近對話'}。
+- response 直接開始正文，不附加系統時間／地點標頭；前情參考：${lastStoryTime || '承接最近對話'}／${lastStoryLocation || '承接最近對話'}。
 - 非台詞敘事以全形括號（）標示，角色台詞以「」標示；段落自然安排，不強制動作與台詞機械交替。
 - storyTime、storyLocation 必須與本輪結尾故事狀態一致。
 
@@ -69,7 +69,7 @@ ${customOutputFormatDirective}
 
 只回傳合法 JSON：
 {
-  "response": "完整沉浸正文（含開頭時間與地點）",
+  "response": "完整沉浸正文（不含系統時間／地點標頭）",
   "affectionChange": 0,
   "storyTime": "本輪結束後的故事時間",
   "storyLocation": "本輪結束後人物實際所在位置"

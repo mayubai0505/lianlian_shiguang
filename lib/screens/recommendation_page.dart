@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -1299,142 +1300,134 @@ class _CreatorPromotionEntry extends StatefulWidget {
   State<_CreatorPromotionEntry> createState() => _CreatorPromotionEntryState();
 }
 
-class _CreatorPromotionEntryState extends State<_CreatorPromotionEntry> {
-  late final Stream<QuerySnapshot<Map<String, dynamic>>> _promotionStream;
-  Future<List<_CreatorPromotion>>? _verifiedPromotions;
-  String? _lastPromotionSignature;
+class _CreatorPromotionEntryState extends State<_CreatorPromotionEntry>
+    with WidgetsBindingObserver {
+  List<_CreatorPromotion> _weekly = const [];
+  Timer? _refreshTimer;
+  Timer? _weekTimer;
+  int? _week;
+  DateTime? _validUntil;
+  bool _loading = false;
+  bool _refreshQueued = false;
+  AppLifecycleState _lifecycle = AppLifecycleState.resumed;
 
   @override
   void initState() {
     super.initState();
-    _promotionStream = FirebaseFirestore.instance
-        .collection('artifacts')
-        .doc(AppConfig.appId)
-        .collection('creator_promo_banners')
-        .snapshots();
+    _lifecycle = WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
+    if (_lifecycle == AppLifecycleState.resumed) _startRefresh();
   }
 
-  // 每週一台灣時間 00:00 換一批。同一週每位玩家的排序一致。
-  int _weekNumber() {
-    final today = DateTime.now().toUtc().add(const Duration(hours: 8));
-    final day = DateTime.utc(today.year, today.month, today.day);
-    final monday = day.subtract(Duration(days: day.weekday - DateTime.monday));
-    return monday.difference(DateTime.utc(2020, 1, 6)).inDays ~/ 7;
+  void _startRefresh() {
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer.periodic(const Duration(minutes: 2), (_) => _refresh());
+    _refresh();
   }
 
-  Future<List<_CreatorPromotion>> _loadVerifiedPromotions(
-    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
-  ) async {
-    final candidateMap = <String, _CreatorPromotion>{};
-    for (final doc in docs) {
-      final data = doc.data();
-      if (data['enabled'] != true) continue;
-      final uid = (data['creatorId'] ?? '').toString().trim();
-      final imageUrl = (data['bannerImageUrl'] ?? '').toString().trim();
-      if (uid.isEmpty || !(imageUrl.startsWith('https://') || imageUrl.startsWith('http://'))) continue;
-      candidateMap.putIfAbsent(uid, () => _CreatorPromotion(
-        creatorId: uid,
-        creatorName: (data['creatorName'] ?? '').toString().trim(),
-        bannerImageUrl: imageUrl,
-      ));
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _lifecycle = state;
+    if (state == AppLifecycleState.resumed) {
+      _startRefresh();
+    } else {
+      _refreshTimer?.cancel();
+      _weekTimer?.cancel();
     }
-    final candidates = candidateMap.values.toList()
-      ..sort((a, b) => a.creatorId.compareTo(b.creatorId));
-    if (candidates.isEmpty) return const [];
+  }
 
-    // 管理端核准宣傳圖不等於帳號永遠保有認證；畫面顯示前再確認目前資格。
-    final checks = await Future.wait(candidates.map((entry) async {
-      try {
-        final user = await FirebaseFirestore.instance
-            .collection('users').doc(entry.creatorId).get();
-        final data = user.data();
-        if (data == null ||
-            data['creatorStatus'] != 'approved' ||
-            data['creatorVerified'] != true ||
-            data['creatorDashboardEnabled'] != true) {
-          return null;
-        }
-        final latestName = (data['nickname'] ?? '').toString().trim();
-        return _CreatorPromotion(
-          creatorId: entry.creatorId,
-          creatorName: latestName.isNotEmpty ? latestName : entry.creatorName,
-          bannerImageUrl: entry.bannerImageUrl,
-        );
-      } catch (error) {
-        debugPrint('⚠️ 創作者宣傳資格驗證失敗：${entry.creatorId} $error');
-        return null;
+  void _scheduleWeekRefresh(DateTime expiry) {
+    _weekTimer?.cancel();
+    if (_lifecycle != AppLifecycleState.resumed) return;
+    final delay = expiry.difference(DateTime.now().toUtc());
+    _weekTimer = Timer(delay.isNegative ? Duration.zero : delay, () {
+      if (!mounted) return;
+      setState(() { _weekly = const []; _week = null; });
+      _refresh();
+    });
+  }
+
+  Future<void> _refresh() async {
+    if (!mounted || _lifecycle != AppLifecycleState.resumed) return;
+    if (_loading) { _refreshQueued = true; return; }
+    _loading = true;
+    if (_validUntil != null && !DateTime.now().toUtc().isBefore(_validUntil!)) {
+      setState(() { _weekly = const []; _week = null; });
+    }
+    try {
+      final result = await FirebaseFunctions.instanceFor(region: 'asia-east1')
+          .httpsCallable('getWeeklyCreatorPromotions', options: HttpsCallableOptions(timeout: const Duration(seconds: 30)))
+          .call();
+      final data = Map<String, dynamic>.from(result.data as Map);
+      final week = (data['week'] as num).toInt();
+      final expiry = DateTime.fromMillisecondsSinceEpoch((data['validUntilMs'] as num).toInt(), isUtc: true);
+      final raw = data['entries'] as List;
+      final weekly = <_CreatorPromotion>[];
+      for (final item in raw.take(5)) {
+        final entry = Map<String, dynamic>.from(item as Map);
+        final uid = (entry['creatorId'] ?? '').toString().trim();
+        final url = (entry['bannerImageUrl'] ?? '').toString().trim();
+        final uri = Uri.tryParse(url);
+        if (uid.isEmpty || uri == null || !uri.hasAuthority || !(uri.scheme == 'https' || uri.scheme == 'http') || weekly.any((p) => p.creatorId == uid)) continue;
+        weekly.add(_CreatorPromotion(creatorId: uid, creatorName: (entry['creatorName'] ?? '').toString(), bannerImageUrl: url));
       }
-    }));
-    return checks.whereType<_CreatorPromotion>().toList();
+      if (!mounted) return;
+      if (!DateTime.now().toUtc().isBefore(expiry)) {
+        setState(() { _weekly = const []; _week = null; });
+        return; // Next periodic refresh retries; never show last week's list.
+      }
+      setState(() { _weekly = weekly; _week = week; _validUntil = expiry; });
+      _scheduleWeekRefresh(expiry);
+    } catch (error) {
+      debugPrint('⚠️ 創作者推薦名單讀取失敗：$error');
+      if (mounted) setState(() { _weekly = const []; _week = null; });
+      // Fail closed: don't fall back to the old rotation or banned cached banners.
+    } finally {
+      _loading = false;
+      if (_refreshQueued) {
+        _refreshQueued = false;
+        if (mounted && _lifecycle == AppLifecycleState.resumed) _refresh();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    _weekTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_weekly.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: _promotionStream,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          debugPrint('⚠️ 創作者宣傳橫幅讀取失敗：${snapshot.error}');
-          return const SizedBox.shrink();
-        }
-        if (!snapshot.hasData) return const SizedBox.shrink();
-        final docs = snapshot.data!.docs;
-        // 同一份快照沿用相同 Future，避免頁面重建時重複查詢帳號。
-        final signature = docs.map((doc) {
-          final d = doc.data();
-          return '${doc.id}:${d['enabled']}:${d['creatorId']}:${d['creatorName']}:${d['bannerImageUrl']}';
-        }).join('|');
-        if (_verifiedPromotions == null || _lastPromotionSignature != signature) {
-          _lastPromotionSignature = signature;
-          _verifiedPromotions = _loadVerifiedPromotions(docs);
-        }
-        return FutureBuilder<List<_CreatorPromotion>>(
-          future: _verifiedPromotions,
-          builder: (context, verifiedSnapshot) {
-            final eligible = verifiedSnapshot.data;
-            if (eligible == null || eligible.isEmpty) return const SizedBox.shrink();
-            final offset = _weekNumber() % eligible.length;
-            final weekly = <_CreatorPromotion>[
-              ...eligible.skip(offset),
-              ...eligible.take(offset),
-            ].take(5).toList();
-            final colors = Theme.of(context).colorScheme;
-            // 本週推薦標題只在創作者橫幅可顯示時出現；活動進行時由上層改顯示活動入口。
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    children: [
-                      Icon(Icons.auto_awesome_rounded, size: 17, color: colors.primary),
-                      const SizedBox(width: 8),
-                      Text(
-                        l10n.weeklyRecommendations,
-                        style: GoogleFonts.notoSerifTc(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: colors.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(
-                  height: 136,
-                  child: _CreatorPromotionCarousel(
-                    // 換週或管理員換圖時重新建立輪播控制器，避免舊頁碼越界。
-                    key: ValueKey('creator_promo_${_weekNumber()}_${weekly.map((p) => '${p.creatorId}:${p.bannerImageUrl}').join('|')}'),
-                    promotions: weekly,
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            children: [
+              Icon(Icons.auto_awesome_rounded, size: 17, color: colors.primary),
+              const SizedBox(width: 8),
+              Text(l10n.weeklyRecommendations, style: GoogleFonts.notoSerifTc(
+                fontSize: 16, fontWeight: FontWeight.w700, color: colors.onSurface,
+              )),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 136,
+          child: _CreatorPromotionCarousel(
+            key: ValueKey('creator_promo_${_week}_${_weekly.map((p) => '${p.creatorId}:${p.bannerImageUrl}').join('|')}'),
+            promotions: _weekly,
+          ),
+        ),
+      ],
     );
   }
 }

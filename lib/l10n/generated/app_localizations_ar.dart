@@ -14465,4 +14465,58 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get sharedWorkReadFailed =>
       'تعذّر تحميل العمل الآن. حاول مرة أخرى لاحقاً.';
+
+  @override
+  String get memoryRoomNotCreated =>
+      'لم تُنشأ غرفة الدردشة بعد، لذا لا يمكن تحميل الذكريات.';
+
+  @override
+  String get memoryRoomOwnerMismatch =>
+      'غرفة الدردشة لا تطابق اللاعب أو الشخصية الحالية، لذا لا يمكن تحميل الذكريات.';
+
+  @override
+  String get memoryProfileSyncing =>
+      'تجري مزامنة ملف Shiguang الشخصي. عد إلى غرفة الدردشة وافتح هذه الصفحة مجددًا.';
+
+  @override
+  String get memoryProfileNotBound =>
+      'لم يُربط ملف Shiguang شخصي بهذه الغرفة، لذا لا يمكن التحقق من نطاق الذكريات.';
+
+  @override
+  String get memoryProfileUnverified =>
+      'تعذر التحقق من ملف Shiguang الشخصي الحالي. عد إلى غرفة الدردشة واختره مجددًا.';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return 'لم تُربط ميزة $feature بالنظام الخلفي بعد. هذه معاينة لواجهة الدردشة.';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst =>
+      'أرسل الرسالة التي تكتبها قبل بدء المشهد.';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return 'تم حذف $count من مقاطع الحوار.';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name (تابع)';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue => 'لا يوجد حوار للتصدير.';
+
+  @override
+  String get worldScreenshotTooLong =>
+      'الحوار المحدد طويل جدًا. اختر مقاطع أقل ثم حاول التقاط الشاشة مجددًا.';
+
+  @override
+  String get worldScreenshotEncodeFailed => 'تعذر ترميز لقطة الشاشة الطويلة.';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return 'تعذرت مشاركة لقطة الشاشة: $error';
+  }
 }

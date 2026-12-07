@@ -14,6 +14,7 @@ async function recordAiHealth({
   failureCode = "",
   failureStatusCode = null,
   failureMessage = "",
+  purpose = "unclassified",
 }) {
   try {
     const dateKey =
@@ -52,6 +53,11 @@ async function recordAiHealth({
 
     const update = {
       dateKey,
+      purposeCounts: { [['world_summary','regular_memory','world_memory'].includes(purpose)?purpose:'unclassified']: {
+        requests:FieldValue.increment(1),successCount:FieldValue.increment(success?1:0),
+        failureCount:FieldValue.increment(!success&&!cancelled?1:0),cancelledCount:FieldValue.increment(cancelled?1:0),
+        apiAttempts:FieldValue.increment(Math.max(1,apiAttempts)),
+      } },
 
       requests:
         FieldValue.increment(1),

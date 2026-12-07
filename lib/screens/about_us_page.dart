@@ -39,11 +39,13 @@ class SharedMemory {
 class AboutUsPage extends StatefulWidget {
   final String currentUserId;
   final String characterId;
+  final String sessionId;
 
   const AboutUsPage({
     super.key,
     required this.currentUserId,
     required this.characterId,
+    required this.sessionId,
   });
 
   @override
@@ -56,10 +58,8 @@ class _AboutUsPageState extends State<AboutUsPage> {
 
   CollectionReference get _memoriesRef {
     return FirebaseFirestore.instance
-        .collection('users')
-        .doc(widget.currentUserId)
-        .collection('characters')
-        .doc(widget.characterId)
+        .collection('artifacts').doc('lianlianshiguang')
+        .collection('chat_sessions').doc(widget.sessionId)
         .collection('shared_memories');
   }
 
@@ -107,6 +107,7 @@ class _AboutUsPageState extends State<AboutUsPage> {
         builder: (_) => AddSharedMemoryPage(
           currentUserId: widget.currentUserId,
           characterId: widget.characterId,
+          sessionId: widget.sessionId,
         ),
       ),
     );
@@ -189,6 +190,7 @@ class _AboutUsPageState extends State<AboutUsPage> {
         builder: (_) => _SharedMemoryDetailPage(
           currentUserId: widget.currentUserId,
           characterId: widget.characterId,
+          sessionId: widget.sessionId,
           memory: memory,
           onDelete: () => _deleteMemory(
             memory.id,
@@ -378,12 +380,14 @@ class _AboutUsPageState extends State<AboutUsPage> {
 class _SharedMemoryDetailPage extends StatefulWidget {
   final String currentUserId;
   final String characterId;
+  final String sessionId;
   final SharedMemory memory;
   final Future<bool> Function() onDelete;
 
   const _SharedMemoryDetailPage({
     required this.currentUserId,
     required this.characterId,
+    required this.sessionId,
     required this.memory,
     required this.onDelete,
   });
@@ -413,6 +417,7 @@ class _SharedMemoryDetailPageState extends State<_SharedMemoryDetailPage> {
         builder: (_) => EditSharedMemoryPage(
           currentUserId: widget.currentUserId,
           characterId: widget.characterId,
+          sessionId: widget.sessionId,
           memoryId: widget.memory.id,
           initialTitle: _title,
           initialSubtitle: _subtitle,

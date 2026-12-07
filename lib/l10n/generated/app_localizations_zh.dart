@@ -13617,6 +13617,53 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sharedWorkReadFailed => '暫時無法讀取作品，請稍後再試。';
+
+  @override
+  String get memoryRoomNotCreated => '聊天室尚未建立，無法讀取記憶。';
+
+  @override
+  String get memoryRoomOwnerMismatch => '聊天室與目前玩家／角色不相符，無法讀取記憶。';
+
+  @override
+  String get memoryProfileSyncing => '拾光檔案同步中，請返回聊天室後重新開啟。';
+
+  @override
+  String get memoryProfileNotBound => '聊天室尚未綁定拾光檔案，無法確認記憶範圍。';
+
+  @override
+  String get memoryProfileUnverified => '無法確認目前拾光檔案，請返回聊天室重新選擇。';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature 的正式資料與後端尚未串接，目前是聊天室介面預覽。';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst => '請先送出目前輸入框內容，再開始劇場。';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return '已刪除 $count 段對話。';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name（續）';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue => '沒有可以輸出的對話。';
+
+  @override
+  String get worldScreenshotTooLong => '選取的對話太長，請減少勾選段數後再截圖。';
+
+  @override
+  String get worldScreenshotEncodeFailed => '長截圖編碼失敗。';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return '截圖分享失敗：$error';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -27230,6 +27277,53 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get sharedWorkReadFailed => '暂时无法读取作品，请稍后再试。';
+
+  @override
+  String get memoryRoomNotCreated => '聊天室尚未建立，无法读取记忆。';
+
+  @override
+  String get memoryRoomOwnerMismatch => '聊天室与当前玩家／角色不匹配，无法读取记忆。';
+
+  @override
+  String get memoryProfileSyncing => '拾光档案同步中，请返回聊天室后重新打开。';
+
+  @override
+  String get memoryProfileNotBound => '聊天室尚未绑定拾光档案，无法确认记忆范围。';
+
+  @override
+  String get memoryProfileUnverified => '无法确认当前拾光档案，请返回聊天室重新选择。';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature 的正式数据与后端尚未接通，目前仅为聊天室界面预览。';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst => '请先发送当前输入框内容，再开始剧场。';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return '已删除 $count 段对话。';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name（续）';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue => '没有可以导出的对话。';
+
+  @override
+  String get worldScreenshotTooLong => '选中的对话太长，请减少选中的段数后再截图。';
+
+  @override
+  String get worldScreenshotEncodeFailed => '长截图编码失败。';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return '截图分享失败：$error';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -40845,4 +40939,51 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get sharedWorkReadFailed => '暫時無法讀取作品，請稍後再試。';
+
+  @override
+  String get memoryRoomNotCreated => '聊天室尚未建立，無法讀取記憶。';
+
+  @override
+  String get memoryRoomOwnerMismatch => '聊天室與目前玩家／角色不相符，無法讀取記憶。';
+
+  @override
+  String get memoryProfileSyncing => '拾光檔案同步中，請返回聊天室後重新開啟。';
+
+  @override
+  String get memoryProfileNotBound => '聊天室尚未綁定拾光檔案，無法確認記憶範圍。';
+
+  @override
+  String get memoryProfileUnverified => '無法確認目前拾光檔案，請返回聊天室重新選擇。';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature 的正式資料與後端尚未串接，目前是聊天室介面預覽。';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst => '請先送出目前輸入框內容，再開始劇場。';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return '已刪除 $count 段對話。';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name（續）';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue => '沒有可以輸出的對話。';
+
+  @override
+  String get worldScreenshotTooLong => '選取的對話太長，請減少勾選段數後再截圖。';
+
+  @override
+  String get worldScreenshotEncodeFailed => '長截圖編碼失敗。';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return '截圖分享失敗：$error';
+  }
 }

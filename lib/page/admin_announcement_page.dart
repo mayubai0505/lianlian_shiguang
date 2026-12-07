@@ -697,330 +697,113 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
   // ==========================================
   // ✉️ 客服回覆邏輯 (彈出對話框)
   // ==========================================
+
+  Future<void> _showSupportHistory(String reportId) async {
+    final history = _usAdminFunctions.httpsCallable('getSupportMailThreadUs').call({'reportId':reportId,'admin':true});
+    await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+      title: const Text('客服往來紀錄'),
+      content: SizedBox(width:520,child:FutureBuilder<HttpsCallableResult<dynamic>>(future:history,builder:(context,snapshot){
+        if(snapshot.connectionState != ConnectionState.done) return const LinearProgressIndicator();
+        if(snapshot.hasError) return const Text('讀取失敗，請重新開啟。');
+        final data=snapshot.data?.data;
+        final messages=data is Map ? data['messages'] : null;
+        if(messages is! List || messages.isEmpty) return const Text('沒有往來紀錄');
+        return SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          for(final item in messages.whereType<Map>()) Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(item['role']=='player'?'玩家回覆':'客服回覆',style:const TextStyle(fontWeight:FontWeight.bold)),
+            if(item['createdAtMs'] is num) Text(DateFormat('yyyy/MM/dd HH:mm').format(DateTime.fromMillisecondsSinceEpoch((item['createdAtMs'] as num).toInt())),style:const TextStyle(fontSize:11)),
+            const SizedBox(height:6),SelectableText(item['body']?.toString()??''),
+          ]))),
+        ]));
+      })),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('關閉'))],
+    ));
+  }
+
   Future<void> _showReplyDialog(
-      String reportId,
-      String reporterId,
-      String originalContent,
+      String reportId, String reporterId, String originalContent,
       ) async {
+    if (reporterId.trim().isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
-
-    final replyController = TextEditingController();
-
-    final flowerController = TextEditingController();
-
-    // ==========================================
-    // 第一階段：
-    // Dialog 只負責收資料
-    // 不在 Dialog 裡寫 Firestore
-    // ==========================================
-    final Map<String, dynamic>? result = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
+    final history = _usAdminFunctions.httpsCallable('getSupportMailThreadUs').call({'reportId':reportId,'admin':true});
+    var replyText = '', flowerText = '', errorText = '', requestBody = '';
+    String? requestId;
+    int requestAmount = -1;
+    bool sending = false;
+    int sentAmount = 0;
+    final bool? sent = await showDialog<bool>(
+      context: context, barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(builder: (ctx, refresh) => PopScope(
+        canPop: !sending,
+        child: AlertDialog(
           title: const Text('回覆玩家檢舉/建議'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '玩家內容：$originalContent',
-                  style: const TextStyle(
-                    color: Colors.grey,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 15),
-                TextField(
-                  controller: replyController,
-                  minLines: 3,
-                  maxLines: 5,
-                  textInputAction: TextInputAction.newline,
-                  onTapOutside: (_) =>
-                      FocusManager.instance.primaryFocus?.unfocus(),
-                  decoration: const InputDecoration(
-                    labelText: '回覆內容',
-                    hintText: '輸入回覆內容...',
-                    alignLabelWithHint: true,
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.chat_bubble_outline_rounded),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: flowerController,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  onTapOutside: (_) =>
-                      FocusManager.instance.primaryFocus?.unfocus(),
-                  onSubmitted: (_) =>
-                      FocusManager.instance.primaryFocus?.unfocus(),
-                  decoration: const InputDecoration(
-                    labelText: '補償花花點數（選填）',
-                    hintText: '不補償可留空，例如：5',
-                    prefixIcon: Icon(
-                      Icons.local_florist_outlined,
-                    ),
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  '若此案件需要補償玩家，再填寫點數即可；留空則只寄送客服回覆。',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                FocusManager.instance.primaryFocus?.unfocus();
-                Navigator.of(
-                  dialogContext,
-                ).pop();
-              },
-              child: Text(
-                l10n.cancelButton,
+          content: SizedBox(width: 520, child: SingleChildScrollView(child: Column(
+            mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('玩家原始內容', style: TextStyle(fontWeight: FontWeight.w600)),
+              SelectableText(originalContent), const SizedBox(height: 12),
+              FutureBuilder<HttpsCallableResult<dynamic>>(
+                future: history,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) return const LinearProgressIndicator();
+                  if (snapshot.hasError) return const Text('往來紀錄讀取失敗，請關閉後重新開啟。');
+                  final data = snapshot.data?.data;
+                  if (data is! Map || data['success'] != true) return const Text('往來紀錄讀取失敗。');
+                  final messages = data['messages'];
+                  if (messages is! List || messages.isEmpty) return const SizedBox.shrink();
+                  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    for (final item in messages.whereType<Map>()) Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(item['role'] == 'player' ? '玩家回覆' : '客服回覆', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      if (item['createdAtMs'] is num) Text(DateFormat('yyyy/MM/dd HH:mm').format(DateTime.fromMillisecondsSinceEpoch((item['createdAtMs'] as num).toInt())), style: const TextStyle(fontSize: 11)),
+                      const SizedBox(height: 6), SelectableText(item['body']?.toString() ?? ''),
+                    ]))),
+                  ]);
+                },
               ),
-            ),
-            FilledButton.icon(
-              onPressed: () {
-                FocusManager.instance.primaryFocus?.unfocus();
-
-                final replyText = replyController.text.trim();
-
-                if (replyText.isEmpty) {
-                  // Dialog 裡不要再叫 Overlay Toast，
-                  // 直接用 SnackBar 或乾脆不關閉。
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(
-                    const SnackBar(
-                      content: Text('請先輸入回覆內容'),
-                    ),
-                  );
-                  return;
-                }
-
-                final flowerText = flowerController.text.trim();
-
-                final int flowerAmount = flowerText.isEmpty
-                    ? 0
-                    : int.tryParse(
-                  flowerText,
-                ) ??
-                    -1;
-
-                if (flowerAmount < 0) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        '花花點數請輸入正整數',
-                      ),
-                    ),
-                  );
-                  return;
-                }
-
-                if (flowerAmount > 100) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        '單次客服補償最多 100 點花花',
-                      ),
-                    ),
-                  );
-                  return;
-                }
-
-                Navigator.of(
-                  dialogContext,
-                ).pop({
-                  'replyText': replyText,
-                  'flowerAmount': flowerAmount,
+              const SizedBox(height: 15),
+              TextFormField(enabled: !sending, minLines: 3, maxLines: 6, maxLength: 2000, onChanged: (value) => replyText = value, decoration: const InputDecoration(labelText: '回覆內容', border: OutlineInputBorder())),
+              const SizedBox(height: 10),
+              TextFormField(enabled: !sending, keyboardType: TextInputType.number, onChanged: (value) => flowerText = value, decoration: const InputDecoration(labelText: '補償花花點數（選填）', hintText: '0–100', border: OutlineInputBorder())),
+              const SizedBox(height: 8),
+              const Text('不補償可留空；寄送成功後同一案件結案，玩家仍可回覆一般客服案件。', style: TextStyle(fontSize: 12, color: Colors.grey)),
+              if (errorText.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(errorText, style: TextStyle(color: Theme.of(ctx).colorScheme.error))),
+            ],
+          ))),
+          actions: [
+            TextButton(onPressed: sending ? null : () => Navigator.pop(ctx, false), child: Text(l10n.cancelButton)),
+            FilledButton.icon(onPressed: sending ? null : () async {
+              final body = replyText.trim();
+              final amount = flowerText.trim().isEmpty ? 0 : int.tryParse(flowerText.trim()) ?? -1;
+              if (body.isEmpty || body.length > 2000 || amount < 0 || amount > 100) {
+                refresh(() => errorText = '請輸入 1–2000 字的回覆及 0–100 的整數補償點數。'); return;
+              }
+              if (requestId == null || requestBody != body || requestAmount != amount) {
+                requestId = FirebaseFirestore.instance.collection('support_mail_threads').doc().id;
+                requestBody = body; requestAmount = amount;
+              }
+              refresh(() { sending = true; errorText = ''; });
+              try {
+                final historyResult = await history;
+                if (historyResult.data is! Map || historyResult.data['success'] != true) throw StateError('History not confirmed');
+                final result = await _usAdminFunctions.httpsCallable('adminSendSupportMailReplyUs').call({
+                  'reportId':reportId,'expectedRecipientUid':reporterId,'requestId':requestId,'body':body,'flowerAmount':amount,'expectedLastSeq':historyResult.data['lastSeq'],
                 });
-              },
-              icon: const Icon(Icons.send_rounded, size: 18),
-              label: const Text('送出回覆'),
-            ),
+                if (result.data is! Map || result.data['success'] != true) throw StateError('Send not confirmed');
+                sentAmount = amount;
+                if (!ctx.mounted) return;
+                refresh(() => sending = false);
+                Navigator.pop(ctx, true);
+              } catch (e) {
+                if (ctx.mounted) refresh(() {sending = false; errorText = e is FirebaseFunctionsException && e.code == 'failed-precondition' ? '案件狀態或往來紀錄已更新，請先複製回覆內容，再重新開啟案件。' : '寄送尚未確認，原文已保留，可按相同內容重試。${e is FirebaseFunctionsException ? " (${e.code})" : ""}';});
+              }
+            }, icon: const Icon(Icons.send_rounded), label: Text(sending ? '寄送中…' : '送出回覆')),
           ],
-        );
-      },
+        ),
+      )),
     );
-
-    // 使用者取消
-    if (result == null) {
-      return;
-    }
-
-    if (!mounted) return;
-
-    final String replyText = result['replyText']?.toString().trim() ?? '';
-
-    final int flowerAmount = result['flowerAmount'] as int? ?? 0;
-
-    if (reporterId.trim().isEmpty) {
-      ToastUtils.showCenterToast(
-        context,
-        '找不到玩家 UID，無法處理案件',
-        isError: true,
-      );
-      return;
-    }
-
-    // ==========================================
-    // 第二階段：
-    // Dialog 已經完全關閉後
-    // 才開始寫 Firestore
-    // ==========================================
-    try {
-      final db = FirebaseFirestore.instance;
-
-      final batch = db.batch();
-
-      final adminUid = FirebaseAuth.instance.currentUser?.uid ?? '';
-
-      // ==========================================
-// 取得案件編號
-// ==========================================
-      final reportSnapshot = await db.collection('reports').doc(reportId).get();
-
-      final reportData = reportSnapshot.data() ?? {};
-
-      final String caseNumber = reportData['caseNumber']?.toString() ?? '';
-
-      // --------------------------
-      // 1. 處理 report
-      // --------------------------
-      final reportRef = db.collection('reports').doc(reportId);
-
-      batch.update(
-        reportRef,
-        {
-          'status': 'resolved',
-          'adminReply': replyText,
-          'compensationFlowerPoints': flowerAmount,
-          'compensatedBy': adminUid,
-          'resolvedAt': FieldValue.serverTimestamp(),
-          'adminUpdatedAt': FieldValue.serverTimestamp(),
-          'adminUpdatedBy': adminUid,
-        },
-      );
-
-      // --------------------------
-      // 2. 寄客服信
-      // --------------------------
-      final mailboxRef =
-      db.collection('users').doc(reporterId).collection('mailbox').doc();
-
-      final String mailboxBody = flowerAmount > 0
-          ? '$replyText\n\n'
-          '已補償 $flowerAmount 點花花至您的帳號。'
-          : replyText;
-
-      batch.set(
-        mailboxRef,
-        {
-          'type': 'cs_reply',
-
-          'title': '客服回覆 💌',
-
-          'body': mailboxBody,
-
-          // ⭐ 新增
-          'caseNumber': caseNumber,
-
-          'reportId': reportId,
-
-          'isRead': false,
-
-          'createdAt': FieldValue.serverTimestamp(),
-        },
-      );
-
-      // --------------------------
-      // 3. 有補花花才執行
-      // --------------------------
-      if (flowerAmount > 0) {
-        final userRef = db.collection('users').doc(reporterId);
-
-        batch.update(
-          userRef,
-          {
-            'flowerPoints': FieldValue.increment(
-              flowerAmount,
-            ),
-          },
-        );
-
-        // --------------------------
-        // 4. 花花明細
-        // --------------------------
-        final flowerLogRef = userRef
-            .collection(
-          'flower_logs',
-        )
-            .doc();
-
-        batch.set(
-          flowerLogRef,
-          {
-            'title': '客服補償',
-            'amount': flowerAmount,
-            'reason': '客服案件補償',
-            'reportId': reportId,
-            'adminReply': replyText,
-            'adminUid': adminUid,
-            'type': 'cs_compensation',
-            'createdAt': FieldValue.serverTimestamp(),
-          },
-        );
-      }
-
-      await batch.commit();
-
-      // 已寄信且結案：更新總覽計數，保留中央 Toast 顯示方式。
-      if (mounted) {
-        setState(() {
-          _dashboardFuture = _loadDashboardData();
-        });
-      }
-
-      // 資料庫批次提交成功後，使用既有「畫面中間」通知，不使用底部 SnackBar。
-      debugPrint('✅ 客服回覆已提交：reportId=$reportId, uid=$reporterId, flowers=$flowerAmount');
-      if (!mounted) return;
-      ToastUtils.showCenterToast(
-        context,
-        flowerAmount > 0
-            ? '已成功寄送客服回覆，並補償 $flowerAmount 朵花花'
-            : '已成功寄送客服回覆給玩家',
-        customIcon: Icons.mark_email_read_rounded,
-      );
-    } catch (e, stackTrace) {
-      debugPrint(
-        '❌ 處理客服案件失敗：$e',
-      );
-
-      debugPrintStack(
-        stackTrace: stackTrace,
-      );
-
-      if (!mounted) return;
-
-      ToastUtils.showCenterToast(
-        context,
-        '處理失敗，請稍後再試',
-        isError: true,
-      );
-    }
+    if (sent != true || !mounted) return;
+    setState(() => _dashboardFuture = _loadDashboardData());
+    ToastUtils.showCenterToast(context, sentAmount > 0 ? '已成功寄送客服回覆，並補償 $sentAmount 朵花花' : '已成功寄送客服回覆給玩家', customIcon: Icons.mark_email_read_rounded);
   }
 
   Widget _buildHelpTranslationAdminCard(
@@ -4459,6 +4242,10 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                                 const SizedBox(height: 4),
                                 const Text('點圖片可放大查看', style: TextStyle(fontSize: 11, color: Colors.grey)),
                               ],
+                              if ((data['latestPlayerReply']?.toString().trim().isNotEmpty ?? false)) ...[
+                                const SizedBox(height: 10),
+                                Text('玩家最新回覆：${data['latestPlayerReply']}', style: GoogleFonts.notoSerifTc(fontSize: 13, height: 1.55, fontWeight: FontWeight.w600, color: primary)),
+                              ],
                               if (resolved && (data['adminReply']?.toString().trim().isNotEmpty ?? false)) ...[
                                 const SizedBox(height: 10),
                                 Text(
@@ -4475,6 +4262,8 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                                 spacing: 8,
                                 runSpacing: 8,
                                 children: [
+                                  if (resolved || _supportStatus == 'rejected')
+                                    TextButton.icon(onPressed: () => _showSupportHistory(doc.id), icon: const Icon(Icons.history), label: const Text('往來紀錄')),
                                   if (!resolved && _supportStatus != 'rejected')
                                     FilledButton.icon(
                                       style: FilledButton.styleFrom(
@@ -4554,7 +4343,7 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                                       ),
                                       label: const Text('駁回'),
                                     ),
-                                  if (_supportStatus == 'pending')
+                                  if (_supportStatus == 'pending' && data['supportThreadHasReplies'] != true)
                                     TextButton.icon(
                                       style: TextButton.styleFrom(
                                         foregroundColor: Colors.redAccent,

@@ -14761,4 +14761,59 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get sharedWorkReadFailed =>
       'No se puede cargar la obra ahora. Inténtalo más tarde.';
+
+  @override
+  String get memoryRoomNotCreated =>
+      'La sala de chat aún no se ha creado. No se pueden cargar los recuerdos.';
+
+  @override
+  String get memoryRoomOwnerMismatch =>
+      'La sala de chat no coincide con el jugador o personaje actual. No se pueden cargar los recuerdos.';
+
+  @override
+  String get memoryProfileSyncing =>
+      'Tu perfil Shiguang se está sincronizando. Vuelve a la sala de chat y abre esta página de nuevo.';
+
+  @override
+  String get memoryProfileNotBound =>
+      'No hay un perfil Shiguang vinculado a esta sala. No se puede verificar el alcance de los recuerdos.';
+
+  @override
+  String get memoryProfileUnverified =>
+      'No se puede verificar el perfil Shiguang actual. Vuelve a la sala de chat y selecciónalo de nuevo.';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature aún no está conectado al servidor. Esta es una vista previa de la interfaz de chat.';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst =>
+      'Envía el mensaje que estás escribiendo antes de iniciar una escena.';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return 'Se eliminaron $count segmentos de diálogo.';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name (cont.)';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue => 'No hay diálogos para exportar.';
+
+  @override
+  String get worldScreenshotTooLong =>
+      'El diálogo seleccionado es demasiado largo. Selecciona menos segmentos y vuelve a capturar la pantalla.';
+
+  @override
+  String get worldScreenshotEncodeFailed =>
+      'No se pudo codificar la captura de pantalla larga.';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return 'No se pudo compartir la captura de pantalla: $error';
+  }
 }

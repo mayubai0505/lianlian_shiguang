@@ -94,6 +94,8 @@ function addMinutes(clock,mins){const c=normalize(clock);if(!c)return null;const
 // directs the scene forward. Future warnings, plans and hypothetical mentions
 // (e.g. "隔天被我發現誰受傷") are not time commands.
 function explicitNextDayTransition(player) {
+ const exact=universalTime.exactSceneTime(player);
+ if(exact?.nextDay)return {period:'',hour:exact.hour,minute:exact.minute};
  const text=String(player||'').trim().replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"\n]*"/gu,' ');
  if(/^(?:如果|假如|假設|回憶|回想|夢見|打算|計畫|預計|希望)/u.test(text))return null;
  const re=/(?:^|[\n。！？!?；;，,])\s*[（(]?\s*(?:(?:故事時間|時間|劇情|場景|畫面)\s*(?:來到|跳到|跳至|推進到|切到|進入)\s*|(?:一夜過去|過了一晚|睡了一晚|睡了一夜|睡到|一覺睡到|睡去|入睡)[，,\s]*)?(隔天|第二天|翌日|次日|隔日)(?:的)?\s*(凌晨|清晨|早晨|早上|上午|一早|中午|下午|傍晚|黃昏|晚上|夜晚|深夜|半夜)?\s*(?:(\d{1,2})\s*(?:[:：]\s*(\d{2})|[點时時]\s*(?:([0-5]?\d)\s*分?)?)|([子丑寅卯辰巳午未申酉戌亥])時\s*([一二三四五六七八]刻)?)?(?=\s*(?:$|[，,。！？!？、）)]|我(?:醒來|起床|睜開)|醒來|起床|天亮))/u;
@@ -168,6 +170,8 @@ function applyRelativeClock(base,cut){
 }
 // Explicit present-time setter, not a quote, plan, or ordinary dialogue.
 function explicitPlayerClockSetting(message) {
+ const exact=universalTime.exactSceneTime(message);
+ if(exact&&!exact.nextDay)return {hour:exact.hour,minute:exact.minute};
  // Explicit, current-scene directives only. Both clock implementations share
  // this parser; never derive the current time from quoted dialogue or plans.
  const text=String(message||'').trim().replace(/[０-９]/gu,c=>String(c.charCodeAt(0)-0xFF10));
@@ -1397,6 +1401,8 @@ function alignInlineDayCountdowns(template,status,previous,days=0){
 
 // Shared input adapters keep native date/relative parsers authoritative.
 function resolveClock(previous,player,advanceMinutes=3,maxNaturalMinutes=5,options={}) {
+ const exact=universalTime.exactSceneTime(player);
+ if(exact){const base=normalize(previous)||{year:2000,month:1,day:1,dateKnown:false,yearKnown:false,hour:8,minute:0};const target=exact.nextDay?addMinutes(base,1440):base;return {clock:{...target,hour:exact.hour,minute:exact.minute},reason:exact.nextDay?'player_next_day':'player_time_override'};}
  const result=resolveClockNative(previous,player,advanceMinutes,maxNaturalMinutes,options);
  if(result.reason!=='normal_turn' && result.reason!=='unknown')return result;
  const cue=universalTime.sceneDirective(player);
@@ -1405,6 +1411,8 @@ function resolveClock(previous,player,advanceMinutes=3,maxNaturalMinutes=5,optio
  return resolved.reason==='normal_turn'||resolved.reason==='unknown'?result:resolved;
 }
 function resolveFictionalClock(previous,player,minutes=3,options={}) {
+ const exact=universalTime.exactSceneTime(player);
+ if(exact){const base=normalizeFictionalClock(previous);if(!base)return null;return {...(exact.nextDay?addFictionalMinutes(base,1440):base),hour:exact.hour,minute:exact.minute};}
  // Native resolution is preferred if the same input has an explicit command.
  const probe=resolveClockNative({year:2000,month:1,day:1,hour:8,minute:0,dateKnown:false},player,minutes,5,options);
  const cue=(probe.reason==='normal_turn'||probe.reason==='unknown')?universalTime.sceneDirective(player):'';
@@ -1420,4 +1428,4 @@ function alignOpeningTimeNarration(segments,clock,confirmed=false) {
  return ancient.changed?ancient:universalTime.alignOpeningNumeric(segments,clock,confirmed);
 }
 
-module.exports={alignCommittedTimeRows,alignOpeningTimeNarration,sceneDirective:universalTime.sceneDirective,narratedSceneCut:universalTime.narratedSceneCut,nextDayMorningPolicy:universalTime.nextDayMorningPolicy,explicitDaypartTransition,ancientQuarterText,alignOpeningAncientNarration,alignCommittedAncientStatus,explicitPlayerClockSetting,alignInlineDayCountdowns,storyClockTimestamp,numericEraStatusClock,protectAdditionalDayCounters,relativeSceneCut,explicitNextDayTransition,ancientStatusTime,alignCreatorClockDisplay,explicitSceneElapsedMinutes,advanceCreatorNumericEra,explicitAiNarratedElapsedMinutes,normalize,label,addMinutes,resolveClock,creatorInitialCalendar,initialStoryClock,parseStatusClock,enforceStatusTime,detectTimeStyle,branchOfHour,displayTime,timePresentationDirective,creatorTimePolicy,advanceForWorld,normalizeFictionalClock,parseFictionalTime,parseFictionalDaypart,parseFictionalStatusAnchor,displayFictionalClock,resolveFictionalClock,preserveOpaqueCreatorCalendar,isExplicitCreatorCalendarTransition,explicitPlayerAncientTime,reconcileExplicitPlayerAncientTime,protectHourglassStoryDate,advanceCreatorOrdinal24hCalendar,enforceCreatorTimeAuthority,protectCreatorStoryDayOrdinal,creatorOrdinalTimeRules,advanceCreatorOrdinalTimeHead,reconcileExplicitAncientSceneTime,advanceCreatorAncientDisplay};
+module.exports={alignEmojiClockRows:universalTime.alignEmojiClockRows,alignCommittedTimeRows,alignOpeningTimeNarration,sceneDirective:universalTime.sceneDirective,narratedSceneCut:universalTime.narratedSceneCut,nextDayMorningPolicy:universalTime.nextDayMorningPolicy,explicitDaypartTransition,ancientQuarterText,alignOpeningAncientNarration,alignCommittedAncientStatus,explicitPlayerClockSetting,alignInlineDayCountdowns,storyClockTimestamp,numericEraStatusClock,protectAdditionalDayCounters,relativeSceneCut,explicitNextDayTransition,ancientStatusTime,alignCreatorClockDisplay,explicitSceneElapsedMinutes,advanceCreatorNumericEra,explicitAiNarratedElapsedMinutes,normalize,label,addMinutes,resolveClock,creatorInitialCalendar,initialStoryClock,parseStatusClock,enforceStatusTime,detectTimeStyle,branchOfHour,displayTime,timePresentationDirective,creatorTimePolicy,advanceForWorld,normalizeFictionalClock,parseFictionalTime,parseFictionalDaypart,parseFictionalStatusAnchor,displayFictionalClock,resolveFictionalClock,preserveOpaqueCreatorCalendar,isExplicitCreatorCalendarTransition,explicitPlayerAncientTime,reconcileExplicitPlayerAncientTime,protectHourglassStoryDate,advanceCreatorOrdinal24hCalendar,enforceCreatorTimeAuthority,protectCreatorStoryDayOrdinal,creatorOrdinalTimeRules,advanceCreatorOrdinalTimeHead,reconcileExplicitAncientSceneTime,advanceCreatorAncientDisplay};

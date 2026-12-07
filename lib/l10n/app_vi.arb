@@ -7625,5 +7625,46 @@
   "sharedWorkAndroidHint": "Mở tác phẩm trong ứng dụng đã cài đặt hoặc cài đặt từ Google Play.",
   "sharedWorkGooglePlay": "Mở Google Play",
   "sharedWorkDownloadApp": "Tải ứng dụng Luyến Luyến Thập Quang",
-  "sharedWorkReadFailed": "Hiện không thể tải tác phẩm. Vui lòng thử lại sau."
+  "sharedWorkReadFailed": "Hiện không thể tải tác phẩm. Vui lòng thử lại sau.",
+  "memoryRoomNotCreated": "Phòng trò chuyện chưa được tạo nên không thể tải ký ức.",
+  "memoryRoomOwnerMismatch": "Phòng trò chuyện không khớp với người chơi hoặc nhân vật hiện tại nên không thể tải ký ức.",
+  "memoryProfileSyncing": "Hồ sơ Shiguang đang được đồng bộ. Hãy quay lại phòng trò chuyện rồi mở lại trang này.",
+  "memoryProfileNotBound": "Phòng trò chuyện chưa được liên kết với hồ sơ Shiguang nên không thể xác minh phạm vi ký ức.",
+  "memoryProfileUnverified": "Không thể xác minh hồ sơ Shiguang hiện tại. Hãy quay lại phòng trò chuyện và chọn lại.",
+  "worldFeaturePreviewNotice": "{feature} chưa được kết nối với hệ thống máy chủ. Đây chỉ là bản xem trước giao diện trò chuyện.",
+  "@worldFeaturePreviewNotice": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "worldSceneSendDraftFirst": "Hãy gửi tin nhắn đang soạn trước khi bắt đầu cảnh.",
+  "worldDialogueSegmentsDeleted": "Đã xóa {count} đoạn hội thoại.",
+  "@worldDialogueSegmentsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "worldScreenshotContinued": "{name} (tiếp)",
+  "@worldScreenshotContinued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worldScreenshotNoDialogue": "Không có đoạn hội thoại nào để xuất.",
+  "worldScreenshotTooLong": "Hội thoại được chọn quá dài. Hãy chọn ít đoạn hơn rồi chụp màn hình lại.",
+  "worldScreenshotEncodeFailed": "Không thể mã hóa ảnh chụp màn hình dài.",
+  "worldScreenshotShareFailed": "Không thể chia sẻ ảnh chụp màn hình: {error}",
+  "@worldScreenshotShareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

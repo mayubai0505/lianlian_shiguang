@@ -1,7 +1,11 @@
 'use strict';
-const {isDefaultProfile, defaultCharacterMemories, prepareDefaultCharacterMemory} = require('./default_character');
+const rollback=require('./story_rollback');
+const {isDefaultProfile} = require('./default_character');
+const {hasBoundUserEvidence} = require('./session_isolation');
 const {indexPayload} = require('./search_index');
 const {validateStoryCoreFact, STORY_MODES} = require('./story_core_facts');
+const subjectGuard = require('./subject_guard');
+const semantic = require('./semantic_rewrite');
 // V83: original savePlayerMemoryIfNeeded body retained; dependencies are injected.
 function createPlayerMemorySaver({extractPlayerMemory, canonicalizeMemoryFactKey, repairMemoryScope, APP_ID, resolveEffectivePlayerProfileId, db, normalizeMemoryFactValue, FieldValue}) {
 async function savePlayerMemoryIfNeeded({
@@ -15,11 +19,13 @@ async function savePlayerMemoryIfNeeded({
   playerName,
   playerLanguage = "",
   recentHistory = [],
+  personContext = {},
   assistantMessage = "",
   sourceMessageId = "",
   userMessageId = "",
   sourceTimestamp = null,
   sourceHashes = {},
+  storyRollbackRevision=0,
   abortController,
 }) {
   if (!userId || !characterId) {
@@ -31,6 +37,8 @@ async function savePlayerMemoryIfNeeded({
   // account nickname replace the selected custom-profile identity.
   const safeAppId = String(appId || APP_ID).trim() || APP_ID;
   const safeSessionId = String(sessionId || '').trim();
+  // Unbound legacy requests must not create a memory that cannot be invalidated on deletion.
+  if (safeAppId !== APP_ID || !safeSessionId || !hasBoundUserEvidence({userMessageId,sourceHashes,userMessage})) return null;
   const ownerSnapshot = await db.collection('users').doc(userId).get();
   if (!ownerSnapshot.exists) return null;
   const ownerData = ownerSnapshot.data() || {};
@@ -55,12 +63,20 @@ async function savePlayerMemoryIfNeeded({
     return null; // Never write a memory under an unverified custom-profile name.
   }
 
+  const contextRoom = db.collection("artifacts").doc(safeAppId).collection("chat_sessions").doc(safeSessionId);
+  let liveContext={history:[],refs:[]};
+  try {
+    const userSource=await contextRoom.collection("messages").doc(userMessageId).get();
+    if(!userSource.exists)return null;
+    liveContext=await semantic.readContext({room:contextRoom,before:userSource.data()?.timestamp,kind:"regular"});
+  } catch(error) { console.warn("MEMORY_CONTEXT_READ_DEFERRED",error?.code||error?.name); }
+  recentHistory=liveContext.history;
   const extracted = await extractPlayerMemory({
     userMessage,
     playerName: canonicalPlayerName,
     playerLanguage,
     chatMode,
-    recentHistory, assistantMessage,
+    recentHistory, assistantMessage, personContext,
     abortController,
   });
 
@@ -123,7 +139,13 @@ async function savePlayerMemoryIfNeeded({
     category: extracted.category,
   });
   const factValue = coreFact?.factValue || String(extracted.factValue || "").trim().slice(0, 240);
+  if (!coreFact && !semantic.validRewrite({memory:memoryText,evidence:evidenceText,playerName:canonicalPlayerName,personContext})) return null;
   if (coreFact) memoryText = `${canonicalPlayerName}：${coreFact.evidence}`;
+
+  if (!subjectGuard.validatePlayerSubject({memory:memoryText,evidence:evidenceText,source:evidenceSource,playerName:canonicalPlayerName,factKey,coreFact:Boolean(coreFact),allowShort:shortConfirmation})) {
+    console.warn('MEMORY_SUBJECT_EVIDENCE_REJECTED',{factKey});
+    return null;
+  }
 
   memoryScope = repairMemoryScope({
     scope: memoryScope,
@@ -131,7 +153,7 @@ async function savePlayerMemoryIfNeeded({
     factKey,
     userMessage: String(userMessage || evidenceText || ""),
   });
-  if (/^(relationship\.|worldline\.|important_event\.)/.test(factKey)) memoryScope = "session";
+  if (["profile", "character", "session"].includes(memoryScope) || /^(relationship\.|worldline\.|important_event\.)/.test(factKey)) memoryScope = "session";
 
   // Require the resolved profile name as the subject; never prepend it to
   // unchecked model text, which can hide a fabricated third-person subject.
@@ -165,47 +187,8 @@ async function savePlayerMemoryIfNeeded({
   }
 
 
-  await prepareDefaultCharacterMemory({db, userId, characterId, playerProfileId:safeProfileId});
-  let memoriesRef;
-  if (isDefaultProfile(safeProfileId) && memoryScope !== "session") {
-    memoryScope = "character";
-    memoriesRef = defaultCharacterMemories(db, userId, characterId);
-  }
-
-
-  if (memoriesRef) {
-    // Default records use the character collection selected above.
-  } else if (memoryScope === "profile") {
-    memoriesRef = db
-      .collection("users")
-      .doc(userId)
-      .collection("profile_memories")
-      .doc(safeProfileId)
-      .collection("memories");
-  } else if (memoryScope === "character") {
-    memoriesRef = db
-      .collection("users")
-      .doc(userId)
-      .collection("profile_memories")
-      .doc(safeProfileId)
-      .collection("characters")
-      .doc(characterId)
-      .collection("memories");
-  } else if (memoryScope === "session") {
-    if (!safeSessionId) {
-      console.warn("⚠️ Session Memory 缺少 sessionId，為避免串世界線，本輪不保存");
-      return null;
-    }
-
-    memoriesRef = db
-      .collection("artifacts")
-      .doc(safeAppId)
-      .collection("chat_sessions")
-      .doc(safeSessionId)
-      .collection("memories");
-  }
-
-  if (!memoriesRef) return null;
+  const memoriesRef = db.collection("artifacts").doc(safeAppId)
+      .collection("chat_sessions").doc(safeSessionId).collection("memories");
 
   try {
     const crypto = require('crypto');
@@ -213,11 +196,15 @@ async function savePlayerMemoryIfNeeded({
     const chosenMessageId = sourceRole === 'user' ? userMessageId : sourceMessageId;
     const evidenceFields = {
       sourceRole, evidence: evidenceText,
+      subjectType: coreFact ? 'story_core' : /^(?:relationship\.|important_event\.|worldline\.event\.)/.test(factKey) ? 'session_event' : 'player',
+      subjectSchemaVersion: 1,
       sourceMessageId: String(chosenMessageId || ''),
       sourceSessionId: safeSessionId,
       sourceAppId: safeAppId,
       sourceHash: String(sourceHashes[sourceRole] || ''),
       sourceTimestamp: nowSource,
+      memoryContextRefs: semantic.depsFor(evidenceSource,liveContext.refs),
+      memoryRewriteVersion: 5,
     };
     const storageKey = memoryScope === 'session' ? JSON.stringify([safeProfileId, factKey]) : factKey;
     const primaryRef = memoriesRef.doc('fact_' + crypto.createHash('sha256').update(storageKey).digest('hex').slice(0, 40));
@@ -231,11 +218,12 @@ async function savePlayerMemoryIfNeeded({
       const selected = String(owner.roomProfiles?.[safeSessionId] || '').trim();
       const nowName = isDefault ? String(owner.nickname || owner.displayName || owner.name || '你').trim() :
         String((Array.isArray(owner.profiles) ? owner.profiles : []).find(x => String(x?.id || '').trim() === safeProfileId)?.name || '').trim();
-      if (!roomNow.exists || !ownerNow.exists || room.userId !== userId || String(room.characterId || '') !== characterId ||
+      if (!roomNow.exists || !ownerNow.exists || rollback.revision(room)!==storyRollbackRevision || room.userId !== userId || String(room.characterId || '') !== characterId ||
           !(mirror || selected) || (mirror && mirror !== safeProfileId) || (selected && selected !== safeProfileId) || nowName !== canonicalPlayerName) return null;
       if(userMessageId&&sourceHashes.user){
         const original=await transaction.get(roomRef.collection('messages').doc(userMessageId));
-        if(!original.exists||crypto.createHash('sha256').update(String(original.data()?.text||'')).digest('hex')!==sourceHashes.user)return null;
+        const raw=original.data()||{};
+        if(!original.exists||!(raw.sender==='user'||raw.role==='user')||raw.sender==='ai'||raw.role==='assistant'||String(raw.text||'').trim()!==evidenceSource.trim()||crypto.createHash('sha256').update(String(raw.text||'')).digest('hex')!==sourceHashes.user)return null;
       }
       if(sourceMessageId&&sourceHashes.assistant){
         const original=await transaction.get(roomRef.collection('messages').doc(sourceMessageId));
@@ -251,10 +239,16 @@ async function savePlayerMemoryIfNeeded({
         nowSource = raw.timestamp;
         evidenceFields.sourceTimestamp = nowSource;
       }
+      if(!await semantic.verifyContext(transaction,roomRef,evidenceFields.memoryContextRefs))return null;
       const exact = await transaction.get(memoriesRef.where('factKey', '==', factKey).limit(100));
       // Compatibility: include older free-key aliases in a recent bounded window.
       const recent = await transaction.get(memoriesRef.orderBy('timestamp', 'desc').limit(60));
       const primarySnapshot = await transaction.get(primaryRef);
+      // Do not resurrect a player-deleted fact from a delayed memory job.
+      if (primarySnapshot.exists && primarySnapshot.data()?.deletedByUser === true) {
+        const deletedAt = millis(primarySnapshot.data().updatedAt || primarySnapshot.data().sourceTimestamp);
+        if (!millis(nowSource) || !deletedAt || millis(nowSource) <= deletedAt) return null;
+      }
       if (coreFact && primarySnapshot.exists) {
         const previous = primarySnapshot.data() || {};
         // A background replay must not restore a user-deleted or user-edited memory.
@@ -280,7 +274,7 @@ async function savePlayerMemoryIfNeeded({
         confidence, source: 'auto', sourceMessage: String(userMessage || '').slice(0, 500),
         isFavorite: old.isFavorite === true, important: /^(relationship\.|worldline\.|important_event\.)/.test(factKey),
         active: true, ...evidenceFields,
-        ...indexPayload({text:memoryText.slice(0,900), factKey, factValue, active:true}),
+        ...indexPayload({text:memoryText.slice(0,900), factKey, factValue, evidence:evidenceText, active:true}),
         supersedes: conflicts.filter(doc => doc.id !== primaryRef.id).map(doc => doc.id),
         timestamp: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
       });

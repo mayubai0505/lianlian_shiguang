@@ -7676,5 +7676,46 @@
   "sharedWorkAndroidHint": "Buka karya di aplikasi yang sudah terpasang, atau instal dari Google Play.",
   "sharedWorkGooglePlay": "Buka Google Play",
   "sharedWorkDownloadApp": "Unduh aplikasi Lianlian Shiguang",
-  "sharedWorkReadFailed": "Karya tidak dapat dimuat saat ini. Coba lagi nanti."
+  "sharedWorkReadFailed": "Karya tidak dapat dimuat saat ini. Coba lagi nanti.",
+  "memoryRoomNotCreated": "Ruang obrolan belum dibuat. Ingatan tidak dapat dimuat.",
+  "memoryRoomOwnerMismatch": "Ruang obrolan tidak cocok dengan pemain atau karakter saat ini. Ingatan tidak dapat dimuat.",
+  "memoryProfileSyncing": "Profil Shiguang sedang disinkronkan. Kembali ke ruang obrolan, lalu buka halaman ini lagi.",
+  "memoryProfileNotBound": "Belum ada Profil Shiguang yang ditautkan ke ruang obrolan ini. Cakupan ingatan tidak dapat diverifikasi.",
+  "memoryProfileUnverified": "Profil Shiguang saat ini tidak dapat diverifikasi. Kembali ke ruang obrolan dan pilih lagi.",
+  "worldFeaturePreviewNotice": "{feature} belum terhubung ke backend. Ini adalah pratinjau antarmuka obrolan.",
+  "@worldFeaturePreviewNotice": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "worldSceneSendDraftFirst": "Kirim pesan yang sedang diketik sebelum memulai adegan.",
+  "worldDialogueSegmentsDeleted": "{count} segmen dialog telah dihapus.",
+  "@worldDialogueSegmentsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "worldScreenshotContinued": "{name} (lanjutan)",
+  "@worldScreenshotContinued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worldScreenshotNoDialogue": "Tidak ada dialog yang dapat diekspor.",
+  "worldScreenshotTooLong": "Dialog yang dipilih terlalu panjang. Pilih lebih sedikit segmen, lalu coba tangkap layar lagi.",
+  "worldScreenshotEncodeFailed": "Gagal mengodekan tangkapan layar panjang.",
+  "worldScreenshotShareFailed": "Gagal membagikan tangkapan layar: {error}",
+  "@worldScreenshotShareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

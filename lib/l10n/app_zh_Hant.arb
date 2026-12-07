@@ -7732,5 +7732,46 @@
   "sharedWorkAndroidHint": "已安裝 App 將開啟作品介紹；尚未安裝請前往 Google Play。",
   "sharedWorkGooglePlay": "前往 Google Play",
   "sharedWorkDownloadApp": "下載戀戀拾光 App",
-  "sharedWorkReadFailed": "暫時無法讀取作品，請稍後再試。"
+  "sharedWorkReadFailed": "暫時無法讀取作品，請稍後再試。",
+  "memoryRoomNotCreated": "聊天室尚未建立，無法讀取記憶。",
+  "memoryRoomOwnerMismatch": "聊天室與目前玩家／角色不相符，無法讀取記憶。",
+  "memoryProfileSyncing": "拾光檔案同步中，請返回聊天室後重新開啟。",
+  "memoryProfileNotBound": "聊天室尚未綁定拾光檔案，無法確認記憶範圍。",
+  "memoryProfileUnverified": "無法確認目前拾光檔案，請返回聊天室重新選擇。",
+  "worldFeaturePreviewNotice": "{feature} 的正式資料與後端尚未串接，目前是聊天室介面預覽。",
+  "@worldFeaturePreviewNotice": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "worldSceneSendDraftFirst": "請先送出目前輸入框內容，再開始劇場。",
+  "worldDialogueSegmentsDeleted": "已刪除 {count} 段對話。",
+  "@worldDialogueSegmentsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "worldScreenshotContinued": "{name}（續）",
+  "@worldScreenshotContinued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worldScreenshotNoDialogue": "沒有可以輸出的對話。",
+  "worldScreenshotTooLong": "選取的對話太長，請減少勾選段數後再截圖。",
+  "worldScreenshotEncodeFailed": "長截圖編碼失敗。",
+  "worldScreenshotShareFailed": "截圖分享失敗：{error}",
+  "@worldScreenshotShareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

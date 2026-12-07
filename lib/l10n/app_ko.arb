@@ -7676,5 +7676,46 @@
   "sharedWorkAndroidHint": "앱이 설치되어 있으면 작품 소개를 엽니다. 설치되어 있지 않으면 Google Play로 이동하세요.",
   "sharedWorkGooglePlay": "Google Play 열기",
   "sharedWorkDownloadApp": "연련습광 앱 다운로드",
-  "sharedWorkReadFailed": "작품을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요."
+  "sharedWorkReadFailed": "작품을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
+  "memoryRoomNotCreated": "채팅방이 아직 생성되지 않아 기억을 불러올 수 없습니다.",
+  "memoryRoomOwnerMismatch": "채팅방이 현재 플레이어 또는 캐릭터와 일치하지 않아 기억을 불러올 수 없습니다.",
+  "memoryProfileSyncing": "습광 프로필을 동기화 중입니다. 채팅방으로 돌아간 후 이 페이지를 다시 열어 주세요.",
+  "memoryProfileNotBound": "채팅방에 습광 프로필이 연결되지 않아 기억 범위를 확인할 수 없습니다.",
+  "memoryProfileUnverified": "현재 습광 프로필을 확인할 수 없습니다. 채팅방으로 돌아가 다시 선택해 주세요.",
+  "worldFeaturePreviewNotice": "{feature} 기능은 아직 백엔드와 연결되지 않았습니다. 현재는 채팅 화면 미리보기입니다.",
+  "@worldFeaturePreviewNotice": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "worldSceneSendDraftFirst": "장면을 시작하기 전에 입력 중인 메시지를 먼저 보내 주세요.",
+  "worldDialogueSegmentsDeleted": "대화 {count}개 구간을 삭제했습니다.",
+  "@worldDialogueSegmentsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "worldScreenshotContinued": "{name} (계속)",
+  "@worldScreenshotContinued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worldScreenshotNoDialogue": "내보낼 대화가 없습니다.",
+  "worldScreenshotTooLong": "선택한 대화가 너무 깁니다. 선택 구간을 줄인 후 다시 캡처해 주세요.",
+  "worldScreenshotEncodeFailed": "긴 스크린샷을 인코딩하지 못했습니다.",
+  "worldScreenshotShareFailed": "스크린샷을 공유하지 못했습니다: {error}",
+  "@worldScreenshotShareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -7676,5 +7676,46 @@
   "sharedWorkAndroidHint": "इंस्टॉल किए गए ऐप में रचना खोलें या Google Play से ऐप इंस्टॉल करें।",
   "sharedWorkGooglePlay": "Google Play खोलें",
   "sharedWorkDownloadApp": "लियानलिआन शिगुआंग ऐप डाउनलोड करें",
-  "sharedWorkReadFailed": "अभी रचना लोड नहीं हो सकी। बाद में फिर कोशिश करें।"
+  "sharedWorkReadFailed": "अभी रचना लोड नहीं हो सकी। बाद में फिर कोशिश करें।",
+  "memoryRoomNotCreated": "चैट रूम अभी बनाया नहीं गया है, इसलिए यादें लोड नहीं की जा सकतीं।",
+  "memoryRoomOwnerMismatch": "चैट रूम मौजूदा खिलाड़ी या पात्र से मेल नहीं खाता, इसलिए यादें लोड नहीं की जा सकतीं।",
+  "memoryProfileSyncing": "आपकी Shiguang प्रोफ़ाइल सिंक हो रही है। चैट रूम में वापस जाकर यह पेज फिर खोलें।",
+  "memoryProfileNotBound": "इस चैट रूम से कोई Shiguang प्रोफ़ाइल जुड़ी नहीं है। यादों के दायरे की पुष्टि नहीं की जा सकती।",
+  "memoryProfileUnverified": "मौजूदा Shiguang प्रोफ़ाइल की पुष्टि नहीं हो सकी। चैट रूम में वापस जाकर उसे फिर चुनें।",
+  "worldFeaturePreviewNotice": "{feature} अभी बैकएंड से जुड़ा नहीं है। यह चैट इंटरफ़ेस का पूर्वावलोकन है।",
+  "@worldFeaturePreviewNotice": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "worldSceneSendDraftFirst": "दृश्य शुरू करने से पहले अपना लिखा जा रहा संदेश भेजें।",
+  "worldDialogueSegmentsDeleted": "संवाद के {count} हिस्से हटा दिए गए।",
+  "@worldDialogueSegmentsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "worldScreenshotContinued": "{name} (जारी)",
+  "@worldScreenshotContinued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worldScreenshotNoDialogue": "निर्यात करने के लिए कोई संवाद नहीं है।",
+  "worldScreenshotTooLong": "चुना गया संवाद बहुत लंबा है। कम हिस्से चुनकर फिर स्क्रीनशॉट लें।",
+  "worldScreenshotEncodeFailed": "लंबे स्क्रीनशॉट को एन्कोड नहीं किया जा सका।",
+  "worldScreenshotShareFailed": "स्क्रीनशॉट शेयर नहीं किया जा सका: {error}",
+  "@worldScreenshotShareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

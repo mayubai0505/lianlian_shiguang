@@ -14646,4 +14646,60 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get sharedWorkReadFailed =>
       'Hiện không thể tải tác phẩm. Vui lòng thử lại sau.';
+
+  @override
+  String get memoryRoomNotCreated =>
+      'Phòng trò chuyện chưa được tạo nên không thể tải ký ức.';
+
+  @override
+  String get memoryRoomOwnerMismatch =>
+      'Phòng trò chuyện không khớp với người chơi hoặc nhân vật hiện tại nên không thể tải ký ức.';
+
+  @override
+  String get memoryProfileSyncing =>
+      'Hồ sơ Shiguang đang được đồng bộ. Hãy quay lại phòng trò chuyện rồi mở lại trang này.';
+
+  @override
+  String get memoryProfileNotBound =>
+      'Phòng trò chuyện chưa được liên kết với hồ sơ Shiguang nên không thể xác minh phạm vi ký ức.';
+
+  @override
+  String get memoryProfileUnverified =>
+      'Không thể xác minh hồ sơ Shiguang hiện tại. Hãy quay lại phòng trò chuyện và chọn lại.';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature chưa được kết nối với hệ thống máy chủ. Đây chỉ là bản xem trước giao diện trò chuyện.';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst =>
+      'Hãy gửi tin nhắn đang soạn trước khi bắt đầu cảnh.';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return 'Đã xóa $count đoạn hội thoại.';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name (tiếp)';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue =>
+      'Không có đoạn hội thoại nào để xuất.';
+
+  @override
+  String get worldScreenshotTooLong =>
+      'Hội thoại được chọn quá dài. Hãy chọn ít đoạn hơn rồi chụp màn hình lại.';
+
+  @override
+  String get worldScreenshotEncodeFailed =>
+      'Không thể mã hóa ảnh chụp màn hình dài.';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return 'Không thể chia sẻ ảnh chụp màn hình: $error';
+  }
 }

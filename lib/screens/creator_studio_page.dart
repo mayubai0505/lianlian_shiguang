@@ -27,45 +27,48 @@ class CreatorStudioPage extends StatefulWidget {
 class _CreatorStudioPageState extends State<CreatorStudioPage> {
   int _selectedStudioTab = 0;
 
-  // Keep Firestore subscriptions stable across widget rebuilds and tab changes.
-  // Recreating combineLatest in build can repeatedly reset the loading state.
+  // A combineLatest stream is single-subscription. Keep the active stream
+  // stable during rebuilds, but never reuse it after switching tabs/accounts.
   String? _streamOwnerUid;
-  Stream<Map<String, List<QueryDocumentSnapshot>>>? _characterStudioStream;
-  Stream<Map<String, List<QueryDocumentSnapshot>>>? _worldStudioStream;
+  int? _streamTab;
+  Stream<Map<String, List<QueryDocumentSnapshot>>>? _activeStudioStream;
 
-  void _ensureStudioStreams(String uid) {
-    if (_streamOwnerUid == uid &&
-        _characterStudioStream != null && _worldStudioStream != null) return;
-    _streamOwnerUid = uid;
+  void _ensureStudioStream(String uid) {
+    if (_streamOwnerUid == uid && _streamTab == _selectedStudioTab &&
+        _activeStudioStream != null) return;
+
     final root = FirebaseFirestore.instance
         .collection('artifacts').doc(AppConfig.appId);
-
-    final drafts = FirebaseFirestore.instance.collection('draft_characters')
-        .where('createdBy', isEqualTo: uid).snapshots();
-    final privates = root.collection('users').doc(uid)
-        .collection('private_characters').snapshots();
-    final publics = root.collection('public_characters')
-        .where('createdBy', isEqualTo: uid).snapshots();
-    _characterStudioStream = Rx.combineLatest3(
-      drafts, privates, publics,
-      (QuerySnapshot d, QuerySnapshot p, QuerySnapshot u) =>
-          <String, List<QueryDocumentSnapshot>>{
-            'drafts': d.docs, 'privates': p.docs, 'publics': u.docs,
-          },
-    );
-
-    final worlds = root.collection('worlds')
-        .where('createdBy', isEqualTo: uid).snapshots();
-    final worldDrafts = FirebaseFirestore.instance.collection('draft_worlds')
-        .where('createdBy', isEqualTo: uid).snapshots();
-    _worldStudioStream = Rx.combineLatest2(
-      worlds, worldDrafts,
-      (QuerySnapshot w, QuerySnapshot d) =>
-          <String, List<QueryDocumentSnapshot>>{
-            'worlds': w.docs, 'drafts': d.docs,
-          },
-    );
-    debugPrint('🦋 創作同步監測：uid=$uid appId=${AppConfig.appId}');
+    if (_selectedStudioTab == 0) {
+      final drafts = FirebaseFirestore.instance.collection('draft_characters')
+          .where('createdBy', isEqualTo: uid).snapshots();
+      final privates = root.collection('users').doc(uid)
+          .collection('private_characters').snapshots();
+      final publics = root.collection('public_characters')
+          .where('createdBy', isEqualTo: uid).snapshots();
+      _activeStudioStream = Rx.combineLatest3(
+        drafts, privates, publics,
+        (QuerySnapshot d, QuerySnapshot p, QuerySnapshot u) =>
+            <String, List<QueryDocumentSnapshot>>{
+              'drafts': d.docs, 'privates': p.docs, 'publics': u.docs,
+            },
+      );
+    } else {
+      final worlds = root.collection('worlds')
+          .where('createdBy', isEqualTo: uid).snapshots();
+      final worldDrafts = FirebaseFirestore.instance.collection('draft_worlds')
+          .where('createdBy', isEqualTo: uid).snapshots();
+      _activeStudioStream = Rx.combineLatest2(
+        worlds, worldDrafts,
+        (QuerySnapshot w, QuerySnapshot d) =>
+            <String, List<QueryDocumentSnapshot>>{
+              'worlds': w.docs, 'drafts': d.docs,
+            },
+      );
+    }
+    _streamOwnerUid = uid;
+    _streamTab = _selectedStudioTab;
+    debugPrint('🦋 創作同步監測：tab=$_selectedStudioTab appId=${AppConfig.appId}');
   }
 
   // ✨ 總裁專屬：刪除草稿與清理雲端圖片的邏輯
@@ -129,6 +132,9 @@ class _CreatorStudioPageState extends State<CreatorStudioPage> {
     final theme = Theme.of(context);
 
     if (user == null) {
+      _streamOwnerUid = null;
+      _streamTab = null;
+      _activeStudioStream = null;
       return Scaffold(
         body: Center(
           child: Text(
@@ -138,8 +144,8 @@ class _CreatorStudioPageState extends State<CreatorStudioPage> {
       );
     }
 
-    _ensureStudioStreams(user.uid);
-    final combinedStream = _characterStudioStream!;
+    _ensureStudioStream(user.uid);
+    final combinedStream = _activeStudioStream!;
 
     final primary = theme.colorScheme.primary;
 
@@ -261,6 +267,7 @@ class _CreatorStudioPageState extends State<CreatorStudioPage> {
                 Expanded(
                   child: _selectedStudioTab == 0
                       ? StreamBuilder<Map<String, List<QueryDocumentSnapshot>>>(
+                    key: ValueKey('studio:${user.uid}:characters'),
                     stream: combinedStream,
                     builder: (context, snapshot) {
                       if (snapshot.connectionState ==
@@ -535,7 +542,10 @@ class _CreatorStudioPageState extends State<CreatorStudioPage> {
       borderRadius: BorderRadius.circular(15),
       child: InkWell(
         borderRadius: BorderRadius.circular(15),
-        onTap: () => setState(() => _selectedStudioTab = index),
+        onTap: () {
+          if (_selectedStudioTab == index) return;
+          setState(() => _selectedStudioTab = index);
+        },
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
           decoration: BoxDecoration(
@@ -554,10 +564,10 @@ class _CreatorStudioPageState extends State<CreatorStudioPage> {
   }
 
   Widget _buildWorldStudio(BuildContext context, ThemeData theme, String uid) {
-    _ensureStudioStreams(uid);
     final l10n = AppLocalizations.of(context)!;
     return StreamBuilder<Map<String, List<QueryDocumentSnapshot>>>(
-      stream: _worldStudioStream,
+      key: ValueKey('studio:$uid:worlds'),
+      stream: _activeStudioStream!,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           debugPrint('❌ 開放世界清單同步失敗：${snapshot.error}');

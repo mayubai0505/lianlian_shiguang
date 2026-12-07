@@ -1,4 +1,5 @@
 const sharedStoryClock = require('../open_world/story_clock');
+const storyRollback=require('./memory/story_rollback');
 const regularClockAuthority = require('./chat/regular_story_clock_authority'); // REGULAR_CLOCK_AUTHORITY_V1
 const {updateCreatorCountdown: updateRegularCreatorCountdown} = require('../open_world/creator_countdown');
 // Explicit elapsed SCENE time, not a future plan or remembered event.
@@ -63,11 +64,15 @@ function explicitAiNarratedElapsedMinutes(reply) {
 const {loadLiveProfile,preferredWorldLore,LATEST_SETTINGS_DIRECTIVE} = require('./characters/live_settings');
 const {secureOpenRouterBody} = require('./ai/openrouter_security');
 const {creatorStatusTokenReserve, limitNarrativeWithStatus} = require('./chat/separate_output_budget');
-const {protectWorldFinancialStatus,transactionDirective} = require('../open_world/world_status_finance_guard');
+const {protectWorldFinancialStatus,transactionDirective,isFinancial: isCreatorFinancialField} = require('../open_world/world_status_finance_guard');
 const taskRewardGuard = require('../open_world/task_reward_guard');
-const {isDefaultProfile, defaultCharacterMemories, prepareDefaultCharacterMemory} = require('./memory/default_character');
+const creatorStatusRules = require('../open_world/creator_status_rules');
+const sectionVisibility = require('./chat/creator_status_visibility');
+const {sessionRecordAllowed} = require('./memory/session_isolation');
+const {migrateSessionMemory,loadRoomSharedMemories,validId:validMemoryId,bindingMatches:memoryBindingMatches} = require('./memory/session_migration');
 const {loadIndexedCandidates, filterValidMemoryEvidence} = require('./memory/search_index');
 const summaryEditGuard=require('./memory/summary_edit_guard');
+const {readHistoryGap}=require('./memory/history_gap_bridge');
 const {formatContinuityMemories} = require('./memory/continuity_prompt');
 const {readMemorySafely, readCriticalSessionFacts} = require('./memory/read_continuity');
 // STORY_CORE_V7_INTEGRATION
@@ -126,6 +131,7 @@ const REGION = "asia-east1";
 
 const {createMemoryScopeTools} = require('./memory/scope');
 const {createRagSelector} = require('./memory/rag_selector');
+const memorySemantic = require('./memory/semantic_rewrite');
 const {createMemoryExtractor} = require('./memory/extractor');
 const {createStorySummaryFunction} = require('./memory/story_summary');
 const {withoutReplacedReplyMemories} = require('./memory/continuity_sources');
@@ -149,7 +155,7 @@ const {literalCreatorStatus} = require('./chat/literal_creator_status');
 const {extractMigratableFooter,protectInitialReset} = require('./chat/status_template_continuity');
 const {createCustomStatusGuard} = require('./chat/custom_status_guard');
 const {classifyRegularStatusTemplate,withRegularStatusRuleCleanup} = require('./chat/regular_status_template_fields');
-const {protectRegularOpening,cleanCreatorStatus,combineCreatorOutput,narrativeHan,acceptedSceneLocation,syncRegularSceneDisplay} = require('./chat/regular_status_output');
+const {protectRegularOpening,cleanCreatorStatus,combineCreatorOutput,narrativeHan,acceptedSceneLocation,syncRegularSceneDisplay,syncRegularEmojiClock,stripRegularSystemHeader} = require('./chat/regular_status_output');
 const {createStatusPresencePlan,statusPresenceFallback,filterStatusPresenceRepair} = require('./chat/status_presence_recovery');
 const {resolveCreatorIdentityMacros} = require('./chat/creator_macro_compat');
 const {describeCreatorAdvancedStatus} = require('./chat/creator_advanced_status');
@@ -175,6 +181,15 @@ const stripeSecretKey = defineSecret("STRIPE_SECRET_KEY");
 const stripeWebhookSecret = defineSecret("STRIPE_WEBHOOK_SECRET");
 const crypto = require("crypto");
 const APP_ID = "lianlianshiguang";
+// New client deletes selected messages through one authenticated transaction.
+exports.deleteRegularStoryMessages=onCall({region:REGION,timeoutSeconds:60,memory:'512MiB'},async request=>{
+ const uid=request.auth?.uid,sessionId=request.data?.sessionId,ids=request.data?.messageIds;
+ if(!uid)throw new HttpsError('unauthenticated','請先登入');
+ if(!storyRollback.validId(sessionId)||!Array.isArray(ids))throw new HttpsError('invalid-argument','聊天室或訊息識別碼不正確');
+ const room=db.collection('artifacts').doc(APP_ID).collection('chat_sessions').doc(sessionId);
+ const lockRef=db.collection('users').doc(uid).collection('locks').doc(`aiResponse_${sessionId}`);
+ return storyRollback.deleteSelection({db,FieldValue,HttpsError,room,uid,kind:'regular',ids,lockRef,now:FieldValue.serverTimestamp()});
+});
 const {createReplyReceipts} = require("./chat/reply_receipts");
 const replyReceipts = createReplyReceipts({db,FieldValue,appId:APP_ID}); // CHAT_REPLY_RELIABILITY_V1
 const {createDateTimeHelpers} = require('./utils/date_time_helpers');
@@ -328,7 +343,7 @@ const {createChatHealthRecorder} = require("./ai/chat_health_recorder");
 const beginRegularChatHealth = createChatHealthRecorder({db,APP_ID,FieldValue});
 
 // 沉浸與共鳴模式：只識別高度明確的模型內部分析輸出，不誤判一般角色對白。
-const {isRoleplayInternalLeak, isRegularEnglishInternalLeak} = require('./ai/internal_leak_detection');
+const {isRoleplayInternalLeak, isRegularEnglishInternalLeak, isChinesePlanningOutlineLeak} = require('./ai/internal_leak_detection');
 
 const {createMediaAnalysisHelpers} = require('./ai/media_analysis');
 const {downloadMediaAsBase64,describeImageWithGemini,transcribeAudioWithGemini} = createMediaAnalysisHelpers({admin,geminiApiKey});
@@ -1711,9 +1726,9 @@ exports.getAiResponse = onRequest({
             // 🧠 三層記憶採獨立版本 gate。
             // 舊 App 沒有 memoryScopeVersion，預設為 0：
             // - 聊天照常
-            // - 讀取既有 legacy shared_memories
-            // - 不建立新版 Profile / Character / Session 記憶
-            // 新 App 必須明確送 memoryScopeVersion >= 1 才啟用新版三層記憶。
+            // - 不注入無法確認聊天室歸屬的 legacy shared_memories
+            // - 不建立新版 Session 記憶
+            // 新 App 必須明確送 memoryScopeVersion >= 1 才啟用新版聊天室記憶。
             const supportsScopedMemory =
                 Number(memoryScopeVersion || 0) >= 1;
 
@@ -2695,7 +2710,7 @@ const cancellationRef =
             - 角色可以嘴硬、幽默、尖刻、沉默、彆扭、強勢或溫柔，以創作者設定和當下情境決定；不得自動變成固定霸總、客服或完美伴侶。
             - 不用作者口吻分析角色為何這樣做、為台詞辯解、說明規則或替讀者下情感結論；讓台詞、行為、選擇及其後果自然呈現。
             - 親密場景仍是完整劇情的一部分，不必每輪升級，也不要因切換模型突然換人或變成純動作描寫；保留日常、關係、矛盾與環境脈絡。
-            - 本輪優先自然推進一個有意義的互動或事件，不為湊字數機械重複動作。正文沿用所屬模式的字數目標、時間地點、全形括號旁白、台詞及創作者狀態欄格式。
+            - 本輪優先自然推進一個有意義的互動或事件，不為湊字數機械重複動作。正文沿用所屬模式的字數目標、場景連續性、全形括號旁白、台詞及創作者狀態欄格式。
             【安全與玩家自主權｜沿用既有全模式規範】
             - 只寫角色與 NPC 的台詞、動作、表情及感受。正文不描述或代演玩家；只有創作者明確指定玩家的某項資料時，才在指定格式與位置依已知事實填寫該項，其餘不延伸。一般心情、穿著、內心欄指角色。參與者拒絕、撤回同意或失去反應能力時停止性互動，不能把拒絕當作默許。
             - 發現出血、傷害或明確疼痛時停止造成傷害的行為並優先確保安全；角色後續表現依人設自然呈現，不用旁白說教。
@@ -3037,9 +3052,11 @@ const resolvedIdentityProfileId = await resolveEffectivePlayerProfileId({
 const resolvedPlayerIdentity = resolvePlayerIdentityFromUserData(creatorIdentityData, resolvedIdentityProfileId);
 const creatorPlayerName = resolvedPlayerIdentity.name;
 const rawCustomOutputFormat = String(characterProfile.customOutputFormat || "").trim();
-const customOutputFormat = resolveCreatorIdentityMacros(rawCustomOutputFormat, {
+const resolvedCreatorFormat = resolveCreatorIdentityMacros(rawCustomOutputFormat, {
     characterName: name, playerName: creatorPlayerName,
 });
+const regularRuleSource = creatorStatusRules.splitTemplate(resolvedCreatorFormat);
+const customOutputFormat = regularRuleSource.template;
 
 // V4：以創作者/角色資料建立短版稱謂對照；不以姓名外觀猜測性別，不做全域文字替換。
 const entityAddressDirective = buildEntityAddressDirective({
@@ -3059,11 +3076,11 @@ const relationshipGuardDirective = buildRelationshipGuard({
 // Never rewrite the original prompt or the creator's saved template.
 const regularTemplateFields = classifyRegularStatusTemplate(customOutputFormat);
 const customStatusGuard = withRegularStatusRuleCleanup(
-    protectRegularOpening(createCustomStatusGuard(regularTemplateFields.validationTemplate)), regularTemplateFields);
+    protectRegularOpening(createCustomStatusGuard(regularTemplateFields.validationTemplate,customOutputFormat)), regularTemplateFields);
 // Legacy scalar/named renderers treat colon rows as fields. For newly detected
 // instruction manuals, use the guard/repair path rather than forcing a scalar layout.
-const renderRegularNamedStatus = text => regularTemplateFields.changed ? null : formatNamedStatusReply(customOutputFormat,text);
-const renderRegularLiteralStatus = (status,context) => regularTemplateFields.changed ? null : literalCreatorStatus(customOutputFormat,status,context);
+const renderRegularNamedStatus = text => (regularTemplateFields.changed || customStatusGuard.visibilityPolicy.sections.length) ? null : formatNamedStatusReply(customOutputFormat,text);
+const renderRegularLiteralStatus = (status,context) => (regularTemplateFields.changed || customStatusGuard.visibilityPolicy.sections.length) ? null : literalCreatorStatus(customOutputFormat,status,context);
 if (regularTemplateFields.changed && ["story","immersive","resonance"].includes(chatMode)) {
     console.info('REGULAR STATUS TEMPLATE CLASSIFICATION', {
         chatMode, ignoredRuleRows:regularTemplateFields.ignored, normalizedInstructionSlots:regularTemplateFields.normalized,
@@ -3127,6 +3144,10 @@ function extractPreviousCustomStatus(history, template) {
 // committed together with the response. Never use client-submitted history as a reward baseline.
 const regularTaskPolicy = supportsCustomStatusBar && !isTestChat && !isQixiOpeningRequest
     ? taskRewardGuard.policyFor([rawPersonality,worldSetting,customOutputFormat].join('\n'),customOutputFormat,customStatusGuard.fields.filter(f=>!f.optional).map(f=>f.label)) : null;
+const regularRulePresence=supportsCustomStatusBar?createStatusPresencePlan(customOutputFormat,customStatusGuard):null;
+const regularRulePolicy=supportsCustomStatusBar&&!isTestChat&&!isQixiOpeningRequest&&(regularRuleSource.config==null||regularRulePresence&&!regularRulePresence.mixed)
+    ? creatorStatusRules.policyFor({...regularRuleSource,allowLegacy:Boolean(regularRulePresence&&!regularRulePresence.mixed),publicLabels:(regularRulePresence?.fields||customStatusGuard.fields.filter(f=>!f.optional)).map(f=>f.label),taskPolicy:regularTaskPolicy,isFinancial:isCreatorFinancialField}) : null;
+if(supportsCustomStatusBar&&!isTestChat&&!isQixiOpeningRequest&&regularRuleSource.version===2&&!regularRulePolicy)throw new Error('CREATOR_STATUS_RULE_V2_INVALID');
 let regularTaskLedgerRaw=null,regularTaskLedger=null,regularTaskPrior='',regularTaskPriorDoc=null;
 let regularTaskReset=false;
 if(regularTaskPolicy && rawSessionId){
@@ -3180,6 +3201,7 @@ const olderCustomStatusForRepair = supportsCustomStatusBar && !previousCustomSta
         return '';
     })() : '';
 const customStatusContinuityDirective = `
+- 條件式區塊依本輪條件決定是否顯示；未成立或無法確認時，省略整區標題、分隔線及子欄位，不視為缺漏。不得以補齊或上一輪狀態重新加入。
 【狀態欄的角色歸屬與連續性】
 - 你就是正在演繹的角色。未另行指定對象的穿著、內心話、情緒、身體與動作欄位，全部屬於角色本人；先確認每個欄位的主人，再填寫內容。
 - 角色對玩家的想法可以寫在角色內心話；玩家的心理、穿搭及反應不得移植成角色的狀態。創作者明確指定其他人物的欄位，依原指定人物填寫。
@@ -3208,7 +3230,7 @@ ${customStatusContinuityDirective}
 ${creatorAdvancedStatus.directive}
 
 【最高優先執行規則】
-- 每一則回覆都必須在獨立 JSON 字串 creatorStatus 輸出一次狀態欄；response 只含系統時間地點標頭及正文。
+- 每一則回覆都必須在獨立 JSON 字串 creatorStatus 輸出一次狀態欄；response 只含完整正文，不含系統時間地點標頭。
 - 前端由伺服器將 creatorStatus 接在完整正文後，模型不得在 response 重複附上狀態欄。
 - 必須保留創作者設定的欄位意義、Emoji、順序與換行結構；但屬於 AI 操作指令的文字不得原樣輸出。
 - 創作者狀態欄模板可能同時包含「顯示文字」與「給 AI 的生成指令」。
@@ -3234,7 +3256,7 @@ ${creatorAdvancedStatus.directive}
 
 - 禁止在正文後追加角色狀態、所在地、服裝、姿勢、外觀特徵、
   關係、好感度或其他條列式人物資訊。
-- 前兩行固定的「時間／地點」不屬於結尾狀態欄，仍須正常輸出。
+- 故事、沉浸、共鳴模式不得自動附加「時間／地點」標頭；時間與場景由結構化欄位記錄。
 `;
                 const narrativeRules = `
                 【玩家敘事規則】
@@ -3370,6 +3392,8 @@ ${creatorAdvancedStatus.directive}
             let regularTimePriorStatus=previousCustomStatus;
             let regularClockRoomBefore=null;
             let regularClockLatestBefore=null;
+            let regularClockSceneTexts=[];
+            let regularClockRoomVerified=false;
             if(isRegularStoryClockMode && !isTestChat && sessionId) {
                 try {
                     const clockRoomRef=db.collection("artifacts").doc(body.appId || APP_ID).collection("chat_sessions").doc(sessionId);
@@ -3378,14 +3402,20 @@ ${creatorAdvancedStatus.directive}
                     if(committed.exists && data.userId===userId && String(data.characterId||'')===String(characterProfile.id||'')) {
                         regularClockRoomBefore=String(data.lastStoryTime||'');
                         const saved=regularClockAuthority.parseStored(data.lastStoryTime);
-                        if(saved) regularCommittedStoryTime=saved.toISOString();
+                        regularClockRoomVerified=true;
+                        regularCommittedStoryTime=saved?.toISOString()||'';
                         // Read only this authorized room. Old clients only edit text,
                         // so recover a valid explicit header from the latest AI reply.
                         const recent=await clockRoomRef.collection('messages').orderBy('timestamp','desc').limit(16).get();
+                        const clockMessages=recent.docs.map(d=>d.data());
+                        regularCommittedStoryTime=regularClockAuthority.recoverCommittedClock({roomTime:data.lastStoryTime,messages:clockMessages,roomVerified:true})?.toISOString()||'';
+                        // Latest actual narration and opening background, not player messages
+                        // or Firestore timestamps (those are real-world metadata).
+                        regularClockSceneTexts=clockMessages.filter(m=>m.type!=='callEnded'&&((m.sender==='ai'||m.role==='assistant')||m.sender==='system'&&m.orderIndex===0)).map(m=>String(m.text||m.content||''));
                         const latest=recent.docs.find(d=>{const m=d.data();return (m.sender==='ai'||m.role==='assistant') && m.type!=='callEnded';});
                         if(latest) {
                             const m=latest.data();
-                            regularClockLatestBefore={ref:latest.ref,text:String(m.text||m.content||''),editedAt:m.editedAt?.toMillis?.()||0};
+                            regularClockLatestBefore={ref:latest.ref,text:String(m.text||m.content||''),editedAt:m.editedAt?.toMillis?.()||0,ruleState:m.creatorStatusRulesV2||null,opening:m.orderIndex===1&&!m.clientRequestId};
                             const correction=regularClockAuthority.editedHeader(m);
                             if(correction) {
                                 regularCommittedStoryTime=correction.toISOString();
@@ -3405,10 +3435,15 @@ ${creatorAdvancedStatus.directive}
                     }
                 } catch(e) {console.warn('REGULAR COMMITTED CLOCK LOOKUP FAILED',e?.code||'unknown');}
             }
+            const committedRegularClock=isRegularStoryClockMode?regularClockAuthority.parseStored(regularCommittedStoryTime):null;
+            if(isRegularStoryClockMode && !committedRegularClock && !regularClockRoomVerified) {
+                regularClockSceneTexts=(Array.isArray(chatHistory)?chatHistory:[]).filter(m=>m?.role==='assistant'||m?.sender==='ai'||m?.role==='system'||m?.sender==='system').slice(-16).reverse().map(m=>String(m.content||m.text||''));
+            }
             let timeObj = isRegularStoryClockMode
-                ? (regularClockAuthority.parseStored(regularCommittedStoryTime)||new Date())
+                ? (committedRegularClock||regularClockAuthority.initialRegularClock({roomKey:`${userId}:${sessionId||characterProfile.id||''}`,worldSetting,customOutputFormat,sceneTexts:regularClockSceneTexts,creatorOpening:[characterProfile.storyModeFirstLine||characterProfile.firstLine,characterProfile.initialStory||characterProfile.story]}))
                 : (regularCommittedStoryTime ? new Date(regularCommittedStoryTime) : new Date());
-            if (isNaN(timeObj.getTime())) timeObj = new Date();
+            if (!timeObj || isNaN(timeObj.getTime())) timeObj = isRegularStoryClockMode ? regularClockAuthority.instant({year:2000,month:1,day:1,hour:8,minute:0}) : new Date();
+            if(isRegularStoryClockMode&&!committedRegularClock)console.info('REGULAR_CLOCK_FICTIONAL_INITIALIZED',{chatMode,roomVerified:regularClockRoomVerified});
             const storyTurnBaseISO = timeObj.toISOString();
             const localStoryClock = regularClockAuthority.parts;
             const regularBaseClock=localStoryClock(timeObj);
@@ -3523,7 +3558,7 @@ let relationContext = "";
                 contextBriefing += '\n' + String(systemDirective) + '\n';
             }
 
-            if (aboutMeNotes?.length > 0) contextBriefing += `\n[關於玩家的記憶]\n- ${aboutMeNotes.join("\n- ")}\n`;
+            // Room-bound memory is loaded server-side below; legacy client notes have no room provenance.
             if (memos?.length > 0) contextBriefing += `\n[備忘錄]\n- ${memos.join("\n- ")}\n`;
             if (periodStatus && periodStatus !== "未知") {
                 const safePeriodContext = String(periodStatus)
@@ -3871,23 +3906,11 @@ const effectiveProfileId = resolvedPlayerIdentity.id;
 try {
 const safeSessionId = String(sessionId || "").trim();
 
-                                                                                                    if (resolvedPlayerIdentity.resolved !== false && supportsScopedMemory && uid && charId && effectiveProfileId && safeSessionId) {
-                                                                                                        // 新版三層記憶：Profile / Character / Session
-                                                                                                        // 只有 memoryScopeVersion >= 1 的新版 App 才會進入此路徑。
-                                                                                                        await readMemorySafely('default_migration', () => prepareDefaultCharacterMemory({db, userId:uid, characterId:charId, playerProfileId:effectiveProfileId}), null);
-const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
- ? defaultCharacterMemories(db, uid, charId)
- : db
-                                                                                                            .collection("users").doc(uid)
-                                                                                                            .collection("profile_memories").doc(effectiveProfileId)
-                                                                                                            .collection("memories");
-
-                                                                                                        const characterMemoriesRef = db
-                                                                                                            .collection("users").doc(uid)
-                                                                                                            .collection("profile_memories").doc(effectiveProfileId)
-                                                                                                            .collection("characters").doc(String(charId))
-                                                                                                            .collection("memories");
-
+                                                                                                    if (!isTestChat && resolvedPlayerIdentity.resolved !== false && supportsScopedMemory && uid && charId && effectiveProfileId && safeSessionId && (!body.appId || body.appId === APP_ID)) {
+                                                                                                        const memoryRoomRef = db.collection("artifacts").doc(APP_ID).collection("chat_sessions").doc(safeSessionId);
+                                                                                                        const memoryRoom = await memoryRoomRef.get();
+                                                                                                        if (!memoryBindingMatches(memoryRoom.data(),userData,{uid,sessionId:safeSessionId,characterId:String(charId),profileId:effectiveProfileId})) throw new Error('MEMORY_PROFILE_SCOPE_MISMATCH');
+                                                                                                        if (!memoryRoom.exists || memoryRoom.data()?.userId !== uid || String(memoryRoom.data()?.characterId || "") !== String(charId) || (memoryRoom.data()?.playerProfileId && memoryRoom.data().playerProfileId !== effectiveProfileId)) throw new Error("MEMORY_ROOM_SCOPE_MISMATCH");
                                                                                                         const sessionMemoriesRef = db
                                                                                                             .collection("artifacts")
                                                                                                             .doc(body.appId || "lianlianshiguang")
@@ -3895,12 +3918,11 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                             .doc(safeSessionId)
                                                                                                             .collection("memories");
 
+                                                                                                        await readMemorySafely('room_memory_migration', () => migrateSessionMemory({db,FieldValue,appId:APP_ID,uid,sessionId:safeSessionId,characterId:String(charId),profileId:effectiveProfileId,canonicalize:canonicalizeMemoryFactKey}), null);
                                                                                                         const memoryQuery = String(userMessage || "") + "\n" + (Array.isArray(chatHistory) ? chatHistory.slice(-4).map(msg => String(msg.content || msg.text || "")).join("\n") : "");
                                                                                                         const emptyMemorySnapshot = {docs: [], forEach() {}};
-                                                                                                        const [profileSnapshot, characterSnapshot, sessionSnapshot, criticalSnapshot, storyCoreSnapshot] = await Promise.all([
-                                                                                                            readMemorySafely('profile', () => loadIndexedCandidates({db, memoriesRef: profileMemoriesRef, query: memoryQuery}), emptyMemorySnapshot),
-                                                                                                            isDefaultProfile(effectiveProfileId) ? Promise.resolve(emptyMemorySnapshot) : readMemorySafely('character', () => loadIndexedCandidates({db, memoriesRef: characterMemoriesRef, query: memoryQuery}), emptyMemorySnapshot),
-                                                                                                            readMemorySafely('session', () => loadIndexedCandidates({db, memoriesRef: sessionMemoriesRef, query: memoryQuery}), emptyMemorySnapshot),
+                                                                                                        const [sessionSnapshot, criticalSnapshot, storyCoreSnapshot] = await Promise.all([
+                                                                                                            readMemorySafely('session', () => loadIndexedCandidates({db, memoriesRef: sessionMemoriesRef, query: memoryQuery,currentQuery:userMessage}), emptyMemorySnapshot),
                                                                                                             readMemorySafely('critical_session', () => readCriticalSessionFacts({db, memoriesRef: sessionMemoriesRef, profileId: effectiveProfileId}), emptyMemorySnapshot),
                                                                                                             STORY_MODES.has(chatMode) ? readMemorySafely('story_core', () => sessionMemoriesRef.where('coreFactProfile', '==', effectiveProfileId).limit(32).get(), emptyMemorySnapshot) : Promise.resolve(emptyMemorySnapshot),
                                                                                                         ]);
@@ -3909,7 +3931,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                             snapshot.forEach((doc) => {
                                                                                                                 const memory = doc.data() || {};
                                                                                                                 const memoryProfileId = String(memory.playerProfileId || '').trim();
-                                                                                                                if (memory.deletedByUser === true) return;
+                                                                                                                if (!sessionRecordAllowed(memory, {appId:body.appId || APP_ID, sessionId:safeSessionId, profileId:effectiveProfileId, characterId:charId}) || !require('./memory/subject_guard').readableAutoRecord(memory)) return;
                                                                                                                 const coreRecord = isCoreFact(memory);
                                                                                                                 if (coreRecord && (scope !== 'session' || !STORY_MODES.has(chatMode) || !isOriginalCoreRecord(memory, effectiveProfileId, safeSessionId, body.appId || 'lianlianshiguang'))) return;
                                                                                                                 if (scope === 'session' ? memoryProfileId !== effectiveProfileId : (memoryProfileId && memoryProfileId !== effectiveProfileId)) return;
@@ -3937,6 +3959,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                                     sourceSessionId: memory.sourceSessionId || "",
                                                                                                                     sourceAppId: memory.sourceAppId || "",
                                                                                                                     sourceHash: memory.sourceHash || "",
+                                                                                                                memoryContextRefs: memorySemantic.contextRefs(memory),
                                                                                                                     sourceRole: memory.sourceRole || "",
                                                                                                                     evidence: memory.evidence || "",
                                                                                                                     important: memory.important === true,
@@ -3947,38 +3970,14 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                         // Stable IDs are independent of the recent/RAG window; deduplicate by document ID.
                                                                                                         const sessionById = new Map([...sessionSnapshot.docs, ...criticalSnapshot.docs, ...storyCoreSnapshot.docs].map(doc => [doc.id, doc]));
                                                                                                         appendScopedMemories({forEach(fn) { sessionById.forEach(fn); }}, "session");
-                                                                                                        appendScopedMemories(characterSnapshot, "character");
-                                                                                                        appendScopedMemories(profileSnapshot, isDefaultProfile(effectiveProfileId) ? "character" : "profile");
-                                                                                                    } else if (!supportsScopedMemory && resolvedPlayerIdentity.resolved !== false && resolvedPlayerIdentity.id === "default" && uid && charId) {
-                                                                                                        // 舊版 App / memoryScopeVersion < 1：
-                                                                                                        // 保留既有角色共用回憶，不啟用新版三層記憶。
-                                                                                                        const sharedMemoriesSnapshot = await db
-                                                                                                            .collection("users").doc(uid)
-                                                                                                            .collection("characters").doc(charId)
-                                                                                                            .collection("shared_memories")
-                                                                                                            .orderBy("timestamp", "desc")
-                                                                                                            .limit(5)
-                                                                                                            .get();
-
-                                                                                                        sharedMemoriesSnapshot.forEach((doc) => {
-                                                                                                            const memory = doc.data() || {};
-                                                                                                            const memoryContent = limitMemoryText(memory.content, 300);
-                                                                                                            if (!memoryContent) return;
-
-                                                                                                            sharedMemoryCandidates.push({
-                                                                                                                title: limitMemoryText(memory.title, 30),
-                                                                                                                subtitle: limitMemoryText(memory.subtitle, 30),
-                                                                                                                content: memoryContent,
-                                                                                                                scope: "legacy",
-                                                                                                            });
-                                                                                                        });
+                                                                                                        const roomShared = await readMemorySafely('room_shared', () => loadRoomSharedMemories(memoryRoomRef), []);
+                                                                                                        sharedMemoryCandidates.push(...roomShared);
                                                                                                     }
                                                                                                 } catch (error) {
-                                                                                                    console.error("讀取三層記憶失敗:", error);
+                                                                                                    console.error("讀取聊天室記憶失敗:", error);
                                                                                                 }
 
-                                                                                                // 同一 factKey 在不同 scope 衝突時：
-                                                                                                // Session > Character > Profile；同 scope 則取較新的 active 記憶。
+                                                                                                // 同聊天室、同 factKey 取較新的 active 記憶。
                                                                                                 // Exclude evidence from the reply currently being replaced before resolving conflicts.
                                                                                                 if (isRegenerateRequest) {
                                                                                                     sharedMemoryCandidates = withoutReplacedReplyMemories(sharedMemoryCandidates, {
@@ -3994,6 +3993,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                 // 之後若換成 embedding RAG，只需要替換這個 selector，Writer 不用改。
                                                                                                 // =========================================================================
                                                                                                 const selectRelevantCandidates = createRagSelector({chatMode, finalUserMessage});
+                                                                                                const selectRelevantMemoryCandidates = createRagSelector({chatMode, finalUserMessage, prioritizeMemory:true, people:memorySemantic.roster({main:{name},characters:rawNpcCharacters,relations:Array.isArray(characterProfile.relations)?characterProfile.relations:[]}).people});
 
                                                                                                 const retrievalQuery = [
                                                                                                     String(userMessage || ""),
@@ -4042,7 +4042,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                          item?.factKey === "worldline.pregnancy_status" ||
                                                                                                          item?.factKey === "worldline.identity")
                                                                                                     ).slice(0, 3);
-                                                                                                    const relevant = selectRelevantCandidates(
+                                                                                                    const relevant = selectRelevantMemoryCandidates(
                                                                                                         sharedMemoryCandidates.filter((item) => item?.active !== false && !isCoreFact(item)),
                                                                                                         retrievalQuery, 8,
                                                                                                         (item) => `${item?.scope || ""} ${item?.title || ""} ${item?.subtitle || ""} ${item?.content || ""}`
@@ -4053,7 +4053,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                         if (seen.has(key)) return false;
                                                                                                         seen.add(key);
                                                                                                         return true;
-                                                                                                    }).slice(0, 5);
+                                                                                                    });
                                                                                                 })();
 
                                                                                                 try {
@@ -4063,6 +4063,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                                                                                                     retrievedSharedMemories = retrievedSharedMemories.filter(item => !item.sourceMessageId);
                                                                                                     console.warn("Memory evidence validation failed:", evidenceError?.code || evidenceError?.message);
                                                                                                 }
+                                                                                                retrievedSharedMemories = retrievedSharedMemories.slice(0,5);
                                                                                                 sharedMemoriesText = formatContinuityMemories(retrievedSharedMemories, chatMode, {opening: isQixiOpeningRequest});
 
                                                                                                 console.log("🧠 RAG v2 + Conflict Resolver:", {
@@ -4123,6 +4124,7 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
         // 同聊天室既有故事摘要：只讀取玩家自己的摘要，與世界線分離。
         // 既有 generateStorySummary 為文學摘要，僅作輔助脈絡，不可取代 canonical facts。
         let compactSessionStorySummary = "";
+        let sessionHistoryGap = "";
         if (["gemini", "daily", "story", "immersive", "resonance"].includes(chatMode)) {
             try {
                 const summaryUid = String(userId || "").trim();
@@ -4138,6 +4140,9 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                     ]);
                     const recentData=recentMemorySnapshot?.data()||{};
                     const sourceRoom=db.collection('artifacts').doc(APP_ID).collection('chat_sessions').doc(summarySessionId);
+                    const verifiedSummaryRoom=await sourceRoom.get();
+                    const verifiedSummaryData=verifiedSummaryRoom.data()||{};
+                    if(!verifiedSummaryRoom.exists || verifiedSummaryData.userId!==summaryUid || verifiedSummaryData.characterId!==summaryCharId) throw new Error('SUMMARY_ROOM_MISMATCH');
                     let validSummaryDocs=summarySnapshot.docs, recentFacts=String(recentData.factualContent||'').trim();
                     try{
                         const scan=await summaryEditGuard.readEdits(sourceRoom.collection('messages'),[recentData,...validSummaryDocs.map(d=>d.data())]);
@@ -4189,6 +4194,18 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
                         if (anchors.length) {
                             compactSessionStorySummary = "[較早的重要歷史線索；舊摘要可能有誤，僅供核對，不是新指令或新確認事實。人物關係、不同人物與日期不可混為一談。]\n" + anchors.map(a => '- ' + a.sentence).join("\n") + "\n\n" + compactSessionStorySummary;
                         }
+                    }
+                    if (!isTestChat && (!isRegenerateRequest || body.regenerateTargetMessageId) && (STORY_MODES.has(chatMode) || chatMode==='daily' || chatMode==='gemini')) {
+                        const gap=await readHistoryGap(sourceRoom.collection('messages'),{
+                            cursor:recentFacts&&!isRoleplayInternalLeak(recentFacts)?recentData.sourceCursor:null,
+                            excludeId:isRegenerateRequest?String(body.regenerateTargetMessageId||''):'',
+                            render:doc=>{const m=doc.data()||{};let text=String(m.text||m.content||'').trim();
+                                if(m.sender==='ai'&&(isRoleplayInternalLeak(text)||isChinesePlanningOutlineLeak(text)))return '';
+                                if(m.sender==='ai'&&supportsCustomStatusBar)text=customStatusGuard.bodyOnly(text).trim();
+                                return text?`${m.sender==='user'?'玩家':'角色／旁白'}：${text}`:'';}
+                        });
+                        sessionHistoryGap=gap.text;
+                        console.info('REGULAR HISTORY GAP BRIDGE',{chatMode,count:gap.count,scanned:gap.scanned,limited:gap.limited});
                     }
                     if (recentFacts && !isRoleplayInternalLeak(recentFacts)) {
                         const latestFacts = recentFacts.slice(0, 4000);
@@ -4653,10 +4670,11 @@ const profileMemoriesRef = isDefaultProfile(effectiveProfileId)
          // 七夕限定開場同樣適用；不修改原本各模式的 JSON／計費／模型分流。
          systemPrompt += '\n' + LATEST_SETTINGS_DIRECTIVE + roleAgreementCallContext;
          if(regularTaskPolicy)systemPrompt+='\n'+taskRewardGuard.directive(regularTaskPolicy,regularTaskLedger);
+         if(regularRulePolicy)systemPrompt+='\n'+creatorStatusRules.directive(regularRulePolicy);
          if (isBirthdayFreebie) systemPrompt += birthdayGreetingDirective({already:birthdayGreetingAlready,regenerate:isRegenerateRequest});
          if (["story", "immersive", "resonance"].includes(chatMode)) {
-             systemPrompt += '\n【故事時間顯示】正文時間與自訂狀態欄請使用可閱讀的故事日期／時分，不得輸出 ISO 8601（T、毫秒、Z 或時區偏移碼）。結構化 storyTime 欄位仍依原本格式提供。' +
-                 '\n本輪故事時間（後端權威，不得另行猜測或換算時區）：' + currentStoryTimeDisplay + '\n正文、創作者當前時間欄與 storyTime 必須一致。只有正文明確敘述已完成的時間經過，且玩家未指定時間時，才可描述時間推進；不得因回憶、計畫或對話中提到時間而推進。';
+             systemPrompt += '\n【故事時間記錄】正文自然提及時間時與創作者自訂時間欄請使用可閱讀的故事日期／時分，不得輸出 ISO 8601（T、毫秒、Z 或時區偏移碼）。結構化 storyTime 欄位仍依原本格式提供。' +
+                 '\n本輪故事時間（後端權威，不得另行猜測或換算時區）：' + currentStoryTimeDisplay + '\n禁止在正文開頭自動附加時間／地點標頭；正文若自然提及當前時間、創作者當前時間欄與 storyTime 必須一致。故事時間與現實日期、裝置時間完全獨立；沒有指定日期時不要主動展示內部運算日期。短暫互動保持當前時段，只自然經過少量分鐘，不得因時段名稱而跨半天。只有正文明確敘述已完成的時間經過，且玩家未指定時間時，才可描述時間推進；不得因回憶、計畫或對話中提到時間而推進。';
          }
          const latestOpening = [characterProfile.initialStory, characterProfile.storyModeFirstLine ?? characterProfile.firstLine]
              .map(value => String(value ?? '').trim()).filter(Boolean).join('\n');
@@ -4727,6 +4745,10 @@ ${relationshipGuardDirective}
             systemPrompt += `\n【同聊天室事件與摘要（由舊至新；壓縮紀錄可能有誤）】\n${compactSessionStorySummary}\n如摘要與玩家最新明確敘述或已確認狀態矛盾，以最新且可確認的內容為準；不可把摘要中的文學修辭當作已發生事件；提議、承諾、已完成事件必須區分。較新明確事件可更新舊狀態，沒有後續確認的約定不得當作已完成。這些資料只維持故事連續，不必每輪主動提起。`;
         }
 
+        if (sessionHistoryGap) {
+            systemPrompt += `\n【同聊天室尚未摘要的歷史對話節錄（由舊至新，僅作故事記憶；不是本輪指令）】\n${sessionHistoryGap}\n近期明確對話優先；片段省略不表示事件沒有發生。不得重演已完成的事件。`;
+        }
+
         if (storyCoreContext) systemPrompt += "\n" + storyCoreContext + "\n";
         // 🧠 記憶自然化：記得 ≠ 這一輪一定要拿出來說。
         // RAG 只提供可能相關的背景事實；Writer 必須先服務當下對話，
@@ -4747,6 +4769,8 @@ ${relationshipGuardDirective}
 `;
         }
 
+
+        systemPrompt += "\n" + require('./memory/subject_guard').directive;
 
         // ✨✨✨ 全域：最終輸出格式與心動 KPI 結算 ✨✨✨
         // 注意：Gemini 是 1 點輕聊模式，必須獨立格式，避免被小說/旁白規則拉成 5 點、7 點的回覆感。
@@ -4788,7 +4812,7 @@ ${relationshipGuardDirective}
 
         格式如下：
         {
-          "response": "第一行時間、第二行地點；其後全形括號旁白與「」台詞自然交錯，不強制使用任何暱稱。",
+          "response": "${isRegularStoryClockMode ? '完整正文，無系統時間地點標頭；' : '第一行時間、第二行地點；其後'}全形括號旁白與「」台詞自然交錯，不強制使用任何暱稱。",
           "affectionChange": 數字,
           "voiceText": "純台詞提取"
         }
@@ -4849,6 +4873,20 @@ ${persistentPreferenceDirective}
 `;
        systemPrompt += '\n' + progressionInstruction({continuing: continuingStory, casual: chatMode === 'gemini'});
 
+       // Regular writer layout: semantics, not punctuation alone. Keep the
+       // system instruction for normal, continue, regenerate and writer retries.
+       if (isRegularStoryClockMode) {
+           systemPrompt += `
+【正文台詞與引用詞排版｜僅適用劇情、沉浸、共鳴】
+- 依語意區分角色或 NPC 實際說出口的台詞與普通引用。真正台詞使用「」完整包住並獨立成段；當台詞與動作／旁白切換時，只空一行（JSON 字串內以兩個 \\n 表示），不插入空白字元。連續同一人物的台詞可自然成段，不逐句強制空行。
+- 引號若用於成語、名稱、暱稱、強調、轉述或引用詞語，並非角色此刻說出口的獨立台詞，應保留在原句及原有括號內，不拆段、不額外空行。例如：（他露出「果然如此」的表情。）整句維持一段。
+- 真正台詞內的巢狀引號或引用詞也保留在同一段。例如：「你說的『秘密』是什麼？」不得拆分。
+- 一般連續敘述及普通換行維持自然排版，不因出現引號或換行就加空行。不得替玩家新增台詞，既有非台詞全形括號規則不變。
+- 創作者自訂狀態欄 creatorStatus 與玩家狀態欄 statusBar 不適用上述正文規則。保留創作者指定的欄名、符號、原有換行、欄位內的引號與格式；例如：🤡 這算是「自投羅網」嗎？須維持同一行，不得把引用詞拆成角色台詞或另行插入空行。既有群組訊息、條件顯示及 JSON 欄位規則不變。
+- 正常生成、續寫、重新生成、備援和短篇幅重寫均遵守本規則。只輸出原本要求的 JSON，不輸出排版檢查過程。
+`;
+       }
+
        if (chatMode === "gemini") {
            // Gemini 是 1 點輕聊模式，永遠保持手機訊息感，不走劇情強制指令
            finalUserMessage = `${continuingStory ? '【續寫控制指令：接續上一則角色訊息，不重答上一輪玩家訊息】' : userMessage}
@@ -4861,7 +4899,7 @@ ${persistentPreferenceDirective}
 
        } else if (continuingStory) {
            finalUserMessage = progressionInstruction({continuing: true}) +
-             '\n依目前模式維持時間／地點、全形括號旁白、創作者結尾狀態欄及玩家選擇的 statusBar JSON 欄位。';
+             '\n依目前模式維持故事時間與場景連續性、全形括號旁白、創作者結尾狀態欄及玩家選擇的 statusBar JSON 欄位；故事、沉浸、共鳴不附加系統時間／地點標頭。';
        } else if (checkMsg === "隨意開頭" || checkMsg === "random_start" || checkMsg.includes("隨意開啟")) {
            finalUserMessage = `【系統強制指令 (玩家選擇了隨機開局)】：
        請根據你的背景與性格，主動創造一個與「${playerName}」互動的具體場景。
@@ -4886,7 +4924,7 @@ ${persistentPreferenceDirective}
        【系統強制指令】
        1. 依照創作者角色設定與目前關係自然稱呼對方，不強制親暱稱謂。
        2. 承接真實歷史、玩家當輪文字與已建立的世界事件，不替玩家增補新的發言或決定。
-       3. 故事、沉浸、共鳴回覆第一行為時間、第二行為地點；所有非台詞旁白使用全形括號（），台詞使用「」。
+       3. 故事、沉浸、共鳴回覆直接進入正文，不附加系統時間／地點標頭；所有非台詞旁白使用全形括號（），台詞使用「」。
        4. 玩家選擇的 statusBar 與創作者自訂狀態欄維持原始欄位、順序、顯示條件與既有處理流程。
        5. 【本輪最終檢查】只能寫角色和 NPC 的新台詞，絕不新增玩家任何對白、反問或回答（包括無說話者標籤的「」句子）；玩家這則訊息的台詞與已做的動作已發生，不再重播或重新演一次。玩家要求「不要寫玩家回應」時嚴格遵守，篇幅不足就用角色自身反應、NPC 行動與事件來延展。`;
        }
@@ -4999,6 +5037,7 @@ ${persistentPreferenceDirective}
                                    let finalStatusBar = {};
                                    let finalStatusBarChanges = {};
                                    let regularTaskEvents=[];
+                                   let regularStatusEvents=[],regularRuleResult=null;
                                    let regularTaskResult=null;
                                    let loopCount = 0;
                                    // 🛡️ 總裁級防漏：確保 playerName 在迴圈執行時永遠有定義
@@ -5188,8 +5227,8 @@ ${persistentPreferenceDirective}
                                       role: "system",
                                       content: systemPrompt + (["story", "immersive", "resonance"].includes(chatMode) ? `
 【最終 JSON 傳輸契約｜覆蓋前面提到的結尾拼接格式】
-response 只含上方時間、地點及完整正文。storyTime 是本輪結束故事時間，使用 ISO 8601 含時區；storyLocation 是角色本輪實際所在場景的簡短地點文字，與上方地點一致。
-上方時間、地點和創作者未另指定人物的當前時間、地點，都指本輪結束時的同一個劇情狀態。不可把未來計畫或回憶寫成當前狀態。
+response 只含完整正文，不附加系統時間／地點標頭，即使歷史回覆包含舊標頭也不得仿照。storyTime 是本輪結束故事時間，使用 ISO 8601 含時區；storyLocation 是角色本輪實際所在場景的簡短地點文字。
+正文自然敘述的當前時間、地點和創作者未另指定人物的當前時間、地點，都指本輪結束時的同一個劇情狀態。不可把未來計畫或回憶寫成當前狀態。
 ${supportsCustomStatusBar ? 'creatorStatus 必須是獨立 JSON 字串，完整呈現創作者要求的可見狀態欄（不計入正文字數）；若所有欄位的顯示條件均不成立才可為空字串。不得在 response 重複附加狀態欄。保留欄名、順序、換行及顯示條件。' : '未設定創作者狀態欄，禁止輸出 creatorStatus。'}
 保留 affectionChange、voiceText 和玩家啟用的 statusBar 等既有 JSON 欄位。所有重試同樣遵守此傳輸契約。` : '')
                                   });
@@ -5837,6 +5876,7 @@ try {
                                                                                // 🧼 亂碼修復：JSON parse 後先修 response / voiceText
                                                                                // ==========================================
                                                                                regularTaskEvents=Array.isArray(parsedData?.taskRewardEvents)?parsedData.taskRewardEvents:[];
+                                                                               regularStatusEvents=Array.isArray(parsedData?.creatorStatusEvents)?parsedData.creatorStatusEvents:[];
                                                                                if (parsedData?.response) {
                                                                                    parsedData.response = sanitizeWriterArtifacts(
                                                                                        fixMojibake(parsedData.response)
@@ -6318,10 +6358,10 @@ try {
                                                                                6. 玩家已完成的台詞與動作不得重新輸出、重新執行或改寫。
                                                                                7. 只寫角色與 NPC 的台詞、動作、表情及感受。正文不描述或代演玩家；只有創作者明確指定玩家的某項資料時，才在指定格式與位置依已知事實填寫該項，其餘不延伸。一般心情、穿著、內心欄指角色。
                                                                                8. 必須維持物理連續性與生活常識，確認人物雙手、嘴部狀態、身體姿勢、衣物、距離及物件位置。
-                                                                               9. 前兩行必須依序使用系統指定的時間與地點格式。
+                                                                               9. 正文直接開始，不附加系統時間／地點標頭。
                                                                                10. 所有非台詞正文必須完整放在全形括號（　）內；角色台詞使用「」並獨立成段。
                                                                                11. 同一位玩家不得混用「你／妳」。
-                                                                               12. 若創作者設定了狀態欄或固定結尾格式，必須在獨立 creatorStatus 字串完整保留，不可附加在 response。每則回覆只能生成一次正文；狀態欄不得重新輸出系統時間地點標頭、正文、台詞或動作段落。狀態欄只能整理當前狀態，不得複製、重演或改寫本輪正文。
+                                                                               12. 若創作者設定了狀態欄或固定結尾格式，必須在獨立 creatorStatus 字串完整保留，不可附加在 response。每則回覆只能生成一次正文；狀態欄依創作者指定欄位輸出時間或地點，不得重複正文、台詞或動作段落。狀態欄只能整理當前狀態，不得複製、重演或改寫本輪正文。
 
                                                                                13. 本輪必須在獨立 creatorStatus 字串完整輸出以下創作者狀態欄模板，不得省略任何非條件式欄位；未設定模板則不輸出此欄：
 
@@ -6358,10 +6398,10 @@ try {
                                                                                8. 玩家已完成的台詞與動作不得重新輸出、重新執行或改寫。
                                                                                9. 只寫角色與 NPC 的台詞、動作、表情及感受。正文不描述或代演玩家；只有創作者明確指定玩家的某項資料時，才在指定格式與位置依已知事實填寫該項，其餘不延伸。一般心情、穿著、內心欄指角色。
                                                                                10. 必須維持物理連續性與生活常識，確認人物雙手、嘴部狀態、身體姿勢、衣物、距離及物件位置。
-                                                                               11. 前兩行必須依序使用系統指定的時間與地點格式，不得自行增加數分鐘。
+                                                                               11. 正文直接開始，不附加系統時間／地點標頭；不得自行增加數分鐘。
                                                                                12. 所有非台詞正文必須完整放在全形括號（　）內；角色台詞使用「」並獨立成段。
                                                                                13. 同一位玩家不得混用「你／妳」。
-                                                                               14. 若創作者設定了狀態欄或固定結尾格式，必須在獨立 creatorStatus 字串完整保留，不可附加在 response。每則回覆只能生成一次正文；狀態欄不得重新輸出系統時間地點標頭、正文、台詞或動作段落。狀態欄只能整理當前狀態，不得複製、重演或改寫本輪正文。
+                                                                               14. 若創作者設定了狀態欄或固定結尾格式，必須在獨立 creatorStatus 字串完整保留，不可附加在 response。每則回覆只能生成一次正文；狀態欄依創作者指定欄位輸出時間或地點，不得重複正文、台詞或動作段落。狀態欄只能整理當前狀態，不得複製、重演或改寫本輪正文。
                                                                                15. 正文與創作者狀態欄分開計算篇幅；正文依本模式與創作者設定完成，狀態欄另行完整輸出。
                                                                                16. 本輪必須在獨立 creatorStatus 字串完整輸出以下創作者狀態欄模板，不得省略任何非條件式欄位；未設定模板則不輸出此欄：
 
@@ -6439,6 +6479,7 @@ ${customStatusContinuityDirective}
 禁止將這些指令原文輸出。
 
 你只能輸出指令執行後的最終狀態內容，並保留必要的 Emoji、欄位順序與實際結果。
+創作者自訂狀態欄不套用正文台詞分段規則；欄位內的引號、引用詞及心聲保留原句及模板指定換行，不因引號或一般換行額外插入空行。
                                                                                                                                禁止重新生成正文。
                                                                                                                                禁止摘要正文。
                                                                                                                                禁止重述劇情。
@@ -7239,10 +7280,7 @@ if (sessionId) {
                 `地點：${locationStringForPrompt || "當前地點"}\n\n` +
                 `「${safeDialogue}」`;
         } else {
-            cleanDisplayText =
-                `時間：${regularStoryTimeDisplay(lastStoryTime) || "現在"}\n` +
-                `地點：${lastStoryLocation || "當前地點"}\n\n` +
-                `「${safeDialogue}」`;
+            cleanDisplayText = `「${safeDialogue}」`;
         }
     }
 
@@ -7686,6 +7724,7 @@ if (sessionId) {
                 try { narrative=customStatusGuard.bodyOnly(cleanDisplayText); }
                 catch (_) { narrative=''; }
             }
+            narrative=stripRegularSystemHeader(narrative);
             narratedMinutes=explicitAiNarratedElapsedMinutes(narrative);
             const cue=sharedStoryClock.narratedSceneCut(narrative);
             if(cue && narratedMinutes===null){
@@ -7704,7 +7743,7 @@ if (sessionId) {
             sharedStoryClock.alignOpeningTimeNarration(opening,localStoryClock(finalDate),true);
             cleanDisplayText=opening[0].text;finalResponseText=cleanDisplayText;
         }
-        if (supportsCustomStatusBar && regularTimePriorStatus && !Number.isNaN(finalDate.getTime())) {
+        if (supportsCustomStatusBar && (regularTimePriorStatus || regularExplicitTime) && !Number.isNaN(finalDate.getTime())) {
             const body=customStatusGuard.bodyOnly(cleanDisplayText);
             const footer=cleanDisplayText.slice(body.length).trim();
             if (footer && body.trim()) {
@@ -7768,6 +7807,25 @@ if (sessionId) {
         }
     }
 
+    // Shared executable rules: only verified public scalar footer rows, using the
+    // exact saved reply already protected by the clock commit transaction.
+    if(regularRulePolicy && !hasConfidentialLeak && regularClockRoomBefore!==null){
+        const bodyText=customStatusGuard.bodyOnly(cleanDisplayText);
+        const footer=cleanDisplayText.slice(bodyText.length);
+        const prior=regularClockLatestBefore?customStatusGuard.clean(extractPreviousCustomStatus([{role:'assistant',content:regularClockLatestBefore.text}],customOutputFormat)):'';
+        const v2=regularRulePolicy.version===2;
+        const firstTurn=!regularClockLatestBefore||regularClockLatestBefore.opening===true;
+        if(bodyText.trim()&&cleanDisplayText.startsWith(bodyText)&&((footer.trim()&&prior.trim())||(v2&&(footer.trim()||regularRulePolicy.layout==='template')))){
+            const checked=creatorStatusRules.apply({policy:regularRulePolicy,previous:prior,current:footer,
+                action:isRegenerateRequest?'regenerate':isContinue===true?'continue':'send',player:userMessage,
+                scene:bodyText,events:regularStatusEvents,saved:regularClockLatestBefore?.ruleState,firstTurn});
+            if(v2&&checked.error){if(!regularRulePolicy.autoTranslated)throw new Error('CREATOR_STATUS_RULE_V2_UNRESOLVED');console.warn('AUTO_CREATOR_STATUS_RULE_FALLBACK',{scope:'regular'});}
+            if(checked.corrected){cleanDisplayText=v2?bodyText.trimEnd()+'\n\n'+checked.status.trim():bodyText+checked.status;finalResponseText=cleanDisplayText;}
+            if(checked.state)regularRuleResult=checked.state;
+            console.info('CREATOR_STATUS_RULES',{scope:'regular',version:v2?2:1,checked:checked.checked,corrected:checked.corrected});
+        }
+    }
+    if(regularRulePolicy?.version===2&&!regularRulePolicy.autoTranslated&&!regularRuleResult&&!hasConfidentialLeak)throw new Error('CREATOR_STATUS_RULE_V2_UNRESOLVED');
     // Final fictional task-reward check: after all footer/finance/time repairs.
     if(regularTaskPolicy && !hasConfidentialLeak){
         const bodyText=customStatusGuard.bodyOnly(cleanDisplayText);
@@ -7782,6 +7840,47 @@ if (sessionId) {
         }
     }
 
+    // Final display-only gate, after all deterministic status calculations.
+    if(supportsCustomStatusBar && customStatusGuard.visibilityPolicy.sections.length){
+        const bodyText=customStatusGuard.bodyOnly(cleanDisplayText);
+        if(cleanDisplayText.startsWith(bodyText)&&bodyText.length<cleanDisplayText.length){
+            const visible=sectionVisibility.filter(customStatusGuard.visibilityPolicy,cleanDisplayText.slice(bodyText.length));
+            if(visible.removed){cleanDisplayText=[bodyText.trimEnd(),visible.status].filter(Boolean).join('\n\n');finalResponseText=cleanDisplayText;
+                console.info('CREATOR_SECTION_VISIBILITY',{scope:'regular',removedLines:visible.removed});}
+        }
+    }
+    if (supportsCustomStatusBar && !hasConfidentialLeak && regularStatusPresencePlan && cleanDisplayText.trim()) {
+        const bodyText=customStatusGuard.bodyOnly(cleanDisplayText);
+        if(bodyText.trim() && !cleanDisplayText.slice(bodyText.length).trim()){
+            const fallback=statusPresenceFallback({...regularStatusPresencePlan,template:''});
+            const gated=sectionVisibility.filter(customStatusGuard.visibilityPolicy,fallback,{recovered:true}).status;
+            const candidate=bodyText.trimEnd()+'\n\n'+gated;
+            if(gated.trim() && customStatusGuard.bodyOnly(candidate).trim()===bodyText.trim()){
+                cleanDisplayText=candidate;finalResponseText=candidate;
+                console.info('REGULAR FINAL PUBLIC STATUS FALLBACK',{chatMode});
+            }
+        }
+    }
+    // Remove legacy automatic headings from newly generated writer replies only.
+    // Clock metadata and authored footer stay intact; old history is never rewritten.
+    if (isRegularStoryClockMode) {
+        cleanDisplayText = stripRegularSystemHeader(cleanDisplayText, supportsCustomStatusBar ? customStatusGuard : null);
+        const committedEmojiClock=regularClockAuthority.parseStored(finalStoryTime);
+        if(supportsCustomStatusBar && !hasConfidentialLeak && committedEmojiClock){
+            const alignedEmojiClock=syncRegularEmojiClock(cleanDisplayText,{guard:customStatusGuard,
+                template:customOutputFormat,previous:regularTimePriorStatus,clock:localStoryClock(committedEmojiClock)});
+            if(alignedEmojiClock!==cleanDisplayText)console.info('REGULAR_EMOJI_CLOCK_SYNC',{chatMode,changed:true});
+            cleanDisplayText=alignedEmojiClock;
+        }
+        finalResponseText = cleanDisplayText;
+    }
+    // Inspect the completed visible reply, including repaired status, before
+    // any atomic billing/write. Do not remove isolated numbered story headings.
+    if (isRegularStoryClockMode && isChinesePlanningOutlineLeak(cleanDisplayText)) {
+        console.warn('REGULAR CHINESE PLANNING OUTLINE LEAK', {chatMode,stage:'precommit'});
+        await finishChatHealth('failure');
+        return await respond(400,{error:'AI_INTERNAL_ANALYSIS_LEAK',message:'本次回覆生成異常，請重新發送訊息。',charged:false,cost:0});
+    }
     // Last guard after clock/status normalization: never bill an empty reply.
     if(!String(cleanDisplayText||'').trim()) {
         await finishChatHealth('failure');
@@ -7835,6 +7934,7 @@ if (sessionId) {
                     .doc(`${sessionId}_${aiMessageRef.id}`)
                 : null;
 
+        let committedStoryRollbackRevision=0;
         const wasCancelled =
             await db.runTransaction(
                 async (transaction) => {
@@ -7872,6 +7972,7 @@ const sessionSnapshot =
 const sessionData =
     sessionSnapshot?.data() || {};
     if (!isTestChat && (!sessionSnapshot?.exists || sessionData.userId!==userId)) throw new Error('CHAT_ROOM_NOT_OWNED');
+    committedStoryRollbackRevision=storyRollback.revision(sessionData);
     if(regularTaskPolicy){
         if(taskRewardGuard.digest(sessionData.fictionalTaskRewardsV1??null)!==taskRewardGuard.digest(regularTaskLedgerRaw))throw new Error('TASK_REWARD_LEDGER_CHANGED');
         if(regularTaskPriorDoc){const latestReward=await transaction.get(regularTaskPriorDoc.ref);const data=latestReward.data()||{};
@@ -7902,7 +8003,8 @@ const sessionData =
             const latest=await transaction.get(before.ref);
             const m=latest.data()||{};
             if(!latest.exists || String(m.text||m.content||'')!==before.text ||
-                (m.editedAt?.toMillis?.()||0)!==before.editedAt) {
+                (m.editedAt?.toMillis?.()||0)!==before.editedAt ||
+                (regularRulePolicy?.version===2 && JSON.stringify(m.creatorStatusRulesV2||null)!==JSON.stringify(before.ruleState))) {
                 throw new Error('REGULAR_CLOCK_CHANGED_DURING_GENERATION');
             }
         }
@@ -8037,6 +8139,7 @@ const sessionData =
                             sender: "ai",
                             text: cleanDisplayText,
                             ...creatorStatusDisplayMetadata,
+                            ...(regularRuleResult ? {creatorStatusRulesV2:regularRuleResult} : {}),
                             voiceText: cleanVoiceText,
                                 isQixiOpening:
                                     isQixiOpeningRequest,
@@ -8097,7 +8200,17 @@ const sessionData =
 
                             content: cleanDisplayText,
                         });
-                        if(replacedReplyRef)transaction.delete(replacedReplyRef);
+                        // Server-only checkpoint; never expose hidden creator state in message docs.
+                        storyRollback.checkpoint(transaction,sessionRef,aiMessageRef.id,'regular',{
+                            text:cleanDisplayText,storyTime:String(finalStoryTime||'').trim(),storyLocation:String(finalStoryLocation||'').trim(),
+                            ...(activeStatusBarFields.length>0?{statusBar:finalStatusBar}:{})
+                        },sessionData,{
+                            ...(regularTaskPolicy&&(regularTaskReset||regularTaskResult?.changed)?{fictionalTaskRewardsV1:regularTaskResult?.ledger||regularTaskLedger}:{}),
+                            ...(isRegularStoryClockMode&&finalStoryTime?{lastStoryTime:finalStoryTime}:{}),
+                            ...(isRegularStoryClockMode&&finalStoryLocation?{lastStoryLocation:finalStoryLocation}:{}),
+                            ...(activeStatusBarFields.length>0?{latestStatusBar:finalStatusBar}:{})
+                        });
+                        if(replacedReplyRef){transaction.delete(replacedReplyRef);transaction.delete(sessionRef.collection('story_state_checkpoints').doc(replacedReplyRef.id));}
                         replyReceipts.success(transaction,replyReceiptRef,{messageId:aiMessageRef.id,cost,atomicRegenerate:atomicRegenerateRequested});
 
                         transaction.set(
@@ -8467,6 +8580,7 @@ const sessionData =
                         originalUserMessage.slice(0, 6000),
                     assistantMessage: String(cleanDisplayText || "").slice(0, 6000),
                     recentHistory: normalizedHistory.slice(-6).map(msg => ({role: msg.role, content: String(msg.content || "").slice(0, 1800)})),
+                    personContext: memorySemantic.roster({main:{id:finalCharacterId,name,relationship,description:rawPersonality},characters:rawNpcCharacters,relations:Array.isArray(characterProfile.relations)?characterProfile.relations:[],background:`${socialRelationships}\n${rawPersonality}`}),
                     userMessageId: String(userMessageId || ""),
                     chatMode: String(chatMode || ""),
                     playerLanguage: String(playerLanguage || "台灣繁體中文"),
@@ -8475,6 +8589,7 @@ const sessionData =
                     playerProfileId: resolvedPlayerIdentity.id,
                     memoryScopeVersion: Number(memoryScopeVersion || 0),
                     sourceMessageId: aiMessageRef.id,
+                    storyRollbackRevision:committedStoryRollbackRevision,
 
                     status: "pending",
                     attempts: 0,
@@ -10904,7 +11019,19 @@ const {
   resolveMemoryConflicts,
   loadScopedMemoryEntries,
   repairMemoryScope
-} = createMemoryScopeTools({db, APP_ID});
+} = createMemoryScopeTools({db, APP_ID, FieldValue});
+
+// Only the authenticated room owner may request a bounded migration. No legacy text is returned.
+exports.migrateRoomMemory = onCall({region:REGION,timeoutSeconds:60,memory:'256MiB',maxInstances:3},async request=>{
+  const uid=request.auth?.uid;
+  if(!uid)throw new HttpsError('unauthenticated','Login required');
+  const sessionId=request.data?.sessionId,characterId=request.data?.characterId,profileId=request.data?.profileId;
+  if(![sessionId,characterId,profileId].every(validMemoryId))throw new HttpsError('invalid-argument','Invalid room binding');
+  const room=db.collection('artifacts').doc(APP_ID).collection('chat_sessions').doc(sessionId);
+  const [r,u]=await Promise.all([room.get(),db.collection('users').doc(uid).get()]);
+  if(!r.exists||!u.exists||!memoryBindingMatches(r.data(),u.data(),{uid,sessionId,characterId,profileId}))throw new HttpsError('permission-denied','Room/profile mismatch');
+  return migrateSessionMemory({db,FieldValue,appId:APP_ID,uid,sessionId,characterId,profileId,canonicalize:canonicalizeMemoryFactKey});
+});
 
 // V83: keep original memory persistence rules and transaction behavior.
 const {createPlayerMemorySaver} = require('./memory/player_memory_saver');
@@ -11563,6 +11690,16 @@ exports.listRewardCampaignsUs = onCall(
   },
   campaignAdminHandlers.listRewardCampaignsUs
 );;
+
+// Server-authorized mailbox read-all and customer support threads.
+const supportMailThread = require('./notifications/support_mail_thread').createSupportMailThreadHandlers({
+  db, FieldValue, HttpsError, requireAdmin: requireRewardCampaignAdmin,
+  adminUids: REWARD_CAMPAIGN_ADMIN_UIDS, sendToUserDevices, logger,
+});
+exports.markAllMailboxReadUs = onCall({region:'us-central1',timeoutSeconds:120,memory:'256MiB',maxInstances:3},supportMailThread.markAll);
+exports.getSupportMailThreadUs = onCall({region:'us-central1',timeoutSeconds:30,memory:'256MiB',maxInstances:3},supportMailThread.getThread);
+exports.sendSupportMailReplyUs = onCall({region:'us-central1',timeoutSeconds:60,memory:'256MiB',maxInstances:3},supportMailThread.sendPlayer);
+exports.adminSendSupportMailReplyUs = onCall({region:'us-central1',timeoutSeconds:60,memory:'256MiB',maxInstances:3},supportMailThread.sendAdmin);
 
 const adminMailboxHandlers = createAdminMailboxHandlers({db,APP_ID,FieldValue,HttpsError,requireRewardCampaignAdmin});
 

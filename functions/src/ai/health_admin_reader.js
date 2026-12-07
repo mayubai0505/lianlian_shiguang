@@ -19,10 +19,15 @@ const getAdminSystemHealthHandler = async (request) => {
     // Independent read: old clients and old daily data remain compatible.
     const chatSnapshot = await db.collection("artifacts").doc(APP_ID).collection("ai_chat_daily").doc(`${dateKey}_v2`).get();
     const chatHealth = chatSnapshot.exists ? {...(chatSnapshot.data() || {}), firstRecordedAt: chatSnapshot.createTime?.toDate?.()?.toISOString() || null} : null;
+    // Independent summary batch outcomes; no historical backfill or change to aggregate rates.
+    let summaryHealth=null;
+    try{const summary=await db.collection('artifacts').doc(APP_ID).collection('ai_summary_daily').doc(dateKey).get();summaryHealth=summary.exists?summary.data():null;}catch(_){}
     if (!snapshot.exists) {
       return {
         dateKey,
         chatHealth,
+        summaryHealth,
+        purposeCounts:{},
 
         requests: 0,
         apiAttempts: 0,
@@ -118,6 +123,8 @@ const getAdminSystemHealthHandler = async (request) => {
     return {
       dateKey,
       chatHealth,
+      summaryHealth,
+      purposeCounts:data.purposeCounts||{},
 
       requests,
 

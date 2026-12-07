@@ -1,5 +1,7 @@
 'use strict';
 const {validateStoryCoreFact, STORY_MODES} = require('./story_core_facts');
+const subjectGuard = require('./subject_guard');
+const semantic = require('./semantic_rewrite');
 function createMemoryExtractor({callAiWithRetry}) {
 async function extractPlayerMemory({
   userMessage,
@@ -7,6 +9,7 @@ async function extractPlayerMemory({
   playerLanguage = "",
   recentHistory = [],
   assistantMessage = "",
+  personContext = {},
   chatMode = "",
   abortController,
 }) {
@@ -38,9 +41,12 @@ async function extractPlayerMemory({
 
   const contextText = (Array.isArray(recentHistory) ? recentHistory : []).slice(-6)
     .map(msg => `${msg.role === 'assistant' ? '角色' : '玩家'}：${String(msg.content || msg.text || '').slice(0, 1800)}`).join('\n');
-  const evidenceInput = `需要記憶的人名：${canonicalName}\n【前文，僅供指涉理解，不可直接當成新記憶證據】\n${contextText}\n【玩家本輪訊息，唯一允許的記憶來源】\n${cleanMessage}`;
+  const evidenceInput = `需要記憶的人名：${canonicalName}\n【人物設定，僅供指涉理解】\n${semantic.contextBlock(personContext)}\n【前文，僅供指涉理解，不可直接當成新記憶證據】\n${contextText}\n【玩家本輪訊息，唯一允許的記憶來源】\n${cleanMessage}`;
   const memorySystemPrompt = `
 你是「玩家長期記憶提取器」。
+${subjectGuard.directive}
+${semantic.directive}
+玩家專屬記憶僅保存本人資訊、玩家明確表達的重要意願及玩家相關事件；角色本人或 NPC 的獨立特徵留給劇情摘要。evidence 必須包含原句主語與述語，不得只摘取名詞、或把「你有刺青」改寫為玩家有刺青。
 【玩家可見記憶的語言】
 - 本輪指定語言：${String(playerLanguage || "未指定：沿用玩家本輪原文的主要語言").slice(0,80)}。
 - memory 是直接顯示給玩家的完整句子，必須使用上述語言；未指定時沿用玩家本輪原文的主要語言。繁體中文不得改成英文或簡體中文；其他語系也不得強制翻成中文。
@@ -56,12 +62,12 @@ async function extractPlayerMemory({
 - 先依現有規則判斷該事實是否值得記住；只有 shouldRemember=true 的項目才套用以下完整性要求，不得因此把普通吃飯、聊天或日常小動作一律升格成永久記憶。
 - 玩家本輪原文若明確指出某個已選中事件的發生地點、參與者、時間、物品、事件先後或肯定／否定／取消狀態，memory 應在簡潔的同一句中保留這些直接相關的限定資訊；不能只留下動作或物品而捨棄地點，也不能將目前所在地當作過去事件地點。
 - 例：玩家說「我在育幼院吃草莓蛋糕」，若依原有標準判定這件事應記住，應寫「本輪提供的名稱＋曾在育幼院吃草莓蛋糕」，不可縮成「吃過草莓蛋糕」，更不可改成「在教室吃草莓蛋糕」；若只是普通一次性吃點心，仍可判定不記住。
-- 例：「我明天下午三點在圖書館跟對方碰面」若屬重要約定，保留「明天下午三點」「圖書館」「對方」及約定狀態；不得憑空產生年月日。
+- 例：「我明天下午三點在圖書館跟對方碰面」若屬重要約定，保留「明天下午三點」「圖書館」、已確認的對方全名及約定狀態；若關鍵人物無法確認則略過；不得憑空產生年月日。
 - factValue 若是簡短分類值（如「喜歡」）可保持簡潔，但 memory 必須是獨立可理解的完整事實；evidence 請盡量引用玩家本輪包含關鍵限定資訊的連續原文片段，而非只摘取「草莓蛋糕」等物品名稱。
-- 若玩家本輪並未提供某個細節，保持未知，不可從角色回覆、其他場景、目前所在地或前文推測填補；不同事件的地點／時間不能合併。玩家的心聲或私下想法不可改寫成 NPC 已聽見或知悉的事實。
+- 若玩家本輪並未提供某個事件細節，保持未知，不可從角色回覆、其他場景、目前所在地或前文推測填補；V5 僅允許依已確認的設定及前文解析本輪已出現的指涉，不視為新增事件細節；不同事件的地點／時間不能合併。玩家的心聲或私下想法不可改寫成 NPC 已聽見或知悉的事實。
 【自然敘述、特質與職業必須分清】
 - 玩家在括號動作或普通聊天中明確透露的自身資訊也可擷取，不需要說「請記住」。例如「回房找東西，狗狗坐在門口」可保存目前世界線的養狗事實；不得推測品種、名字或數量。
-- 玩家做菜時笑稱「我可是大廚！要是還不能讓你滿意，我就要自卑了」：可保存「對自己的廚藝有信心」這項特質，使用 trait.cooking_confidence；不得保存成「職業是廚師」，也不得推斷專業資格。
+- 玩家做菜時笑稱「我可是大廚！要是還不能讓你滿意，我就要自卑了」：可保存「玩家名稱對玩家名稱的廚藝有信心」這項特質，使用 trait.cooking_confidence；不得保存成「職業是廚師」，也不得推斷專業資格。
 - 玩笑、暱稱、誇飾、自我打氣可以表現特質，但不能自動升格為職業或已發生的事件。
 - identity.occupation 只保存玩家明確表達的實際職業／任職事實。對照前文職業背景；角色叫玩家「大廚／醫生／老師」或玩家開玩笑自稱，均不足以變更職業。若無法確定，不產生職業記憶，其他有依據的特質仍可保留。
 
@@ -92,7 +98,7 @@ ${["immersive", "resonance"].includes(chatMode) ? "【沉浸／共鳴模式補�
 
 2. 無長期意義的普通劇情。各模式中已明確成立的重要事件、約定、物品去向、關係變化可存session。
 
-3. 不確定、假設、玩笑、反問句。
+3. 不確定、假設、玩笑、反問句（明確且具有持續意義的玩家意願可按 V5 規則記錄為意願，而非事實）。
 
 4. AI 自己推測出來的資訊。
 
@@ -147,7 +153,7 @@ ${["immersive", "resonance"].includes(chatMode) ? "【沉浸／共鳴模式補�
   - 「我討厭草莓蛋糕」與「我現在最喜歡草莓蛋糕」→ 都用 preference.food.strawberry_cake。
   - 「我是學生」與「我畢業後成為咖啡師」→ 都用 identity.occupation。
   - 「叫我[暱稱A]」與「以後叫我[暱稱B]」→ 都用 interaction.preferred_address。
-  - 若是一般、跨聊天室成立的稱呼（例如「大家都叫我[暱稱B]」「叫我[暱稱A]就好」）→ scope=profile。
+  - 若是一般、跨聊天室成立的稱呼（例如「大家都叫我[暱稱B]」「叫我[暱稱A]就好」）→ scope=session。
   - 若是目前角色／目前聊天室專屬稱呼（例如「我喜歡你叫我寶寶」「你叫我老婆」「不要叫我寶寶，叫名字」）→ scope=session。
   - 「我們結婚了」與「我們決定離婚」→ 都用 relationship.status；事件本身若另有長期意義才用 relationship.event.<subject>。
   - scope 只表示「這個事實在哪裡成立」，不要把 scope 重複編進 factKey。
@@ -164,20 +170,16 @@ ${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直�
 - 例：玩家說「沈墨是沈星珩的四叔」，subject=沈墨、relatedEntity=沈星珩、value=四叔；「沈墨失蹤了六年」，subject=沈墨、relatedEntity=失蹤、value=六年。不要從含混稱呼推斷人名。memory 仍以指定玩家名稱開頭，使用原語言。不能用見面約定覆寫核心人物事實。
 - 核心事實與事件分別保存，仍遵守一次最多4項限制。` : ''}
 【記憶範圍判斷】
-- profile：只在明確是玩家穩定、自身、跨角色都成立的事實時使用。
-  例：我是咖啡師、我對花生過敏、我固定不喝酒。
-- character：只對目前這個角色有意義、而且應跨該角色不同聊天室共享的長期記憶。
-  例：我最喜歡你做的草莓蛋糕、我一直很信任你。
-- session：只在目前聊天室／世界線成立的劇情事實與稱呼。
-  例：我們昨天結婚了、在這個世界裡我不吃甜食、我現在懷孕了、我喜歡你在這裡叫我寶寶。
+- session：所有從聊天提取且值得保存的事實，包含玩家偏好、身分、關係、共同事件，僅在本聊天室及當前玩家身分成立。相同玩家名稱或角色不代表不同聊天室共用事實。
 - none：一次性、模糊、玩笑、當下狀態，或不值得長期保存。
+- 禁止輸出 profile 或 character；玩家主動編輯的拾光檔案由系統另行提供，不得由聊天記憶改寫。
 
 判斷原則：
 - 「我今天想吃草莓蛋糕」只是當下需求，不是穩定偏好，scope 應為 none。
-- 「我現在最喜歡草莓蛋糕」中的「現在」是在更新長期偏好，不是短暫狀態；scope 應為 profile。
-- 「最喜歡／最愛／討厭／不喜歡／不吃／不喝／每天／固定／習慣」等明確穩定語意，若沒有角色或世界線限定，優先視為 profile。
+- 「我現在最喜歡草莓蛋糕」中的「現在」是在更新長期偏好，不是短暫狀態；scope 應為 session。
+- 「最喜歡／最愛／討厭／不喜歡／不吃／不喝／每天／固定／習慣」等明確穩定語意，若沒有角色或世界線限定，優先視為 session。
 - 只有「今天／剛剛／突然／今晚／這次／現在想……」這類純當下需求才應判為 none。
-- 若無法確定是全域穩定事實，寧可選 character 或 session，不要誤放 profile。
+- 所有聊天提取的事實均限定本聊天室及當前玩家身分，不得跨聊天室共用。
 - 一次最多提取4項不同的重要事實，不要為湊數提取。
 
 輸出要求：
@@ -186,7 +188,7 @@ ${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直�
 - 即使 shouldRemember=false，也必須輸出完整 JSON 結構。
 
 輸出格式：
-{"memories":[{"shouldRemember":true,"memory":"簡潔事實，標明主體及狀態", "scope":"profile | character | session", "category":"preference | personal | habit | relationship | story_state | important_event", "factKey":"固定taxonomy鍵", "factValue":"目前值或事件狀態", "confidence":0.95,"sourceRole":"user","evidence":"本輪原文片段"}]}
+{"memories":[{"shouldRemember":true,"memory":"簡潔事實，標明主體及狀態", "scope":"session", "category":"preference | personal | habit | relationship | story_state | important_event", "factKey":"固定taxonomy鍵", "factValue":"目前值或事件狀態", "confidence":0.95,"sourceRole":"user","evidence":"本輪原文片段"}]}
 無記憶時輸出 {"memories":[]}。
 `;
 
@@ -210,6 +212,7 @@ ${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直�
 
   try {
     const result = await callAiWithRetry({
+      purpose: "regular_memory",
       // 使用便宜、快速的模型即可
       modelId: "google/gemini-2.5-flash-lite",
       fallbackModelId: "deepseek/deepseek-v4-flash",
@@ -258,6 +261,7 @@ ${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直�
       );
 
       const retryResult = await callAiWithRetry({
+      purpose: "regular_memory",
         modelId: "deepseek/deepseek-v4-flash",
         fallbackModelId: "deepseek/deepseek-v4-flash",
         abortController,
@@ -299,6 +303,7 @@ ${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直�
     if (wrongDisplayLanguage(parsed)) {
       console.warn('MEMORY_DISPLAY_LANGUAGE_RETRY', {language: playerLanguage || 'source'});
       const retry = await callAiWithRetry({
+      purpose: "regular_memory",
         modelId: 'google/gemini-2.5-flash-lite',
         fallbackModelId: 'deepseek/deepseek-v4-flash',
         abortController, timeoutMs: 20_000,
@@ -328,7 +333,7 @@ ${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直�
       const culinaryNickname = item.factKey === 'identity.occupation' &&
         /大[廚厨]/.test(item.evidence) &&
         !/(職業|职业|任職|任职|受僱|受雇|餐廳|餐厅|飯店|饭店|酒店|工作是|工作就是|當廚師|当厨师|當主廚|当主厨)/.test(item.evidence);
-      return item.memory.startsWith(canonicalName) && item.sourceRole === 'user' && !culinaryNickname && item.shouldRemember && (item.evidence.length >= 2 || shortConfirmation) && source.includes(item.evidence);
+      return (item.storyCore || semantic.validRewrite({memory:item.memory,evidence:item.evidence,playerName:canonicalName,personContext})) && item.memory.startsWith(canonicalName) && item.sourceRole === 'user' && !culinaryNickname && item.shouldRemember && (item.evidence.length >= 2 || shortConfirmation) && source.includes(item.evidence) && subjectGuard.validatePlayerSubject({memory:item.memory,evidence:item.evidence,source,playerName:canonicalName,factKey:item.factKey,coreFact:Boolean(item.storyCore),allowShort:shortConfirmation});
     });
     return {shouldRemember: memories.length > 0, memories};
 

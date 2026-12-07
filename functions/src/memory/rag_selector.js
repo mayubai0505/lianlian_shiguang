@@ -1,7 +1,8 @@
 'use strict';
 const {buildSearchTerms} = require('./search_index');
+const {participantBoost}=require('./semantic_rewrite');
 // 原封不動搬移原 RAG 輕量檢索函式。
-function createRagSelector({chatMode, finalUserMessage}) {
+function createRagSelector({chatMode, finalUserMessage, people=[], prioritizeMemory=false}) {
                                                                                                 function buildRetrievalTerms(value) {
                                                                                                     const raw = String(value || "")
                                                                                                         .toLowerCase()
@@ -67,6 +68,7 @@ function createRagSelector({chatMode, finalUserMessage}) {
                                                                                                 function selectRelevantCandidates(items, query, limit, toText) {
                                                                                                     if (!Array.isArray(items) || items.length === 0) return [];
 
+                                                                                                    const currentTerms = buildSearchTerms(finalUserMessage);
                                                                                                     const queryTerms = [...new Set([...buildSearchTerms(query), ...expandRoleplayRetrievalTerms(buildRetrievalTerms(query))])];
 
                                                                                                     const ranked = items.map((item, index) => ({
@@ -79,7 +81,10 @@ function createRagSelector({chatMode, finalUserMessage}) {
                                                                                                                 item?.important === true
                                                                                                             ) +
                                                                                                             // Firestore 原本即依時間倒序；只給很小的近期加權
-                                                                                                            Math.max(0, 1 - index * 0.08),
+                                                                                                            Math.max(0, 1 - index * 0.08) +
+                                                                                                            (prioritizeMemory ? scoreRelevantCandidate(currentTerms,toText(item),false) * 2 +
+                                                                                                            (item?.evidence ? Math.min(4,scoreRelevantCandidate(currentTerms,item.evidence,false)) : 0) +
+                                                                                                            participantBoost(finalUserMessage,toText(item),people) : 0),
                                                                                                     }));
 
                                                                                                     ranked.sort((a, b) => b.score - a.score);

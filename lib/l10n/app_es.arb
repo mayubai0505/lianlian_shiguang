@@ -7676,5 +7676,46 @@
   "sharedWorkAndroidHint": "Abre la obra en la app instalada o instálala desde Google Play.",
   "sharedWorkGooglePlay": "Abrir Google Play",
   "sharedWorkDownloadApp": "Descargar la app de Lianlian Shiguang",
-  "sharedWorkReadFailed": "No se puede cargar la obra ahora. Inténtalo más tarde."
+  "sharedWorkReadFailed": "No se puede cargar la obra ahora. Inténtalo más tarde.",
+  "memoryRoomNotCreated": "La sala de chat aún no se ha creado. No se pueden cargar los recuerdos.",
+  "memoryRoomOwnerMismatch": "La sala de chat no coincide con el jugador o personaje actual. No se pueden cargar los recuerdos.",
+  "memoryProfileSyncing": "Tu perfil Shiguang se está sincronizando. Vuelve a la sala de chat y abre esta página de nuevo.",
+  "memoryProfileNotBound": "No hay un perfil Shiguang vinculado a esta sala. No se puede verificar el alcance de los recuerdos.",
+  "memoryProfileUnverified": "No se puede verificar el perfil Shiguang actual. Vuelve a la sala de chat y selecciónalo de nuevo.",
+  "worldFeaturePreviewNotice": "{feature} aún no está conectado al servidor. Esta es una vista previa de la interfaz de chat.",
+  "@worldFeaturePreviewNotice": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "worldSceneSendDraftFirst": "Envía el mensaje que estás escribiendo antes de iniciar una escena.",
+  "worldDialogueSegmentsDeleted": "Se eliminaron {count} segmentos de diálogo.",
+  "@worldDialogueSegmentsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "worldScreenshotContinued": "{name} (cont.)",
+  "@worldScreenshotContinued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worldScreenshotNoDialogue": "No hay diálogos para exportar.",
+  "worldScreenshotTooLong": "El diálogo seleccionado es demasiado largo. Selecciona menos segmentos y vuelve a capturar la pantalla.",
+  "worldScreenshotEncodeFailed": "No se pudo codificar la captura de pantalla larga.",
+  "worldScreenshotShareFailed": "No se pudo compartir la captura de pantalla: {error}",
+  "@worldScreenshotShareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -7676,5 +7676,46 @@
   "sharedWorkAndroidHint": "インストール済みなら作品紹介を開きます。未インストールの場合はGoogle Playへ進みます。",
   "sharedWorkGooglePlay": "Google Playを開く",
   "sharedWorkDownloadApp": "恋恋拾光アプリをダウンロード",
-  "sharedWorkReadFailed": "作品を読み込めませんでした。後でもう一度お試しください。"
+  "sharedWorkReadFailed": "作品を読み込めませんでした。後でもう一度お試しください。",
+  "memoryRoomNotCreated": "チャットルームがまだ作成されていないため、記憶を読み込めません。",
+  "memoryRoomOwnerMismatch": "チャットルームが現在のプレイヤーまたはキャラクターと一致しないため、記憶を読み込めません。",
+  "memoryProfileSyncing": "拾光プロフィールを同期しています。チャットルームに戻ってから、このページを開き直してください。",
+  "memoryProfileNotBound": "チャットルームに拾光プロフィールが紐付けられていないため、記憶の範囲を確認できません。",
+  "memoryProfileUnverified": "現在の拾光プロフィールを確認できません。チャットルームに戻って選び直してください。",
+  "worldFeaturePreviewNotice": "{feature} はまだバックエンドに接続されていません。現在はチャット画面のプレビューです。",
+  "@worldFeaturePreviewNotice": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "worldSceneSendDraftFirst": "シーンを開始する前に、入力中のメッセージを送信してください。",
+  "worldDialogueSegmentsDeleted": "会話を {count} 件削除しました。",
+  "@worldDialogueSegmentsDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "worldScreenshotContinued": "{name}（続き）",
+  "@worldScreenshotContinued": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "worldScreenshotNoDialogue": "出力できる会話がありません。",
+  "worldScreenshotTooLong": "選択した会話が長すぎます。選択する件数を減らしてから、再度スクリーンショットを撮影してください。",
+  "worldScreenshotEncodeFailed": "長いスクリーンショットのエンコードに失敗しました。",
+  "worldScreenshotShareFailed": "スクリーンショットの共有に失敗しました：{error}",
+  "@worldScreenshotShareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

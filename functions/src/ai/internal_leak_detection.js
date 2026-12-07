@@ -1,8 +1,26 @@
 'use strict';
-// Original roleplay internal analysis leak guard, unchanged.
+// High-confidence numbered planning outlines, not ordinary prose or a single
+// creator-authored status label. Only inspect actual visible AI text.
+function isChinesePlanningOutlineLeak(value) {
+    const text = String(value || '').normalize('NFKC');
+    const kinds = new Set();
+    const headings = /^\s*(?:#{1,6}\s*)?(?:\*\*)?\s*(\d{1,2})[.、)]\s*(?:\*\*)?([^\n:：]{2,45})[:：]/gmu;
+    const numbers = new Set();
+    for (const match of text.matchAll(headings)) {
+        const label = match[2].replace(/\*\*/g, '').trim();
+        let kind = '';
+        if (/^(?:沉[浸浸]式(?:[電影电影感]+)?(?:描[寫写]|[敘叙]事)|(?:電影|电影)感描[寫写])$/u.test(label)) kind = 'narrative';
+        else if (/^(?:[嚴严]格(?:[執执]行|遵守)|[檢检]查|遵循)(?:[創创]作者(?:自[訂订定])?)?[狀状][態态][欄栏](?:格式|[規规][則则])$/u.test(label)) kind = 'status';
+        else if (/^(?:[嚴严]格(?:[執执]行|遵守)|[檢检]查|遵循)(?:角色[設定设定]+|(?:[輸输]出|回覆|回复)格式|(?:[系統系统]+|[內内]部)指令)$/u.test(label)) kind = 'instruction';
+        if (kind) { kinds.add(kind); numbers.add(match[1]); }
+    }
+    return kinds.size >= 2 && numbers.size >= 2;
+}
+
+// Original roleplay internal analysis leak guard, plus planning outlines.
 function isRoleplayInternalLeak(value) {
     const text = String(value || "");
-    return /["「]?userRequestSummary["」]?\s*[:：]/i.test(text) ||
+    return isChinesePlanningOutlineLeak(text) || /["「]?userRequestSummary["」]?\s*[:：]/i.test(text) ||
         /["「]?reasoning_content["」]?\s*[:：]/i.test(text) ||
         /["「]?於封禁狀態["」]?\s*[:：]/.test(text) ||
         /["「]?用戶性別未設定["」]?\s*[,，}]/.test(text) ||
@@ -33,4 +51,4 @@ function isRegularEnglishInternalLeak(value) {
     }
     return false;
 }
-module.exports = {isRoleplayInternalLeak, isRegularEnglishInternalLeak};
+module.exports = {isRoleplayInternalLeak, isRegularEnglishInternalLeak, isChinesePlanningOutlineLeak};

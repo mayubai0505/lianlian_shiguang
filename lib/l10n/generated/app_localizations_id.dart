@@ -14638,4 +14638,60 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get sharedWorkReadFailed =>
       'Karya tidak dapat dimuat saat ini. Coba lagi nanti.';
+
+  @override
+  String get memoryRoomNotCreated =>
+      'Ruang obrolan belum dibuat. Ingatan tidak dapat dimuat.';
+
+  @override
+  String get memoryRoomOwnerMismatch =>
+      'Ruang obrolan tidak cocok dengan pemain atau karakter saat ini. Ingatan tidak dapat dimuat.';
+
+  @override
+  String get memoryProfileSyncing =>
+      'Profil Shiguang sedang disinkronkan. Kembali ke ruang obrolan, lalu buka halaman ini lagi.';
+
+  @override
+  String get memoryProfileNotBound =>
+      'Belum ada Profil Shiguang yang ditautkan ke ruang obrolan ini. Cakupan ingatan tidak dapat diverifikasi.';
+
+  @override
+  String get memoryProfileUnverified =>
+      'Profil Shiguang saat ini tidak dapat diverifikasi. Kembali ke ruang obrolan dan pilih lagi.';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature belum terhubung ke backend. Ini adalah pratinjau antarmuka obrolan.';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst =>
+      'Kirim pesan yang sedang diketik sebelum memulai adegan.';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return '$count segmen dialog telah dihapus.';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name (lanjutan)';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue =>
+      'Tidak ada dialog yang dapat diekspor.';
+
+  @override
+  String get worldScreenshotTooLong =>
+      'Dialog yang dipilih terlalu panjang. Pilih lebih sedikit segmen, lalu coba tangkap layar lagi.';
+
+  @override
+  String get worldScreenshotEncodeFailed =>
+      'Gagal mengodekan tangkapan layar panjang.';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return 'Gagal membagikan tangkapan layar: $error';
+  }
 }

@@ -5,6 +5,31 @@ const periodMap={morning:'早上',dawn:'清晨',noon:'中午',afternoon:'下午'
 const zhPart='凌晨|清晨|早晨|早上|上午|一早|中午|午後|下午|傍晚|黃昏|晚上|夜晚|深夜|半夜';
 const zhBranch='[子丑寅卯辰巳午未申酉戌亥]時(?:[一二三四五六七八]刻)?';
 const unsafe=/[?？]|(?:嗎|是否|是不是|約好|約定|預計|打算|計畫|希望|回憶|回想|想起|假如|如果|假設|夢見|曾經|當年|等到|尚未|還沒|以前|之前|才會)|\b(?:if|would|could|plan(?:ned|ning)?|hope|remember|recall|promise|appointment|yesterday|not yet|will|might|should)\b/iu;
+// Exact, bounded current-scene time: Chinese hour/minute numbers as well as digits.
+// A bare period + hour is a scene anchor, not an appointment or a time range.
+function exactSceneTime(input){
+ const raw=String(input||'').normalize('NFKC').trim();
+ if(!raw||raw.length>2500||/^[「『“"]/u.test(raw))return null;
+ const wrapped=raw.match(/^\(\s*([^()\n]+)\s*\)(.*)$/su);
+ let body=wrapped?wrapped[1].trim():raw;
+ const sceneHead=body.match(/^([^，,]+)[，,]\s*(?:我(?:醒來|醒了|起床|睜開眼)|醒來|起床|天亮)(?:[^?？]*)$/u);
+ if(sceneHead)body=sceneHead[1].trim();
+ if(/[?？]|(?:嗎|吗|是否|是不是)/u.test(raw)||unsafe.test(body))return null;
+ const n='[零〇一二兩两三四五六七八九十]{1,3}|\\d{1,2}';
+ const re=new RegExp(`^(?:(?:故事時間|劇情時間|時間|场景时间|場景時間)\\s*(?:設定為|设定为|改成|改為|跳到|來到|是|為|:)?\\s*|(?:現在|现在|目前|此刻|此時|當下)\\s*(?:(?:的)?時間)?\\s*(?:是|為|已經|到了|到)?\\s*|(?:已經|已|到了|來到|睡到)\\s*)?(?:(隔天|隔日|第二天|翌日|次日)的?\\s*)?(${zhPart})?\\s*(${n})\\s*(?:[:：]\\s*([0-5]\\d)|[點点時时]\\s*(?:(半)|(${n})\\s*分?)?)\\s*(?:整|了)?$`,'u');
+ const m=body.match(re);
+ if(!m)return null;
+ // Unqualified bare 7:00 is not a scene directive, unless parenthesized.
+ if(!wrapped&&!m[1]&&!m[2]&&!/^(?:故事時間|劇情時間|時間|場景時間|現在|现在|目前|此刻|此時|當下|已經|已|到了|來到|睡到)/u.test(body))return null;
+ const num=v=>{if(v==null)return 0;if(/^\d+$/u.test(v))return Number(v);const map='零一二三四五六七八九';v=v.replace(/[〇]/gu,'零').replace(/[兩两]/gu,'二');const i=v.indexOf('十');if(i<0)return v.length===1?map.indexOf(v):NaN;return (i===0?1:map.indexOf(v.slice(0,i)))*10+(i===v.length-1?0:map.indexOf(v.slice(i+1)));};
+ let hour=num(m[3]),minute=m[5]?30:num(m[4]??m[6]);const period=m[2]||'';
+ if(!Number.isInteger(hour)||!Number.isInteger(minute)||hour<0||hour>23||minute<0||minute>59)return null;
+ if(/^(?:下午|午後|傍晚|黃昏|晚上|夜晚|深夜)$/u.test(period)&&hour<12)hour+=12;
+ if(/^(?:凌晨|清晨|早晨|早上|上午|一早|半夜)$/u.test(period)&&hour===12)hour=0;
+ if(/^(?:凌晨|清晨|早晨|早上|上午|一早|半夜)$/u.test(period)&&hour>=12)return null;
+ if(period==='中午'&&hour<12)hour+=12;
+ return {hour,minute,nextDay:Boolean(m[1])};
+}
 function sceneDirective(input){
  const raw=String(input||'').trim().normalize('NFKC').slice(0,2500);
  if(!raw||unsafe.test(raw.split(/[\n。！？!?；;]/u)[0])||/^[「『“"]/u.test(raw))return '';
@@ -79,8 +104,40 @@ function numericDisplay(body,clock,style=body,template=''){
  before=before.replace(new RegExp(`(${zhPart})([ \\t]*)$`,'u'),(_,p,s)=>partZh(h)+s).replace(/\b(morning|afternoon|evening|night|noon)(\s*)$/iu,(_,p,s)=>partEn(h)+s);
  return before+rendered+body.slice(m.index+m[0].length);
 }
+// Pure clock emoji labels must not disappear when generic keys strip emoji.
+// Match only unique author-declared standalone clock slots, not arbitrary
+// pictographs, timers, appointments, other characters' time or calendar rows.
+const emojiClockRow=/^([ \t]*(?:[-*•][ \t]+)?(⏰|🕰|🕒|⌚|🕐|🕑|🕓|🕔|🕕|🕖|🕗|🕘|🕙|🕚|🕛)[\uFE0E\uFE0F]?(?:[ \t]*[：:][ \t]*|[ \t]+|(?=\d)))([^\r\n]*)$/u;
+const nonCurrentClock=/(?:倒數|計時器|剩餘|距離|經過|時差|冷卻|期限|截止|預計|預定|約定|行程|鬧鐘設定|起床時間|睡覺時間|開始時間|結束時間|玩家|使用者|其他角色|其他人物|\b(?:NPC|user|player|timer|countdown|remaining|elapsed|deadline|appointment|schedule|alarm|duration)\b)/iu;
+function emojiClockSlots(value){
+ return String(value||'').split(/\r?\n/u).map((line,i)=>{
+  const m=line.match(emojiClockRow);if(m)return {i,key:'@clock:'+m[2],prefix:m[1],body:m[3]};
+  const bare=line.trim().match(/^(⏰|🕰|🕒|⌚|🕐|🕑|🕓|🕔|🕕|🕖|🕗|🕘|🕙|🕚|🕛)[\uFE0E\uFE0F]?$/u);
+  return bare?{i,key:'@clock:'+bare[1],prefix:line,body:''}:null;
+ }).filter(Boolean);
+}
+function alignEmojiClockRows(template,status,previous,clock,options={}){
+ const original=String(status||''),lines=original.split('\n'),keys=[];let changed=0;
+ if(!clockValid(clock))return {status:original,keys,changed};
+ const auth=emojiClockSlots(template),rows=emojiClockSlots(original),prior=emojiClockSlots(previous);
+ const exactNumeric=new RegExp(`^[ \\t]*(?:(?:${zhPart})[ \\t]*)?(?:[01]?\\d|2[0-3])[:：][0-5]\\d(?:[ \\t]*(?:AM|PM))?[ \\t]*$`,'iu');
+ for(const r of rows){
+  if(options.allowedKeys&&!options.allowedKeys.includes(r.key))continue;
+  const defs=auth.filter(x=>x.key===r.key),old=prior.filter(x=>x.key===r.key);
+  if(defs.length!==1||rows.filter(x=>x.key===r.key).length!==1||old.length>1||nonCurrentClock.test(defs[0].body))continue;
+  // Never reinterpret a range, duration, prose, an ancient branch, or a hidden
+  // field. Numeric time is a safe display shape for an authored clock icon.
+  if(!exactNumeric.test(r.body))continue;
+  const style=old[0]?.body||defs[0].body||r.body;
+  const body=numericDisplay(r.body,clock,style,defs[0].body);
+  keys.push(r.key);
+  if(body!==r.body){lines[r.i]=r.prefix+body;changed++;}
+ }
+ return {status:changed?lines.join('\n'):original,keys,changed};
+}
 function alignRows(template,status,previous,clock,options={}){
- const original=String(status||''),lines=original.split(/\r?\n/u),auth=collect(template),prior=collect(previous),rows=collect(original),keys=[];let changed=0;
+ const emoji=alignEmojiClockRows(template,status,previous,clock,options);
+ const original=emoji.status,lines=original.split(/\r?\n/u),auth=collect(template),prior=collect(previous),rows=collect(original),keys=[...emoji.keys];let changed=emoji.changed;
  if(!clockValid(clock))return {status:original,keys,changed};
  for(const r of rows){
   if(options.allowedKeys&&!options.allowedKeys.includes(r.key))continue;
@@ -92,6 +149,10 @@ function alignRows(template,status,previous,clock,options={}){
   const oldPart=String(style).trim().match(partOnly),curPart=r.body.trim().match(partOnly);
   if(oldPart&&curPart){
     const rendered=/^[a-z]/iu.test(curPart[1])?partEn(clock.hour):partZh(clock.hour);
+    keys.push(r.key);if(rendered!==r.body){lines[r.i]=r.prefix+rendered;changed++;}continue;
+  }
+  if(options.explicitTime && exactSceneTime(r.body) && !exactSceneTime(r.body).nextDay && [...r.body.matchAll(numeric)].length===0){
+    const rendered=partZh(clock.hour)+pad(clock.hour)+':'+pad(clock.minute);
     keys.push(r.key);if(rendered!==r.body){lines[r.i]=r.prefix+rendered;changed++;}continue;
   }
   if([...style.matchAll(numeric)].length!==1&&!options.explicitTime)continue;
@@ -114,4 +175,4 @@ function alignOpeningNumeric(segments,clock,confirmed){
  const replacement=numericDisplay(m[0],clock);if(replacement===m[0])return no;
  s.text=replacement+text.slice(m[0].length);return {changed:true,oldTime:m[0],newTime:replacement};
 }
-module.exports={sceneDirective,narratedSceneCut,nextDayMorningPolicy,alignRows,alignOpeningNumeric};
+module.exports={exactSceneTime,sceneDirective,narratedSceneCut,nextDayMorningPolicy,alignRows,alignEmojiClockRows,alignOpeningNumeric};

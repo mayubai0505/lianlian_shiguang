@@ -1,6 +1,7 @@
 "use strict";
 const {isMissingStatusValue} = require("./status_value_completion");
 const {parseNamedStatus} = require("./creator_named_status");
+const sectionVisibility = require("./creator_status_visibility");
 // V3：只辨識創作者「自訂結尾狀態欄」，不改寫正文、人物設定與 JSON statusBar。
 // 未成立的條件欄位不屬於必填；無條件的欄位必須全部保留（不再只檢查前兩欄）。
 const DIRECTIVE_HEADING = /^\s*(?:#{1,6}\s*)?(?:每回合|每輪|以下為|狀態欄格式|固定生成|【?狀態欄規則)/u;
@@ -50,7 +51,7 @@ function directiveEmojiSlot(line) {
   if (!match || !CREATOR_SLOT_INSTRUCTION.test(match[2].trim())) return null;
   return {label:match[1], instruction:match[2].trim()};
 }
-function parseTemplate(template) {
+function parseTemplate(template, visibilityPolicy) {
   const named = parseNamedStatus(template);
   if (named) return named.fields.map(field => ({label:field.label, optional:false}));
   const fields = [];
@@ -87,7 +88,7 @@ function parseTemplate(template) {
     // An immediately following conditional note belongs to this field only.
     // Never classify a later field heading as the previous field's condition.
     const nextLine = String(templateLines[lineIndex+1] || '').trim();
-    const hasAttachedCondition = nextLine && !FIELD.test(nextLine) && CONDITIONAL_FOLLOWUP.test(nextLine);
+    const hasAttachedCondition = nextLine && !visibilityPolicy?.sections?.some(s=>s.directiveIndex===lineIndex+1) && !FIELD.test(nextLine) && CONDITIONAL_FOLLOWUP.test(nextLine);
     const optional = CONDITIONAL.test(sample) || Boolean(hasAttachedCondition);
     if (!fields.some(f => canonicalLabel(f.label) === canonicalLabel(label))) fields.push({label, optional});
   }
@@ -117,8 +118,9 @@ function isPlaceholder(value) {
 const META_LINE = /^(?:[（(]?範例(?:[⬇↓：:]|$)|備註[：:]|示範(?:對話|如下|[：:]|$)|(?:[-•]\s*)?(?:成員固定為|依劇情生成|每次顯示|不必四人|可包含|可發貼圖|男性請使用|女性用|不得重複|禁止全部|嚴禁顯示|若無NPC|若無比賽|限\d+字|\(?\{char\}內心話))/u;
 const INLINE_META = /(?:若無.{0,30}(?:不顯示|隱藏)|若沒有.{0,30}(?:不顯示|隱藏)|無.{0,20}則不顯示|(?:比賽進度即時更新|當前場景在場所有角色心裡話|每人一段禁止|禁止全部疊在一起|嚴禁顯示|\{char\}內心話|限\d+字內|每次顯示\d+|成員固定為|依劇情生成|不得重複一樣的話題))/u;
 const normalizeSample = str => String(str || "").normalize("NFKC").replace(/\s+/gu, "").trim();
-function createCustomStatusGuard(template) {
-  const fields = parseTemplate(template);
+function createCustomStatusGuard(template, visibilityTemplate = template) {
+  const visibilityPolicy = sectionVisibility.compile(visibilityTemplate);
+  const fields = parseTemplate(template,visibilityPolicy).filter(f => !visibilityPolicy.directives.has(sectionVisibility.key(f.label))).map(f => visibilityPolicy.optional.has(sectionVisibility.key(f.label)) ? {...f, optional:true} : f);
   const labels = new Set(fields.map(f => canonicalLabel(f.label)));
   // Emoji-only creator directives accept both "💭：想法" and
   // "💭姚戰梟：想法". The latter colon separates NPC name from the
@@ -197,7 +199,7 @@ function createCustomStatusGuard(template) {
       const part = extractLabel(lines[i]);
       if (part && labels.has(canonicalStatusLabel(part.label, labels))) hits.push(i);
     }
-    if (!hits.length) return -1;
+    if (!hits.length) return sectionVisibility.earlierBoundary(visibilityPolicy,lines,-1);
     // V5.18.2: An opening story header may share labels with the creator footer.
     // A story is never a footer simply because it begins with 時間/地點.
     // Locate narrative prose EVEN when prose starts on the same physical line
@@ -227,7 +229,7 @@ function createCustomStatusGuard(template) {
         // Do not treat opening labels as footer. If no later footer exists,
         // return -1 so repairs APPEND a footer without removing narrative.
         const footerHits = hits.filter(i => i > narrativeEvidence);
-        return footerHits.length ? footerHits[0] : -1;
+        return sectionVisibility.earlierBoundary(visibilityPolicy,lines,footerHits.length ? footerHits[0] : -1);
       }
     }
     // 檢查最後區段以避免誤把正文內的「時間：」當作結尾狀態欄。
@@ -237,7 +239,7 @@ function createCustomStatusGuard(template) {
       if (hits[j+1] - hits[j] > 45) { start = hits[j+1]; break; }
     }
     // 如無自訂欄位標籤，絕不修改。
-    return start <= last ? start : -1;
+    return sectionVisibility.earlierBoundary(visibilityPolicy,lines,start <= last ? start : -1);
   }
   function statusParts(text) {
     const lines = String(text || "").split(/\r?\n/);
@@ -449,7 +451,7 @@ function createCustomStatusGuard(template) {
       if (/^(?:📍|地點|位置)$/u.test(normalized)) value = String(context.location || "").trim();
       // Dynamic blocks cannot be copied from the previous round as fresh events.
       const dynamic = /(?:群組|聊天|對話|訊息|聊天室|內心|心聲|老二出廠)/u.test(normalized);
-      if (!value && !dynamic && /(?:地點|位置|衣著|穿著|服裝|裝備)/u.test(normalized)) value = existingValue(label, priorLines);
+      if (!value && !dynamic && !visibilityPolicy.conditionKeys?.has(sectionVisibility.key(label)) && /(?:地點|位置|衣著|穿著|服裝|裝備)/u.test(normalized)) value = existingValue(label, priorLines);
       if (unknownValue(value)) value = "";
       if (!value) { unresolved.push(label); continue; }
       linesToAdd.push(`${label}：${value}`);
@@ -489,7 +491,7 @@ function createCustomStatusGuard(template) {
       const currentField = extractLabel(currentLines[i]);
       if (!currentField) continue;
       const key = canonicalStatusLabel(currentField.label, labels);
-      if (!labels.has(key) || !priorFields.has(key)) continue;
+      if (!labels.has(key) || !priorFields.has(key) || visibilityPolicy.conditionKeys?.has(sectionVisibility.key(currentField.label)) || fields.some(f=>f.optional && canonicalLabel(f.label)===key)) continue;
       if (/^(?:📅|📍|時間|日期|地點|位置)$/u.test(key)) continue;
       // Do not overwrite chat messages, character thoughts, relationship scores or dynamic events.
       if (/(?:群組|聊天|對話|訊息|內心|心聲|好感|賽事|比賽|心情|情緒)/u.test(key)) continue;
@@ -511,7 +513,7 @@ function createCustomStatusGuard(template) {
   }
   const emojiDirectiveLabels = new Set(String(template || '').split(/\r?\n/)
     .map(directiveEmojiSlot).filter(Boolean).map(slot => canonicalLabel(slot.label)));
-  return {fields,missing,validate,clean,salvage,carryForward,bodyOnly,mergeRepair,
+  return {fields,missing,validate,clean,salvage,carryForward,bodyOnly,mergeRepair, visibilityPolicy,
     hasEmojiDirectiveSlots: emojiDirectiveLabels.size > 0,
     isPureEmojiDirectiveTemplate: fields.length > 0 && fields.every(field =>
       emojiDirectiveLabels.has(canonicalLabel(field.label)))};

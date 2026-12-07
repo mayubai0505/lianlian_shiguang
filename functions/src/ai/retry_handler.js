@@ -14,8 +14,11 @@ async function callAiWithRetry({
   fallbackTimeoutMs = timeoutMs,
   retryPrimary = true,
   beforeRetry = null,
+  purpose = "unclassified",
 }) {
   const startedAt = Date.now();
+  const canFallback=(error)=>mayFallbackProvider(error,abortController?.signal) &&
+    (purpose!=='world_summary'||require('../memory/summary_runtime_policy').fromError(error).retryable===true);
 
   let apiAttempts = 0;
   let usedFallback = false;
@@ -187,7 +190,7 @@ async function callAiWithRetry({
   }
 
   async function safeRecordAiHealth(data) {
-    try { await recordAiHealth(data); }
+    try { await recordAiHealth({...data,purpose}); }
     catch (error) { console.warn('AI_HEALTH_RECORD_FAILED', {code:String(error?.code || 'unknown')}); }
   }
 
@@ -286,7 +289,7 @@ async function callAiWithRetry({
         );
       }
 
-      if (!mayFallbackProvider(error, abortController?.signal)) {
+      if (!canFallback(error)) {
         return await finishFailure(error);
       }
       const decision = classifyProviderFailure(error, abortController?.signal);
@@ -413,7 +416,7 @@ async function callAiWithRetry({
           );
         }
 
-        if (!mayFallbackProvider(retryError, abortController?.signal) || !fallbackModelId) {
+        if (!canFallback(retryError) || !fallbackModelId) {
           return await finishFailure(retryError);
         }
 

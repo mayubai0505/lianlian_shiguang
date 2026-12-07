@@ -13975,4 +13975,55 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sharedWorkReadFailed => '작품을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.';
+
+  @override
+  String get memoryRoomNotCreated => '채팅방이 아직 생성되지 않아 기억을 불러올 수 없습니다.';
+
+  @override
+  String get memoryRoomOwnerMismatch =>
+      '채팅방이 현재 플레이어 또는 캐릭터와 일치하지 않아 기억을 불러올 수 없습니다.';
+
+  @override
+  String get memoryProfileSyncing =>
+      '습광 프로필을 동기화 중입니다. 채팅방으로 돌아간 후 이 페이지를 다시 열어 주세요.';
+
+  @override
+  String get memoryProfileNotBound => '채팅방에 습광 프로필이 연결되지 않아 기억 범위를 확인할 수 없습니다.';
+
+  @override
+  String get memoryProfileUnverified =>
+      '현재 습광 프로필을 확인할 수 없습니다. 채팅방으로 돌아가 다시 선택해 주세요.';
+
+  @override
+  String worldFeaturePreviewNotice(String feature) {
+    return '$feature 기능은 아직 백엔드와 연결되지 않았습니다. 현재는 채팅 화면 미리보기입니다.';
+  }
+
+  @override
+  String get worldSceneSendDraftFirst => '장면을 시작하기 전에 입력 중인 메시지를 먼저 보내 주세요.';
+
+  @override
+  String worldDialogueSegmentsDeleted(int count) {
+    return '대화 $count개 구간을 삭제했습니다.';
+  }
+
+  @override
+  String worldScreenshotContinued(String name) {
+    return '$name (계속)';
+  }
+
+  @override
+  String get worldScreenshotNoDialogue => '내보낼 대화가 없습니다.';
+
+  @override
+  String get worldScreenshotTooLong =>
+      '선택한 대화가 너무 깁니다. 선택 구간을 줄인 후 다시 캡처해 주세요.';
+
+  @override
+  String get worldScreenshotEncodeFailed => '긴 스크린샷을 인코딩하지 못했습니다.';
+
+  @override
+  String worldScreenshotShareFailed(String error) {
+    return '스크린샷을 공유하지 못했습니다: $error';
+  }
 }
