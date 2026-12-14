@@ -1,6 +1,22 @@
 'use strict';
 
-// Existing event task behavior moved verbatim from core.js.
+// Shared event lifecycle and daily-task calendar. Legacy events opt in explicitly.
+function taipeiTaskDay(now = new Date()) {
+    return new Date(now.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function eventTaskDayState(event, progress, now = new Date()) {
+    const daily = event?.taskResetDaily === true;
+    const dayKey = daily ? taipeiTaskDay(now) : null;
+    const reset = daily && progress?.taskProgressDayKey !== dayKey;
+    const map = (value) => value && typeof value === 'object' && !Array.isArray(value) ? {...value} : {};
+    return {daily, dayKey, reset,
+        taskProgress: reset ? {} : map(progress?.taskProgress),
+        claimedTasks: reset ? {} : map(progress?.claimedTasks)};
+}
+function eventTaskClaimId(taskId, dayKey) {
+    return dayKey ? `${dayKey}_${taskId}` : taskId;
+}
+
 function createEventTaskUtils({db, APP_ID}) {
 function normalizeReusableEventTaskDefinition(taskId, data = {}) {
     const title = String(data.title || "").trim();
@@ -77,9 +93,20 @@ function reusableEventIsRunning(eventData, now = new Date()) {
     const endAt = eventData?.endAt?.toDate?.();
 
     if (startAt && now < startAt) return false;
-    if (endAt && now > endAt) return false;
+    if (endAt && (eventData?.earnEndAt != null ? now >= endAt : now > endAt)) return false;
 
     return true;
+}
+
+function reusableEventEarningIsOpen(eventData, now = new Date()) {
+    if (!reusableEventIsRunning(eventData, now)) return false;
+    if (eventData.earnEndAt == null) return true;
+    const cutoff = eventData.earnEndAt?.toDate?.();
+    const start = eventData.startAt?.toDate?.();
+    const end = eventData.endAt?.toDate?.();
+    if (!(cutoff instanceof Date) || !Number.isFinite(cutoff.getTime()) ||
+        !start || !end || cutoff <= start || cutoff > end) return false;
+    return now < cutoff;
 }
 
 function reusableEventProgressRef(userId, eventId) {
@@ -93,7 +120,7 @@ function reusableEventProgressRef(userId, eventId) {
 }
 
 
-return {normalizeReusableEventTaskDefinition, reusableEventTaskMatchesAction, reusableEventIsRunning, reusableEventProgressRef};
+return {normalizeReusableEventTaskDefinition, reusableEventTaskMatchesAction, reusableEventIsRunning, reusableEventEarningIsOpen, reusableEventProgressRef};
 }
 
-module.exports = {createEventTaskUtils};
+module.exports = {createEventTaskUtils, taipeiTaskDay, eventTaskDayState, eventTaskClaimId};

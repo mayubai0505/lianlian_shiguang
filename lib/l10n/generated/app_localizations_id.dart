@@ -14694,4 +14694,307 @@ class AppLocalizationsId extends AppLocalizations {
   String worldScreenshotShareFailed(String error) {
     return 'Gagal membagikan tangkapan layar: $error';
   }
+
+  @override
+  String get creator_unique_players_v1 => 'Pemain unik';
+
+  @override
+  String get creator_unique_players_scope_v1 =>
+      'Menghitung akun berbeda dengan chat berhasil sejak pelacakan dimulai, tidak termasuk kreator dan data sebelumnya.';
+
+  @override
+  String get creator_scene_background_label => 'Latar cerita (opsional)';
+
+  @override
+  String get creator_scene_background_hint =>
+      'Jelaskan alur waktu, kisah sebelumnya, peristiwa, hubungan dan petunjuk adegan ini.';
+
+  @override
+  String get creator_scene_background_note =>
+      'Diedit kreator dan digunakan AI, tidak ditampilkan langsung ke pemain. Cerita dapat mengungkap detail; jangan masukkan data pribadi asli atau informasi rahasia.';
+
+  @override
+  String get creator_scene_background_retry => 'Gagal memuat latar. Coba lagi.';
+
+  @override
+  String get creator_scene_background_too_long => 'Maksimal 6.000 karakter.';
+
+  @override
+  String get shiguang_guide_title => 'Panduan Shiguang';
+
+  @override
+  String get shiguang_guide_view => 'Lihat panduan';
+
+  @override
+  String get shiguang_guide_skip => 'Lewati';
+
+  @override
+  String get shiguang_guide_back => 'Kembali';
+
+  @override
+  String get shiguang_guide_next => 'Berikutnya';
+
+  @override
+  String get shiguang_guide_done => 'Selesai';
+
+  @override
+  String get shiguang_guide_library_intro =>
+      'Pilih fitur untuk melihat kembali panduannya tanpa menghapus progres.';
+
+  @override
+  String shiguang_guide_step_count(int count) {
+    return '$count langkah';
+  }
+
+  @override
+  String get shiguang_guide_notice_title => 'Panduan Shiguang telah hadir!';
+
+  @override
+  String get shiguang_guide_notice_body =>
+      'Lihat panduan setiap fitur kapan saja melalui Pengaturan.';
+
+  @override
+  String get shiguang_guide_notice_dismiss => 'Mengerti';
+
+  @override
+  String get shiguang_guide_notice_open => 'Buka panduan';
+
+  @override
+  String get shiguang_guide_topic_home => 'Beranda dan penjelajahan';
+
+  @override
+  String get shiguang_guide_topic_chat => 'Chat karakter';
+
+  @override
+  String get shiguang_guide_topic_chatSettings => 'Pengaturan chat dan memori';
+
+  @override
+  String get shiguang_guide_topic_world => 'Dunia terbuka';
+
+  @override
+  String get shiguang_guide_topic_agreement => 'Janji Shiguang';
+
+  @override
+  String get shiguang_guide_topic_affection => 'Afeksi';
+
+  @override
+  String get shiguang_guide_topic_moments => 'Dinding momen';
+
+  @override
+  String get shiguang_guide_topic_event => 'Acara';
+
+  @override
+  String get shiguang_guide_topic_shop => 'Toko acara';
+
+  @override
+  String get shiguang_guide_topic_character => 'Pembuatan karakter';
+
+  @override
+  String get shiguang_guide_topic_worldCreate => 'Pembuatan dunia';
+
+  @override
+  String get shiguang_guide_topic_profile => 'Profil dan koleksi';
+
+  @override
+  String get shiguang_guide_step_1_title => 'Temukan karakter favorit';
+
+  @override
+  String get shiguang_guide_step_1_body =>
+      'Jelajahi Rekomendasi dan Pertemuan, cari atau simpan karya. Dunia terbuka memiliki latar dan tokohnya sendiri.';
+
+  @override
+  String get shiguang_guide_step_2_title => 'Bunga harian dan pemberitahuan';
+
+  @override
+  String get shiguang_guide_step_2_body =>
+      'Periksa tugas harian, hadiah login dan kotak surat. Acara dan pengumuman dapat berisi kabar terbatas waktu.';
+
+  @override
+  String get shiguang_guide_step_3_title => 'Ganti mode chat';
+
+  @override
+  String get shiguang_guide_step_3_body =>
+      'Ketuk panah di samping mode untuk beralih Obrolan, Cerita, Imersif dan Resonansi. Lihat biaya bunga di menu.';
+
+  @override
+  String get shiguang_guide_step_4_title => 'Buat ulang atau lanjutkan';
+
+  @override
+  String get shiguang_guide_step_4_body =>
+      'Buat ulang menulis kembali balasan AI terakhir; Lanjutkan meneruskan cerita. Periksa biaya dan jatah gratis sebelum memilih.';
+
+  @override
+  String get shiguang_guide_step_5_title => 'Kelola pesan';
+
+  @override
+  String get shiguang_guide_step_5_body =>
+      'Tekan lama pesan atau gunakan menu web untuk mengedit, menghapus atau membagikan. Penghapusan dapat memengaruhi cerita.';
+
+  @override
+  String get shiguang_guide_step_6_title => 'Alat chat lainnya';
+
+  @override
+  String get shiguang_guide_step_6_body =>
+      'Menu kanan atas dan kotak alat input memuat riwayat, memori, persona dan status. Panduan bisa dilihat kembali dari Pengaturan.';
+
+  @override
+  String get shiguang_guide_step_7_title => 'Persona Anda';
+
+  @override
+  String get shiguang_guide_step_7_body =>
+      'Pilih persona pada alat chat untuk menentukan nama, identitas dan detail. Pengaturan setiap ruang dapat berbeda.';
+
+  @override
+  String get shiguang_guide_step_8_title => 'Status dan memori';
+
+  @override
+  String get shiguang_guide_step_8_body =>
+      'Aktifkan kolom status pemain yang diinginkan. Status kreator bergantung pada karya. Memori dan ringkasan menjaga kesinambungan, tetapi AI masih bisa keliru.';
+
+  @override
+  String get shiguang_guide_step_9_title => 'Empat mode dunia';
+
+  @override
+  String get shiguang_guide_step_9_body =>
+      'Gunakan panah atas untuk memilih Cerita, Imersif, Resonansi atau Interaksi. Periksa biaya di menu.';
+
+  @override
+  String get shiguang_guide_step_10_title => 'Berinteraksi dengan tokoh';
+
+  @override
+  String get shiguang_guide_step_10_body =>
+      'Berinteraksilah dengan tokoh utama dan NPC sesuai aturan dunia. Sebutkan lawan bicara dan tujuan agar cerita tetap berkesinambungan.';
+
+  @override
+  String get shiguang_guide_step_11_title => 'Waktu cerita dan status';
+
+  @override
+  String get shiguang_guide_step_11_body =>
+      'Gunakan keterangan waktu jelas seperti “keesokan paginya”. Kreator dapat menentukan status; laporkan ketidaksesuaian beserta konteks.';
+
+  @override
+  String get shiguang_guide_step_12_title => 'Memori dan chat dunia';
+
+  @override
+  String get shiguang_guide_step_12_body =>
+      'Menu kanan atas berisi ringkasan, hubungan tokoh, memori dan riwayat. Buat ulang dan Lanjutkan ada di dekat input.';
+
+  @override
+  String get shiguang_guide_step_13_title => 'Janji Shiguang';
+
+  @override
+  String get shiguang_guide_step_13_body =>
+      'Pada karakter dan mode yang mendukung, jadwalkan panggilan atau permintaan sehari-hari. Konfirmasi waktu dan detail di layar.';
+
+  @override
+  String get shiguang_guide_step_14_title => 'Panggilan dan notifikasi';
+
+  @override
+  String get shiguang_guide_step_14_body =>
+      'Periksa izin notifikasi dan panggilan. Ketersediaan bergantung pada perangkat, sistem dan karakter. Lihat riwayat panggilan tak terjawab.';
+
+  @override
+  String get shiguang_guide_step_15_title => 'Afeksi dan hadiah eksklusif';
+
+  @override
+  String get shiguang_guide_step_15_body =>
+      'Lihat afeksi di bagian atas chat. Interaksi dan pengaturan karya dapat membuka gambar eksklusif melalui menu karakter.';
+
+  @override
+  String get shiguang_guide_step_16_title => 'Dinding momen';
+
+  @override
+  String get shiguang_guide_step_16_body =>
+      'Jelajahi percakapan publik dan kiriman karakter, cari, simpan dan berinteraksi dengan opsi yang tersedia.';
+
+  @override
+  String get shiguang_guide_step_17_title => 'Periksa sebelum berbagi';
+
+  @override
+  String get shiguang_guide_step_17_body =>
+      'Periksa pesan yang dipilih dan cakupan publikasi. Jangan bagikan data pribadi atau pesan yang ingin dirahasiakan.';
+
+  @override
+  String get shiguang_guide_step_18_title => 'Periode acara';
+
+  @override
+  String get shiguang_guide_step_18_body =>
+      'Periksa periode dan aturan. Batas tugas dan penukaran bisa berbeda; ikuti pengumuman acara.';
+
+  @override
+  String get shiguang_guide_step_19_title => 'Check-in dan tugas';
+
+  @override
+  String get shiguang_guide_step_19_body =>
+      'Jika check-in atau tugas tersedia, penuhi syarat dan klaim hadiah. Reset dan tindakan yang dihitung mengikuti aturan acara.';
+
+  @override
+  String get shiguang_guide_step_20_title => 'Mata uang dan toko acara';
+
+  @override
+  String get shiguang_guide_step_20_body =>
+      'Mata uang acara dapat berbeda dari bunga biasa. Jika toko tersedia, periksa harga dan batas penukaran.';
+
+  @override
+  String get shiguang_guide_step_21_title => 'Tukar item eksklusif';
+
+  @override
+  String get shiguang_guide_step_21_body =>
+      'Periksa saldo, harga, batas dan tenggat penukaran sebelum konfirmasi. Cara penggunaan bergantung pada jenis item.';
+
+  @override
+  String get shiguang_guide_step_22_title => 'Buat karakter';
+
+  @override
+  String get shiguang_guide_step_22_body =>
+      'Tentukan profil, kepribadian, latar belakang, pembuka dan kalimat pertama. Detail jelas membantu menjaga konsistensi.';
+
+  @override
+  String get shiguang_guide_step_23_title => 'Format balasan khusus';
+
+  @override
+  String get shiguang_guide_step_23_body =>
+      'Tentukan kolom status tetap dan syarat tampil. Pikiran beberapa tokoh bisa ditulis satu baris per tokoh atau dengan format sendiri.';
+
+  @override
+  String get shiguang_guide_step_24_title => 'Uji sebelum terbit';
+
+  @override
+  String get shiguang_guide_step_24_body =>
+      'Gunakan chat uji untuk memeriksa gaya dan pengaturan, lalu simpan atau terbitkan. Terbitkan hanya karya asli dan aset yang berhak Anda gunakan.';
+
+  @override
+  String get shiguang_guide_step_25_title => 'Tentukan aturan dunia';
+
+  @override
+  String get shiguang_guide_step_25_body =>
+      'Jelaskan zaman, aturan dan latar cerita. Pengenalan publik dan pengaturan lengkap memiliki tujuan berbeda.';
+
+  @override
+  String get shiguang_guide_step_26_title => 'Tokoh dan NPC';
+
+  @override
+  String get shiguang_guide_step_26_body =>
+      'Buat tokoh utama dan NPC di tab karakter. Nyatakan nama, kepribadian dan hubungan agar tidak tertukar.';
+
+  @override
+  String get shiguang_guide_step_27_title => 'Cerita, rahasia dan status';
+
+  @override
+  String get shiguang_guide_step_27_body =>
+      'Atur pembuka, kalimat pertama, status dan bab rahasia. Jangan masukkan rahasia bersyarat ke deskripsi publik. Periksa isi dan visibilitas sebelum terbit.';
+
+  @override
+  String get shiguang_guide_step_28_title => 'Dekorasi dan koleksi';
+
+  @override
+  String get shiguang_guide_step_28_body =>
+      'Kelola profil, tema dan dekorasi yang dimiliki lewat profil dan pengaturan. Latar chat dan koleksi memiliki akses tersendiri.';
+
+  @override
+  String get shiguang_guide_step_29_title => 'Lihat ulang panduan';
+
+  @override
+  String get shiguang_guide_step_29_body =>
+      'Pengaturan → Panduan Shiguang memungkinkan Anda melihat ulang panduan tanpa menghapus progres.';
 }

@@ -25025,6 +25025,540 @@ abstract class AppLocalizations {
   /// In zh_Hant, this message translates to:
   /// **'截圖分享失敗：{error}'**
   String worldScreenshotShareFailed(String error);
+
+  /// No description provided for @creator_unique_players_v1.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'角色遊玩人數（不重複）'**
+  String get creator_unique_players_v1;
+
+  /// No description provided for @creator_unique_players_scope_v1.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'僅統計功能啟用後成功遊玩的不同帳號，不含創作者本人；歷史資料尚未回填。'**
+  String get creator_unique_players_scope_v1;
+
+  /// No description provided for @creator_scene_background_label.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'劇情背景設定（選填）'**
+  String get creator_scene_background_label;
+
+  /// No description provided for @creator_scene_background_hint.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'填寫本劇場專屬的世界線、前情、事件、人物關係及伏筆。'**
+  String get creator_scene_background_hint;
+
+  /// No description provided for @creator_scene_background_note.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'此設定僅供創作者編輯及 AI 演繹，不直接顯示給玩家。故事可能自然揭露設定，請勿填入真實個資或機密。'**
+  String get creator_scene_background_note;
+
+  /// No description provided for @creator_scene_background_retry.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'背景讀取失敗，點此重試'**
+  String get creator_scene_background_retry;
+
+  /// No description provided for @creator_scene_background_too_long.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'劇情背景設定最多 6,000 字。'**
+  String get creator_scene_background_too_long;
+
+  /// No description provided for @shiguang_guide_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'小戀導航｜拾光指南'**
+  String get shiguang_guide_title;
+
+  /// No description provided for @shiguang_guide_view.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'查看教學'**
+  String get shiguang_guide_view;
+
+  /// No description provided for @shiguang_guide_skip.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'跳過'**
+  String get shiguang_guide_skip;
+
+  /// No description provided for @shiguang_guide_back.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'上一步'**
+  String get shiguang_guide_back;
+
+  /// No description provided for @shiguang_guide_next.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'下一步'**
+  String get shiguang_guide_next;
+
+  /// No description provided for @shiguang_guide_done.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'完成'**
+  String get shiguang_guide_done;
+
+  /// No description provided for @shiguang_guide_library_intro.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'想了解哪個功能？點選即可重新觀看，無須重置紀錄。'**
+  String get shiguang_guide_library_intro;
+
+  /// Number of steps in a guide
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'{count} 個步驟'**
+  String shiguang_guide_step_count(int count);
+
+  /// No description provided for @shiguang_guide_notice_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'拾光指南正式登場！'**
+  String get shiguang_guide_notice_title;
+
+  /// No description provided for @shiguang_guide_notice_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'現在可以從設定隨時查看各項功能的使用教學囉！'**
+  String get shiguang_guide_notice_body;
+
+  /// No description provided for @shiguang_guide_notice_dismiss.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'我知道了'**
+  String get shiguang_guide_notice_dismiss;
+
+  /// No description provided for @shiguang_guide_notice_open.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'前往看看'**
+  String get shiguang_guide_notice_open;
+
+  /// No description provided for @shiguang_guide_topic_home.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'首頁與探索'**
+  String get shiguang_guide_topic_home;
+
+  /// No description provided for @shiguang_guide_topic_chat.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'一般聊天室'**
+  String get shiguang_guide_topic_chat;
+
+  /// No description provided for @shiguang_guide_topic_chatSettings.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'聊天設定與記憶'**
+  String get shiguang_guide_topic_chatSettings;
+
+  /// No description provided for @shiguang_guide_topic_world.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'開放世界'**
+  String get shiguang_guide_topic_world;
+
+  /// No description provided for @shiguang_guide_topic_agreement.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'拾光約定'**
+  String get shiguang_guide_topic_agreement;
+
+  /// No description provided for @shiguang_guide_topic_affection.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'好感度'**
+  String get shiguang_guide_topic_affection;
+
+  /// No description provided for @shiguang_guide_topic_moments.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'拾光牆'**
+  String get shiguang_guide_topic_moments;
+
+  /// No description provided for @shiguang_guide_topic_event.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'活動頁'**
+  String get shiguang_guide_topic_event;
+
+  /// No description provided for @shiguang_guide_topic_shop.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'活動商店'**
+  String get shiguang_guide_topic_shop;
+
+  /// No description provided for @shiguang_guide_topic_character.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'角色創作'**
+  String get shiguang_guide_topic_character;
+
+  /// No description provided for @shiguang_guide_topic_worldCreate.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'世界創作'**
+  String get shiguang_guide_topic_worldCreate;
+
+  /// No description provided for @shiguang_guide_topic_profile.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'個人主頁與收藏'**
+  String get shiguang_guide_topic_profile;
+
+  /// No description provided for @shiguang_guide_step_1_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'找到喜歡的角色'**
+  String get shiguang_guide_step_1_title;
+
+  /// No description provided for @shiguang_guide_step_1_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'在推薦與邂逅探索角色，也可以搜尋或收藏作品。開放世界則有獨立世界觀與多名人物。'**
+  String get shiguang_guide_step_1_body;
+
+  /// No description provided for @shiguang_guide_step_2_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'每日花花與通知'**
+  String get shiguang_guide_step_2_title;
+
+  /// No description provided for @shiguang_guide_step_2_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'記得查看每日任務、登入獎勵與信箱；活動入口及公告可能有期間限定消息。'**
+  String get shiguang_guide_step_2_body;
+
+  /// No description provided for @shiguang_guide_step_3_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'切換聊天模式'**
+  String get shiguang_guide_step_3_title;
+
+  /// No description provided for @shiguang_guide_step_3_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'點上方目前模式旁的箭頭，可以切換閒聊、劇情、沉浸、共鳴。每輪所需花花以模式選單顯示為準。'**
+  String get shiguang_guide_step_3_body;
+
+  /// No description provided for @shiguang_guide_step_4_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'重新生成與繼續'**
+  String get shiguang_guide_step_4_title;
+
+  /// No description provided for @shiguang_guide_step_4_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'輸入框附近的重新生成可改寫上一則 AI 回覆；繼續則讓故事接著演下去。操作前請留意花花與免費次數提示。'**
+  String get shiguang_guide_step_4_body;
+
+  /// No description provided for @shiguang_guide_step_5_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'管理對話'**
+  String get shiguang_guide_step_5_title;
+
+  /// No description provided for @shiguang_guide_step_5_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'長按訊息（網頁依畫面操作選單）可查看可用的編輯、刪除與分享等操作。刪除可能影響後續劇情，請先確認。'**
+  String get shiguang_guide_step_5_body;
+
+  /// No description provided for @shiguang_guide_step_6_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'更多聊天室功能'**
+  String get shiguang_guide_step_6_title;
+
+  /// No description provided for @shiguang_guide_step_6_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'右上方選單與輸入框工具箱內有對話紀錄、記憶、拾光檔案及狀態欄等功能。也可在設定的拾光指南重看教學。'**
+  String get shiguang_guide_step_6_body;
+
+  /// No description provided for @shiguang_guide_step_7_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'拾光檔案'**
+  String get shiguang_guide_step_7_title;
+
+  /// No description provided for @shiguang_guide_step_7_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'在聊天室工具箱選擇拾光檔案，提供角色可使用的稱呼、身分與設定。不同聊天室可有不同設定。'**
+  String get shiguang_guide_step_7_body;
+
+  /// No description provided for @shiguang_guide_step_8_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'狀態欄與記憶'**
+  String get shiguang_guide_step_8_title;
+
+  /// No description provided for @shiguang_guide_step_8_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'依需要開啟玩家狀態欄；創作者自訂狀態欄由作品決定。記憶及摘要可幫助延續故事，但生成內容仍可能有誤差。'**
+  String get shiguang_guide_step_8_body;
+
+  /// No description provided for @shiguang_guide_step_9_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'世界的四種模式'**
+  String get shiguang_guide_step_9_title;
+
+  /// No description provided for @shiguang_guide_step_9_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'點上方模式箭頭切換劇情、沉浸、共鳴、互動，消耗以選單顯示為準。'**
+  String get shiguang_guide_step_9_body;
+
+  /// No description provided for @shiguang_guide_step_10_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'與世界人物互動'**
+  String get shiguang_guide_step_10_title;
+
+  /// No description provided for @shiguang_guide_step_10_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'依世界設定與主角、NPC 互動，使用文字描述行動。可以明確說出對誰說話、去了哪裡，幫助故事延續。'**
+  String get shiguang_guide_step_10_body;
+
+  /// No description provided for @shiguang_guide_step_11_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'故事時間及狀態欄'**
+  String get shiguang_guide_step_11_title;
+
+  /// No description provided for @shiguang_guide_step_11_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'用明確的時間描述推進故事，例如「隔天早上」。創作者可設定狀態欄；若有時間或狀態異常，可回報完整上下文。'**
+  String get shiguang_guide_step_11_body;
+
+  /// No description provided for @shiguang_guide_step_12_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'世界記憶與對話'**
+  String get shiguang_guide_step_12_title;
+
+  /// No description provided for @shiguang_guide_step_12_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'右上角選單可查看劇情摘要、人物關係、記憶與對話紀錄；重新生成與繼續在輸入框附近。'**
+  String get shiguang_guide_step_12_body;
+
+  /// No description provided for @shiguang_guide_step_13_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'拾光約定'**
+  String get shiguang_guide_step_13_title;
+
+  /// No description provided for @shiguang_guide_step_13_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'支援的角色與模式中，可透過拾光約定安排角色來電或生活委託。依畫面提示確認時間與內容。'**
+  String get shiguang_guide_step_13_body;
+
+  /// No description provided for @shiguang_guide_step_14_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'來電與通知'**
+  String get shiguang_guide_step_14_title;
+
+  /// No description provided for @shiguang_guide_step_14_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'請確認裝置的通知與通話權限。可用性依裝置、系統與角色設定而異；未接時請查看相關紀錄。'**
+  String get shiguang_guide_step_14_body;
+
+  /// No description provided for @shiguang_guide_step_15_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'好感度與專屬收藏'**
+  String get shiguang_guide_step_15_title;
+
+  /// No description provided for @shiguang_guide_step_15_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'聊天室頂部可查看好感度。隨互動及作品設定，有機會解鎖專屬圖片；可從角色相關選單查看已解鎖內容。'**
+  String get shiguang_guide_step_15_body;
+
+  /// No description provided for @shiguang_guide_step_16_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'拾光牆'**
+  String get shiguang_guide_step_16_title;
+
+  /// No description provided for @shiguang_guide_step_16_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'探索公開對話與角色動態，使用搜尋或依頁面提供的選項瀏覽、收藏與互動。'**
+  String get shiguang_guide_step_16_body;
+
+  /// No description provided for @shiguang_guide_step_17_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'分享前先確認'**
+  String get shiguang_guide_step_17_title;
+
+  /// No description provided for @shiguang_guide_step_17_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'分享對話前先確認選取內容與公開範圍，避免將個人資料或不希望公開的訊息一起分享。'**
+  String get shiguang_guide_step_17_body;
+
+  /// No description provided for @shiguang_guide_step_18_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'活動時間'**
+  String get shiguang_guide_step_18_title;
+
+  /// No description provided for @shiguang_guide_step_18_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'先查看活動期間與頁面說明。部分活動的任務截止和商品兌換截止不同，以該活動公告為準。'**
+  String get shiguang_guide_step_18_body;
+
+  /// No description provided for @shiguang_guide_step_19_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'簽到與任務'**
+  String get shiguang_guide_step_19_title;
+
+  /// No description provided for @shiguang_guide_step_19_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'若活動開放簽到或任務，完成指定條件後記得領取獎勵。每日重置與有效次數依活動規則。'**
+  String get shiguang_guide_step_19_body;
+
+  /// No description provided for @shiguang_guide_step_20_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'活動貨幣與商店'**
+  String get shiguang_guide_step_20_title;
+
+  /// No description provided for @shiguang_guide_step_20_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'活動貨幣與一般花花不同（依活動設定）。有商店時可從活動頁進入，查看兌換價格與限量條件。'**
+  String get shiguang_guide_step_20_body;
+
+  /// No description provided for @shiguang_guide_step_21_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'兌換限定商品'**
+  String get shiguang_guide_step_21_title;
+
+  /// No description provided for @shiguang_guide_step_21_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'先確認活動貨幣餘額、商品價格、兌換上限及截止時間，再確認兌換。不同商品的使用入口可能不同。'**
+  String get shiguang_guide_step_21_body;
+
+  /// No description provided for @shiguang_guide_step_22_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'建立人物設定'**
+  String get shiguang_guide_step_22_title;
+
+  /// No description provided for @shiguang_guide_step_22_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'先填寫角色基本資料、個性、背景、故事開場及第一句。清楚的設定能幫助角色維持一致。'**
+  String get shiguang_guide_step_22_body;
+
+  /// No description provided for @shiguang_guide_step_23_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'自訂回覆格式'**
+  String get shiguang_guide_step_23_title;
+
+  /// No description provided for @shiguang_guide_step_23_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'可在創作設定中描述固定狀態欄及顯示條件。多人心聲可一人一行，也可依作品指定特殊格式。'**
+  String get shiguang_guide_step_23_body;
+
+  /// No description provided for @shiguang_guide_step_24_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'測試再發布'**
+  String get shiguang_guide_step_24_title;
+
+  /// No description provided for @shiguang_guide_step_24_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'使用上方試玩檢查對話風格及設定，再依頁面選項儲存或發布。只發布有權使用的原創內容與素材。'**
+  String get shiguang_guide_step_24_body;
+
+  /// No description provided for @shiguang_guide_step_25_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'建立世界規則'**
+  String get shiguang_guide_step_25_title;
+
+  /// No description provided for @shiguang_guide_step_25_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'在基本設定中說明時空背景、世界觀規則與故事背景。玩家公開簡介與完整世界設定用途不同。'**
+  String get shiguang_guide_step_25_body;
+
+  /// No description provided for @shiguang_guide_step_26_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'人物與 NPC'**
+  String get shiguang_guide_step_26_title;
+
+  /// No description provided for @shiguang_guide_step_26_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'在人物分頁建立主角及 NPC，明確寫出姓名、性格與關係，避免人物設定混淆。'**
+  String get shiguang_guide_step_26_body;
+
+  /// No description provided for @shiguang_guide_step_27_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'故事、秘密與狀態欄'**
+  String get shiguang_guide_step_27_title;
+
+  /// No description provided for @shiguang_guide_step_27_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'設定故事開場、第一句、自訂狀態欄及秘密篇章。秘密內容依條件出現，不應放在公開簡介。發布前先確認內容與可見性。'**
+  String get shiguang_guide_step_27_body;
+
+  /// No description provided for @shiguang_guide_step_28_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'裝飾與收藏'**
+  String get shiguang_guide_step_28_title;
+
+  /// No description provided for @shiguang_guide_step_28_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'個人主頁與設定可管理個人資料、主題及已取得的裝飾；聊天室專屬背景及收藏品依各自入口操作。'**
+  String get shiguang_guide_step_28_body;
+
+  /// No description provided for @shiguang_guide_step_29_title.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'重新查看教學'**
+  String get shiguang_guide_step_29_title;
+
+  /// No description provided for @shiguang_guide_step_29_body.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'設定 → 小戀導航｜拾光指南，可以隨時重看各項教學，不會清除已完成的紀錄。'**
+  String get shiguang_guide_step_29_body;
 }
 
 class _AppLocalizationsDelegate

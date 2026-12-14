@@ -14702,4 +14702,309 @@ class AppLocalizationsVi extends AppLocalizations {
   String worldScreenshotShareFailed(String error) {
     return 'Không thể chia sẻ ảnh chụp màn hình: $error';
   }
+
+  @override
+  String get creator_unique_players_v1 => 'Người chơi duy nhất';
+
+  @override
+  String get creator_unique_players_scope_v1 =>
+      'Đếm các tài khoản khác nhau đã trò chuyện thành công từ khi bắt đầu thống kê, không gồm tác giả và dữ liệu trước đó.';
+
+  @override
+  String get creator_scene_background_label =>
+      'Bối cảnh câu chuyện (không bắt buộc)';
+
+  @override
+  String get creator_scene_background_hint =>
+      'Mô tả dòng thời gian, tiền truyện, sự kiện, quan hệ và tình tiết báo trước của cảnh này.';
+
+  @override
+  String get creator_scene_background_note =>
+      'Nhà sáng tạo chỉnh sửa, AI sử dụng, không hiển thị trực tiếp cho người chơi. Câu chuyện có thể tiết lộ chi tiết; không nhập thông tin cá nhân thật hoặc bí mật.';
+
+  @override
+  String get creator_scene_background_retry =>
+      'Không tải được bối cảnh. Thử lại.';
+
+  @override
+  String get creator_scene_background_too_long => 'Tối đa 6.000 ký tự.';
+
+  @override
+  String get shiguang_guide_title => 'Hướng dẫn Shiguang';
+
+  @override
+  String get shiguang_guide_view => 'Xem hướng dẫn';
+
+  @override
+  String get shiguang_guide_skip => 'Bỏ qua';
+
+  @override
+  String get shiguang_guide_back => 'Quay lại';
+
+  @override
+  String get shiguang_guide_next => 'Tiếp theo';
+
+  @override
+  String get shiguang_guide_done => 'Hoàn tất';
+
+  @override
+  String get shiguang_guide_library_intro =>
+      'Chọn tính năng để xem lại hướng dẫn mà không xóa tiến độ.';
+
+  @override
+  String shiguang_guide_step_count(int count) {
+    return '$count bước';
+  }
+
+  @override
+  String get shiguang_guide_notice_title => 'Hướng dẫn Shiguang đã ra mắt!';
+
+  @override
+  String get shiguang_guide_notice_body =>
+      'Bạn có thể xem hướng dẫn từng tính năng bất cứ lúc nào trong Cài đặt.';
+
+  @override
+  String get shiguang_guide_notice_dismiss => 'Đã hiểu';
+
+  @override
+  String get shiguang_guide_notice_open => 'Mở hướng dẫn';
+
+  @override
+  String get shiguang_guide_topic_home => 'Trang chủ và khám phá';
+
+  @override
+  String get shiguang_guide_topic_chat => 'Chat nhân vật';
+
+  @override
+  String get shiguang_guide_topic_chatSettings => 'Cài đặt chat và ký ức';
+
+  @override
+  String get shiguang_guide_topic_world => 'Thế giới mở';
+
+  @override
+  String get shiguang_guide_topic_agreement => 'Lịch hẹn Shiguang';
+
+  @override
+  String get shiguang_guide_topic_affection => 'Độ thiện cảm';
+
+  @override
+  String get shiguang_guide_topic_moments => 'Bảng khoảnh khắc';
+
+  @override
+  String get shiguang_guide_topic_event => 'Sự kiện';
+
+  @override
+  String get shiguang_guide_topic_shop => 'Cửa hàng sự kiện';
+
+  @override
+  String get shiguang_guide_topic_character => 'Tạo nhân vật';
+
+  @override
+  String get shiguang_guide_topic_worldCreate => 'Tạo thế giới';
+
+  @override
+  String get shiguang_guide_topic_profile => 'Hồ sơ và bộ sưu tập';
+
+  @override
+  String get shiguang_guide_step_1_title => 'Tìm nhân vật yêu thích';
+
+  @override
+  String get shiguang_guide_step_1_body =>
+      'Khám phá Đề xuất và Gặp gỡ, tìm kiếm hoặc lưu tác phẩm. Thế giới mở có bối cảnh và dàn nhân vật riêng.';
+
+  @override
+  String get shiguang_guide_step_2_title => 'Hoa hằng ngày và thông báo';
+
+  @override
+  String get shiguang_guide_step_2_body =>
+      'Kiểm tra nhiệm vụ ngày, thưởng đăng nhập và hộp thư. Sự kiện và thông báo có thể chứa tin giới hạn thời gian.';
+
+  @override
+  String get shiguang_guide_step_3_title => 'Đổi chế độ chat';
+
+  @override
+  String get shiguang_guide_step_3_body =>
+      'Chạm mũi tên cạnh chế độ để chuyển giữa Tán gẫu, Cốt truyện, Đắm chìm và Cộng hưởng. Xem chi phí hoa trong menu.';
+
+  @override
+  String get shiguang_guide_step_4_title => 'Tạo lại hoặc tiếp tục';
+
+  @override
+  String get shiguang_guide_step_4_body =>
+      'Tạo lại viết lại câu trả lời AI gần nhất; Tiếp tục diễn tiến câu chuyện. Kiểm tra chi phí và lượt miễn phí trước khi thao tác.';
+
+  @override
+  String get shiguang_guide_step_5_title => 'Quản lý tin nhắn';
+
+  @override
+  String get shiguang_guide_step_5_body =>
+      'Nhấn giữ tin nhắn hoặc mở menu trên web để sửa, xóa hoặc chia sẻ. Xóa tin nhắn có thể ảnh hưởng đến câu chuyện.';
+
+  @override
+  String get shiguang_guide_step_6_title => 'Công cụ chat khác';
+
+  @override
+  String get shiguang_guide_step_6_body =>
+      'Menu góc trên phải và hộp công cụ nhập có lịch sử, ký ức, hồ sơ người chơi và trạng thái. Xem lại hướng dẫn trong Cài đặt.';
+
+  @override
+  String get shiguang_guide_step_7_title => 'Hồ sơ của bạn';
+
+  @override
+  String get shiguang_guide_step_7_body =>
+      'Chọn hồ sơ trong công cụ chat để cung cấp tên gọi, thân phận và thông tin. Mỗi phòng có thể có thiết lập khác nhau.';
+
+  @override
+  String get shiguang_guide_step_8_title => 'Trạng thái và ký ức';
+
+  @override
+  String get shiguang_guide_step_8_body =>
+      'Bật các mục trạng thái người chơi theo nhu cầu. Trạng thái do tác giả đặt tùy tác phẩm. Ký ức và tóm tắt giúp duy trì mạch truyện nhưng AI vẫn có thể sai.';
+
+  @override
+  String get shiguang_guide_step_9_title => 'Bốn chế độ thế giới';
+
+  @override
+  String get shiguang_guide_step_9_body =>
+      'Dùng mũi tên phía trên để chuyển Cốt truyện, Nhập vai, Cộng hưởng hoặc Tương tác. Xem chi phí trong menu.';
+
+  @override
+  String get shiguang_guide_step_10_title => 'Tương tác với nhân vật';
+
+  @override
+  String get shiguang_guide_step_10_body =>
+      'Tương tác với nhân vật chính và NPC theo quy tắc thế giới. Nêu rõ bạn nói với ai và đi đâu để giữ mạch truyện.';
+
+  @override
+  String get shiguang_guide_step_11_title => 'Thời gian và trạng thái';
+
+  @override
+  String get shiguang_guide_step_11_body =>
+      'Dùng mô tả rõ như “sáng hôm sau”. Tác giả có thể đặt trạng thái; hãy báo lỗi không nhất quán kèm ngữ cảnh.';
+
+  @override
+  String get shiguang_guide_step_12_title => 'Ký ức và chat thế giới';
+
+  @override
+  String get shiguang_guide_step_12_body =>
+      'Menu góc trên phải có tóm tắt, quan hệ, ký ức và lịch sử. Tạo lại và Tiếp tục nằm gần ô nhập.';
+
+  @override
+  String get shiguang_guide_step_13_title => 'Lịch hẹn Shiguang';
+
+  @override
+  String get shiguang_guide_step_13_body =>
+      'Với nhân vật và chế độ được hỗ trợ, hãy đặt lịch cuộc gọi hoặc nhờ việc hằng ngày. Xác nhận thời gian và nội dung trên màn hình.';
+
+  @override
+  String get shiguang_guide_step_14_title => 'Cuộc gọi và thông báo';
+
+  @override
+  String get shiguang_guide_step_14_body =>
+      'Kiểm tra quyền gọi và thông báo. Tính khả dụng tùy thiết bị, hệ thống và nhân vật. Xem lịch sử khi bỏ lỡ cuộc gọi.';
+
+  @override
+  String get shiguang_guide_step_15_title => 'Độ thiện cảm và thưởng riêng';
+
+  @override
+  String get shiguang_guide_step_15_body =>
+      'Xem độ thiện cảm ở đầu chat. Tương tác và thiết lập tác phẩm có thể mở khóa ảnh riêng trong menu nhân vật.';
+
+  @override
+  String get shiguang_guide_step_16_title => 'Bảng khoảnh khắc';
+
+  @override
+  String get shiguang_guide_step_16_body =>
+      'Khám phá hội thoại công khai và bài đăng nhân vật; tìm kiếm, lưu và tương tác bằng các tùy chọn có sẵn.';
+
+  @override
+  String get shiguang_guide_step_17_title => 'Kiểm tra trước khi chia sẻ';
+
+  @override
+  String get shiguang_guide_step_17_body =>
+      'Kiểm tra tin nhắn đã chọn và phạm vi hiển thị. Tránh đăng thông tin cá nhân hoặc tin nhắn muốn giữ riêng tư.';
+
+  @override
+  String get shiguang_guide_step_18_title => 'Thời gian sự kiện';
+
+  @override
+  String get shiguang_guide_step_18_body =>
+      'Xem thời gian và quy tắc. Hạn nhiệm vụ và hạn đổi thưởng có thể khác nhau; hãy theo thông báo sự kiện.';
+
+  @override
+  String get shiguang_guide_step_19_title => 'Điểm danh và nhiệm vụ';
+
+  @override
+  String get shiguang_guide_step_19_body =>
+      'Nếu có điểm danh hoặc nhiệm vụ, hãy hoàn thành yêu cầu và nhận thưởng. Việc đặt lại và lượt hợp lệ theo quy tắc sự kiện.';
+
+  @override
+  String get shiguang_guide_step_20_title => 'Tiền tệ và cửa hàng sự kiện';
+
+  @override
+  String get shiguang_guide_step_20_body =>
+      'Tiền tệ sự kiện có thể khác hoa thường. Nếu có cửa hàng, hãy kiểm tra giá và giới hạn đổi.';
+
+  @override
+  String get shiguang_guide_step_21_title => 'Đổi vật phẩm giới hạn';
+
+  @override
+  String get shiguang_guide_step_21_body =>
+      'Kiểm tra số dư, giá, giới hạn và hạn đổi trước khi xác nhận. Cách dùng tùy loại vật phẩm.';
+
+  @override
+  String get shiguang_guide_step_22_title => 'Tạo nhân vật';
+
+  @override
+  String get shiguang_guide_step_22_body =>
+      'Thiết lập hồ sơ, tính cách, quá khứ, mở đầu và câu thoại đầu tiên. Chi tiết rõ ràng giúp nhân vật nhất quán.';
+
+  @override
+  String get shiguang_guide_step_23_title => 'Tùy chỉnh định dạng phản hồi';
+
+  @override
+  String get shiguang_guide_step_23_body =>
+      'Đặt các mục trạng thái cố định và điều kiện hiển thị. Suy nghĩ nhiều nhân vật có thể mỗi người một dòng hoặc theo định dạng riêng.';
+
+  @override
+  String get shiguang_guide_step_24_title => 'Thử trước khi công bố';
+
+  @override
+  String get shiguang_guide_step_24_body =>
+      'Thử chat để kiểm tra phong cách và thiết lập rồi lưu hoặc công bố. Chỉ công bố tác phẩm gốc và tài nguyên bạn có quyền sử dụng.';
+
+  @override
+  String get shiguang_guide_step_25_title => 'Đặt quy tắc thế giới';
+
+  @override
+  String get shiguang_guide_step_25_body =>
+      'Mô tả thời đại, quy tắc và bối cảnh truyện. Giới thiệu công khai và thiết lập đầy đủ có mục đích khác nhau.';
+
+  @override
+  String get shiguang_guide_step_26_title => 'Nhân vật và NPC';
+
+  @override
+  String get shiguang_guide_step_26_body =>
+      'Tạo nhân vật chính và NPC trong thẻ nhân vật. Ghi rõ tên, tính cách và quan hệ để tránh nhầm lẫn.';
+
+  @override
+  String get shiguang_guide_step_27_title => 'Truyện, bí mật và trạng thái';
+
+  @override
+  String get shiguang_guide_step_27_body =>
+      'Đặt mở đầu, câu đầu, trạng thái và chương bí mật. Không đưa bí mật có điều kiện vào mô tả công khai. Kiểm tra nội dung và hiển thị trước khi đăng.';
+
+  @override
+  String get shiguang_guide_step_28_title => 'Trang trí và bộ sưu tập';
+
+  @override
+  String get shiguang_guide_step_28_body =>
+      'Quản lý hồ sơ, chủ đề và trang trí đã có trong hồ sơ và cài đặt. Nền chat và bộ sưu tập có lối vào riêng.';
+
+  @override
+  String get shiguang_guide_step_29_title => 'Xem lại hướng dẫn';
+
+  @override
+  String get shiguang_guide_step_29_body =>
+      'Cài đặt → Hướng dẫn Shiguang cho phép xem lại hướng dẫn mà không xóa tiến độ.';
 }

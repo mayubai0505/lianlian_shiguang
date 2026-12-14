@@ -1,21 +1,30 @@
 'use strict';
-const OpenCC = require('opencc-js');
+const {conservativeTraditional} = require('./conservative_traditional');
 const {repairTraditionalLexemes} = require('./traditional_lexical_repair');
 
 // 僅在玩家選擇繁體中文時轉換 AI 的最終輸出；不碰玩家輸入或其他語系。
-const convertAiTextToTaiwanTraditional = OpenCC.Converter({ from: 'cn', to: 'tw' });
 function shouldConvertAiToTaiwanTraditional(language) {
     const raw = String(language || '').trim().replace(/-/g, '_').toLowerCase();
     return new Set([
-        '台灣繁體中文', '台湾繁体中文', '繁體中文', '繁体中文',
+        '台灣繁體中文', '臺灣繁體中文', '台湾繁体中文', '繁體中文', '繁体中文',
         'traditional chinese', 'zh_hant', 'zh_tw', 'zh_hk', 'zh_mo'
     ]).has(raw);
 }
-function normalizeAiResponseScript(text, language) {
+function normalizeAiResponseScript(text, language, protectedNames = []) {
     const original = String(text ?? '');
-    return shouldConvertAiToTaiwanTraditional(language)
-        ? repairTraditionalLexemes(convertAiTextToTaiwanTraditional(original))
-        : original;
+    if (!shouldConvertAiToTaiwanTraditional(language)) return original;
+    const convert = value => repairTraditionalLexemes(conservativeTraditional(value));
+    // Only exact spellings already provided by the current room. Never guess a
+    // malformed name, map a homophone, or overwrite another person's name.
+    const names = [...new Set((Array.isArray(protectedNames) ? protectedNames : [])
+        .filter(n => typeof n === 'string')
+        .map(n => n.trim())
+        .filter(n => [...n].length >= 2 && n.length <= 80 && /^\p{Script=Han}+$/u.test(n)))]
+        .sort((a, b) => b.length - a.length);
+    if (!names.length) return convert(original);
+    const pattern = new RegExp('(https?://[^\\s<>]+|`[^`]*`|' + names.join('|') + ')', 'gu');
+    // Split with a captured group: keep exact name spans byte-for-byte.
+    return original.split(pattern).map((part, i) => i % 2 ? part : convert(part)).join('');
 }
 
 // Windows-1252 反向表，用來處理 â€™、â€œ、â€ 等情況

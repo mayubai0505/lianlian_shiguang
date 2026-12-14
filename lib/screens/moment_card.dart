@@ -1,5 +1,6 @@
 import '../services/tutorial_seen_sync.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -24,6 +25,7 @@ import '../utils/image_utils.dart';
 import '../utils/character_navigator.dart';
 import '../widgets/social_author_badges.dart';
 import '../widgets/user_avatar_with_frame.dart';
+import '../widgets/social_avatar.dart';
 import '../services/social_identity_cache.dart';
 
 class MomentCard extends StatefulWidget {
@@ -90,7 +92,7 @@ class _MomentCardState extends State<MomentCard> {
     super.initState();
     _likeCount = widget.moment.likeCount;
     // 先顯示貼文已儲存的頭像，避免等待最新資料時閃出預設頭像。
-    _resolvedAuthorAvatar = widget.moment.authorAvatar.trim();
+    _resolvedAuthorAvatar = _initialAuthorAvatar();
     _checkIfLiked();
     _checkIfBookmarked();
     _refreshLatestAuthorAvatar();
@@ -112,7 +114,7 @@ class _MomentCardState extends State<MomentCard> {
         oldWidget.moment.authorId != widget.moment.authorId ||
         oldWidget.moment.createdBy != widget.moment.createdBy ||
         oldWidget.moment.authorAvatar != widget.moment.authorAvatar) {
-      _resolvedAuthorAvatar = widget.moment.authorAvatar.trim();
+      _resolvedAuthorAvatar = _initialAuthorAvatar();
       _refreshLatestAuthorAvatar();
     }
   }
@@ -143,10 +145,35 @@ class _MomentCardState extends State<MomentCard> {
   }
 
 
+  String _initialAuthorAvatar() {
+    final saved = widget.moment.authorAvatar.trim();
+    if (!kIsWeb) return saved;
+    final moment = widget.moment;
+    final owner = moment.createdBy.trim();
+    final db = FirebaseFirestore.instance;
+    String cachedAvatar(DocumentReference<Map<String, dynamic>> ref) =>
+        (SocialIdentityCache.peek(ref)?['avatarPath'] ?? '').toString().trim();
+    String cached = '';
+    if (moment.isCreatorPost && owner.isNotEmpty) {
+      cached = cachedAvatar(db.collection('users').doc(owner));
+    } else if (!moment.isCreatorPost && moment.authorId.trim().isNotEmpty) {
+      final root = db.collection('artifacts').doc(AppConfig.appId);
+      final characterId = moment.authorId.trim();
+      cached = cachedAvatar(root.collection('public_characters').doc(characterId));
+      if (cached.isEmpty && owner.isNotEmpty &&
+          owner == FirebaseAuth.instance.currentUser?.uid) {
+        cached = cachedAvatar(root.collection('users').doc(owner)
+            .collection('private_characters').doc(characterId));
+      }
+    }
+    return cached.isNotEmpty ? cached : saved;
+  }
+
   Future<void> _refreshLatestAuthorAvatar() async {
     // 防止重用卡片後，上一筆非同步請求覆蓋新貼文的頭像。
     final requestVersion = ++_avatarRequestVersion;
     final momentId = widget.moment.id;
+    final viewer = FirebaseAuth.instance.currentUser?.uid;
     try {
       String latestAvatar = '';
 
@@ -189,6 +216,7 @@ class _MomentCardState extends State<MomentCard> {
 
       if (!mounted ||
           requestVersion != _avatarRequestVersion ||
+          viewer != FirebaseAuth.instance.currentUser?.uid ||
           widget.moment.id != momentId ||
           latestAvatar.isEmpty) return;
 
@@ -1319,7 +1347,7 @@ class _MomentCardState extends State<MomentCard> {
                                 ? getAvatarImageProvider(_resolvedAuthorAvatar) : null,
                             backgroundColor: primary.withValues(alpha: 0.08),
                           )
-                        : CircleAvatar(
+                        : SocialAvatar(
                       radius: 24,
                       backgroundImage: _resolvedAuthorAvatar.isNotEmpty
                           ? getAvatarImageProvider(_resolvedAuthorAvatar)

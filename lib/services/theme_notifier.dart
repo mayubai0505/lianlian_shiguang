@@ -53,16 +53,52 @@ extension AppFontLabel on AppFont {
 }
 
 
-// 文青淡霧主題：背景以白色為主，只有互動元素與裝飾跟著主題色。
+// 莫蘭迪主題：固定色與自訂色共用色階；背景與功能性前景分開。
 const Color _literaryText = Color(0xFF302B31);
-const Color _literarySecondaryText = Color(0xFF83777D);
+const Color _literarySecondaryText = Color(0xFF585158);
+const Color _defaultPurpleSeed = Color(0xFF9B86B2);
 
-ThemeData _buildLiteraryLightTheme({
-  required Color accent,
-  required Color background,
-}) {
-  final softAccent = Color.lerp(Colors.white, accent, 0.16)!;
-  final borderColor = Color.lerp(Colors.white, accent, 0.24)!;
+Color _morandiCustomSeed(Color raw) {
+  final hsl = HSLColor.fromColor(raw.withAlpha(255));
+  // 保留色相及明暗順序，不改寫玩家儲存的原始色碼。
+  // 灰階保持灰階，高飽和色柔化，已低飽和的色不再大幅降飽和。
+  final saturation = hsl.saturation > 0.36
+      ? 0.36 + (hsl.saturation - 0.36) * 0.10
+      : hsl.saturation;
+  return hsl.withSaturation(saturation)
+      .withLightness(0.22 + hsl.lightness * 0.56).toColor();
+}
+
+Color _morandiTint(Color seed, double amount) =>
+    Color.lerp(Colors.white, seed, amount)!;
+
+Color _morandiBackground(Color seed) => _morandiTint(seed, 0.13);
+
+// 低飽和不等於低對比。白字按鈕與有色文字使用較深的同色階。
+double _contrastRatio(Color a, Color b) {
+  final x = a.computeLuminance();
+  final y = b.computeLuminance();
+  return x >= y ? (x + 0.05) / (y + 0.05) : (y + 0.05) / (x + 0.05);
+}
+
+Color _readableMorandiAccent(Color seed, Color containerBackground) {
+  var hsl = HSLColor.fromColor(seed);
+  var color = hsl.toColor();
+  while (_contrastRatio(color, Colors.white) < 4.6 ||
+      _contrastRatio(color, containerBackground) < 4.6) {
+    if (hsl.lightness <= 0.01) return Colors.black;
+    hsl = hsl.withLightness((hsl.lightness - 0.01).clamp(0.0, 1.0).toDouble());
+    color = hsl.toColor();
+  }
+  return color;
+}
+
+ThemeData _buildLiteraryLightTheme({required Color seed}) {
+  final background = _morandiBackground(seed);
+  final cardSurface = _morandiTint(seed, 0.045);
+  final softAccent = _morandiTint(seed, 0.24);
+  final borderColor = _morandiTint(seed, 0.32);
+  final accent = _readableMorandiAccent(seed, softAccent);
 
   final scheme = ColorScheme.light(
     primary: accent,
@@ -73,9 +109,20 @@ ThemeData _buildLiteraryLightTheme({
     onSecondary: Colors.white,
     secondaryContainer: softAccent,
     onSecondaryContainer: _literaryText,
-    surface: background,
+    surface: cardSurface,
     onSurface: _literaryText,
-    outline: borderColor,
+    onSurfaceVariant: _literarySecondaryText,
+    tertiary: accent,
+    onTertiary: Colors.white,
+    tertiaryContainer: softAccent,
+    onTertiaryContainer: _literaryText,
+    surfaceContainerLowest: _morandiTint(seed, 0.025),
+    surfaceContainerLow: _morandiTint(seed, 0.07),
+    surfaceContainer: _morandiTint(seed, 0.13),
+    surfaceContainerHigh: _morandiTint(seed, 0.18),
+    surfaceContainerHighest: softAccent,
+    outline: accent,
+    outlineVariant: borderColor,
   );
 
   return ThemeData(
@@ -83,6 +130,8 @@ ThemeData _buildLiteraryLightTheme({
     brightness: Brightness.light,
     primaryColor: accent,
     scaffoldBackgroundColor: background,
+    cardColor: cardSurface,
+    canvasColor: background,
     colorScheme: scheme,
     dividerColor: accent.withValues(alpha: 0.12),
     splashColor: accent.withValues(alpha: 0.09),
@@ -101,7 +150,7 @@ ThemeData _buildLiteraryLightTheme({
       ),
     ),
     cardTheme: CardThemeData(
-      color: Colors.white.withValues(alpha: 0.94),
+      color: cardSurface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       margin: EdgeInsets.zero,
@@ -112,14 +161,14 @@ ThemeData _buildLiteraryLightTheme({
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white.withValues(alpha: 0.92),
+      fillColor: cardSurface,
       labelStyle: const TextStyle(color: _literarySecondaryText),
       hintStyle: TextStyle(
-        color: _literarySecondaryText.withValues(alpha: 0.68),
+        color: _literarySecondaryText,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 0.8),
+        borderSide: BorderSide(color: accent, width: 0.8),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -174,12 +223,12 @@ ThemeData _buildLiteraryLightTheme({
       indicatorColor: softAccent,
       elevation: 0,
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Colors.white,
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: cardSurface,
       surfaceTintColor: Colors.transparent,
     ),
-    dialogTheme: const DialogThemeData(
-      backgroundColor: Colors.white,
+    dialogTheme: DialogThemeData(
+      backgroundColor: cardSurface,
       surfaceTintColor: Colors.transparent,
     ),
     snackBarTheme: SnackBarThemeData(
@@ -197,80 +246,89 @@ ThemeData _buildLiteraryLightTheme({
   );
 }
 
-final ThemeData _lightTheme = _buildLiteraryLightTheme(
-  accent: const Color(0xFF8D76BE),
-  background: const Color(0xFFFCFAFE),
-);
+final ThemeData _lightTheme = _buildLiteraryLightTheme(seed: _defaultPurpleSeed);
+final ThemeData _pinkGradientTheme = _buildLiteraryLightTheme(seed: const Color(0xFFBF8E9D));
+final ThemeData _blueGradientTheme = _buildLiteraryLightTheme(seed: const Color(0xFF819DAF));
+final ThemeData _orangeGradientTheme = _buildLiteraryLightTheme(seed: const Color(0xFFC6A087));
+final ThemeData _yellowGradientTheme = _buildLiteraryLightTheme(seed: const Color(0xFFBEAE7F));
+final ThemeData _greenGradientTheme = _buildLiteraryLightTheme(seed: const Color(0xFF8C9F89));
 
-final ThemeData _pinkGradientTheme = _buildLiteraryLightTheme(
-  accent: const Color(0xFFD890A7),
-  background: const Color(0xFFFFF9FB),
-);
+const Color _darkBackground = Color(0xFF1C1B21);
+const Color _darkSurface = Color(0xFF25242B);
+const Color _darkAccent = Color(0xFFB4B2BC);
+const Color _darkText = Color(0xFFE8E6ED);
+const Color _darkSecondaryText = Color(0xFFC4C0CC);
 
-final ThemeData _blueGradientTheme = _buildLiteraryLightTheme(
-  accent: const Color(0xFF7899CC),
-  background: const Color(0xFFF8FAFE),
-);
-
-final ThemeData _orangeGradientTheme = _buildLiteraryLightTheme(
-  accent: const Color(0xFFD88967),
-  background: const Color(0xFFFEFAF7),
-);
-
-final ThemeData _yellowGradientTheme = _buildLiteraryLightTheme(
-  accent: const Color(0xFFB49352),
-  background: const Color(0xFFFEFCF6),
-);
-
-final ThemeData _greenGradientTheme = _buildLiteraryLightTheme(
-  accent: const Color(0xFF78A996),
-  background: const Color(0xFFF8FCFA),
-);
-
-final ThemeData _darkTheme = ThemeData.dark().copyWith(
-  scaffoldBackgroundColor: const Color(0xFF11182B),
+final ThemeData _darkTheme = ThemeData(
+  useMaterial3: true,
+  brightness: Brightness.dark,
+  primaryColor: _darkSurface,
+  scaffoldBackgroundColor: _darkBackground,
+  canvasColor: _darkBackground,
+  cardColor: _darkSurface,
   colorScheme: const ColorScheme.dark(
-    primary: Color(0xFF9EABD8),
-    onPrimary: Color(0xFF11182B),
-    secondary: Color(0xFFB6BCE0),
-    surface: Color(0xFF11182B),
-    onSurface: Color(0xFFF5F2FF),
-    outline: Color(0xFF46506E),
+    primary: _darkAccent,
+    onPrimary: _darkBackground,
+    primaryContainer: Color(0xFF45424D),
+    onPrimaryContainer: _darkText,
+    secondary: Color(0xFFC4BFCF),
+    onSecondary: _darkBackground,
+    secondaryContainer: Color(0xFF45424D),
+    onSecondaryContainer: _darkText,
+    tertiary: Color(0xFFC4BFCF),
+    onTertiary: _darkBackground,
+    tertiaryContainer: Color(0xFF45424D),
+    onTertiaryContainer: _darkText,
+    surface: _darkSurface,
+    onSurface: _darkText,
+    onSurfaceVariant: _darkSecondaryText,
+    surfaceContainerLowest: _darkBackground,
+    surfaceContainerLow: _darkSurface,
+    surfaceContainer: Color(0xFF2B2931),
+    surfaceContainerHigh: Color(0xFF34323B),
+    surfaceContainerHighest: Color(0xFF45424D),
+    outline: Color(0xFF8F8A99),
+    outlineVariant: Color(0xFF45424D),
   ),
   appBarTheme: const AppBarTheme(
-    backgroundColor: Color(0xFF11182B),
-    foregroundColor: Color(0xFFF5F2FF),
+    backgroundColor: _darkBackground,
+    foregroundColor: _darkText,
     elevation: 0,
     scrolledUnderElevation: 0,
     surfaceTintColor: Colors.transparent,
     systemOverlayStyle: SystemUiOverlayStyle(
-      statusBarColor: Color(0xFF11182B),
+      statusBarColor: _darkBackground,
       statusBarIconBrightness: Brightness.light,
       statusBarBrightness: Brightness.dark,
     ),
   ),
   cardTheme: CardThemeData(
-    color: const Color(0xFF1B243A),
+    color: _darkSurface,
     surfaceTintColor: Colors.transparent,
     elevation: 0,
     margin: EdgeInsets.zero,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: Color(0xFF36415F), width: 0.8),
+      side: const BorderSide(color: Color(0xFF45424D), width: 0.8),
     ),
   ),
   bottomSheetTheme: const BottomSheetThemeData(
-    backgroundColor: Color(0xFF1B243A),
+    backgroundColor: _darkSurface,
     surfaceTintColor: Colors.transparent,
   ),
   dialogTheme: const DialogThemeData(
-    backgroundColor: Color(0xFF1B243A),
+    backgroundColor: _darkSurface,
     surfaceTintColor: Colors.transparent,
   ),
   bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-    backgroundColor: Color(0xFF11182B),
-    selectedItemColor: Color(0xFF9EABD8),
-    unselectedItemColor: Color(0xFF9B9DB0),
+    backgroundColor: _darkBackground,
+    selectedItemColor: _darkAccent,
+    unselectedItemColor: _darkSecondaryText,
+    elevation: 0,
+  ),
+  navigationBarTheme: const NavigationBarThemeData(
+    backgroundColor: _darkBackground,
+    indicatorColor: Color(0xFF45424D),
     elevation: 0,
   ),
 );
@@ -287,7 +345,7 @@ class ThemeNotifier extends ChangeNotifier {
   AppTheme _currentThemeEnum = AppTheme.light;
   AppFont _currentFont = AppFont.notoSerifTc;
   double _fontScale = 1.0;
-  Color _customColor = const Color(0xFF8D76BE);
+  Color _customColor = _defaultPurpleSeed;
   String? _backgroundImagePath; // 📸 私藏背景路徑
   String? _activeCharacterBackground;
   String? _activeRoomId;
@@ -311,13 +369,9 @@ class ThemeNotifier extends ChangeNotifier {
           ? _activeCharacterBackground : null;
 
 
-  // 自定義色彩也遵守同一套文青淡霧規則。
-  ThemeData _buildCustomTheme(Color color) {
-    return _buildLiteraryLightTheme(
-      accent: color,
-      background: Color.lerp(Colors.white, color, 0.055)!,
-    );
-  }
+  // 自訂色只在渲染時柔化；儲存與帳號同步仍使用原始 _customColor。
+  ThemeData _buildCustomTheme(Color color) =>
+      _buildLiteraryLightTheme(seed: _morandiCustomSeed(color));
 
   ThemeData _applySelectedFont(ThemeData baseTheme) {
     // 使用 pubspec.yaml 宣告的本機字型；不改動各主題的顏色與字級。
@@ -340,11 +394,11 @@ class ThemeNotifier extends ChangeNotifier {
     return baseTheme.copyWith(
       textTheme: baseTheme.textTheme.apply(fontFamily: selectedFamily),
       primaryTextTheme:
-          baseTheme.primaryTextTheme.apply(fontFamily: selectedFamily),
+      baseTheme.primaryTextTheme.apply(fontFamily: selectedFamily),
     );
   }
 
-  ThemeData get currentThemeData {
+  ThemeData get _baseTheme {
     late final ThemeData baseTheme;
 
     switch (_currentThemeEnum) {
@@ -374,8 +428,15 @@ class ThemeNotifier extends ChangeNotifier {
         break;
     }
 
-    return _applySelectedFont(baseTheme);
+    return baseTheme;
   }
+
+  ThemeData get currentThemeData => _applySelectedFont(_baseTheme);
+
+  // 自訂照片以外的所有預設背景共用 ThemeData 的底色。
+  Color get _themeBackgroundColor => _currentThemeEnum == AppTheme.custom
+      ? _morandiBackground(_morandiCustomSeed(_customColor))
+      : _baseTheme.scaffoldBackgroundColor;
 
   // ✨ 核心合併邏輯：背景顯示順序
   BoxDecoration get currentBackground {
@@ -395,59 +456,12 @@ class ThemeNotifier extends ChangeNotifier {
           ),
         );
       }
-      return _solidBackground(
-        Color.lerp(Colors.white, _customColor, 0.055)!,
-      );
     }
-
-    // 2. 如果不是自定義模式，走預設主題
-    switch (_currentThemeEnum) {
-      case AppTheme.light:
-        return _solidBackground(const Color(0xFFFCFAFE));
-      case AppTheme.dark:
-        return _solidBackground(const Color(0xFF11182B));
-      case AppTheme.pinkGradient:
-        return _solidBackground(const Color(0xFFFFF9FB));
-      case AppTheme.blueGradient:
-        return _solidBackground(const Color(0xFFF8FAFE));
-      case AppTheme.orangeGradient:
-        return _solidBackground(const Color(0xFFFEFAF7));
-      case AppTheme.yellowGradient:
-        return _solidBackground(const Color(0xFFFEFCF6));
-      case AppTheme.greenGradient:
-        return _solidBackground(const Color(0xFFF8FCFA));
-      default: return _solidBackground(Colors.white);
-    }
+    return _solidBackground(_themeBackgroundColor);
   }
 
-  // 聊天室預設背景：只跟隨主題「顏色」，不繼承全域自訂照片。
-  // 這樣新房間／尚未設定房間背景的聊天室都會是乾淨的主題底色。
-  BoxDecoration get chatDefaultBackground {
-    if (_currentThemeEnum == AppTheme.custom) {
-      return _solidBackground(
-        Color.lerp(Colors.white, _customColor, 0.055)!,
-      );
-    }
-
-    switch (_currentThemeEnum) {
-      case AppTheme.light:
-        return _solidBackground(const Color(0xFFFCFAFE));
-      case AppTheme.dark:
-        return _solidBackground(const Color(0xFF11182B));
-      case AppTheme.pinkGradient:
-        return _solidBackground(const Color(0xFFFFF9FB));
-      case AppTheme.blueGradient:
-        return _solidBackground(const Color(0xFFF8FAFE));
-      case AppTheme.orangeGradient:
-        return _solidBackground(const Color(0xFFFEFAF7));
-      case AppTheme.yellowGradient:
-        return _solidBackground(const Color(0xFFFEFCF6));
-      case AppTheme.greenGradient:
-        return _solidBackground(const Color(0xFFF8FCFA));
-      default:
-        return _solidBackground(Colors.white);
-    }
-  }
+  // 聊天室預設背景只跟隨主題色，不繼承全域自訂照片。
+  BoxDecoration get chatDefaultBackground => _solidBackground(_themeBackgroundColor);
 
   // 依 UID + 房間隔離；空字串是明確的預設背景，不是 cache miss。
   String _chatRoomBackgroundKey(String uid, String id) => 'chat_bg_v2_${uid}_$id';
@@ -477,8 +491,8 @@ class ThemeNotifier extends ChangeNotifier {
 
   bool _roomIsActive(String uid, String id, int generation) =>
       !_roomBackgroundDisposed && _roomBackgroundGeneration == generation &&
-      _activeRoomUid == uid && _activeRoomId == id &&
-      FirebaseAuth.instance.currentUser?.uid == uid;
+          _activeRoomUid == uid && _activeRoomId == id &&
+          FirebaseAuth.instance.currentUser?.uid == uid;
 
   void _publishRoomValue(String uid, String id, String value) {
     final key = _chatRoomBackgroundKey(uid, id);
@@ -816,7 +830,7 @@ class ThemeNotifier extends ChangeNotifier {
     _currentFont = AppFont.notoSerifTc;
     _fontScale = 1.0;
     _backgroundImagePath = null;
-    _customColor = const Color(0xFF8D76BE);
+    _customColor = _defaultPurpleSeed;
 
     // 2. 清除本地儲存紀錄
     final prefs = await SharedPreferences.getInstance();

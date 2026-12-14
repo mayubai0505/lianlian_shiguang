@@ -16,6 +16,7 @@ import 'services/push_device_binding.dart';
 import 'screens/onboarding_page.dart';
 import 'screens/login_page.dart';
 import 'screens/main_page.dart';
+import 'screens/brand_startup_overlay.dart';
 import 'screens/chat_page.dart';
 import 'page/announcement_page.dart';
 import 'services/theme_notifier.dart';
@@ -53,6 +54,8 @@ StreamSubscription<dynamic>? _earlyRoleAgreementSubscription;
 final Map<String, Map<String, dynamic>> _pendingNativeAccepts = {};
 final Set<String> _handledNativeAccepts = {};
 bool _nativeAcceptOpening = false;
+// A verified incoming call must not wait behind decorative startup animation.
+VoidCallback? _dismissStartupForIncomingCall;
 String? _nativeAcceptPageId;
 
 // Native decline can arrive before Firebase/Auth initialization. Keep a bounded
@@ -173,6 +176,7 @@ void _flushNativeAccepts() {
       final direct = !inApp && nativeEvent &&
           RoleAgreementNativeCalls.isPricedNativeAccept(entry.value);
       if (nativeEvent && !inApp) unawaited(_holdNativeAccept(entry.value, uid));
+      _dismissStartupForIncomingCall?.call();
       debugPrint('[RA] opening incoming route; direct=$direct');
       await nav.push(MaterialPageRoute<void>(builder: (_) =>
           RoleAgreementIncomingPage(characterId: '${entry.value['characterId']}',
@@ -374,7 +378,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 // ==========================================
 
 Future<void> main() async {
-  final binding = WidgetsFlutterBinding.ensureInitialized();
+  WidgetsFlutterBinding.ensureInitialized();
   SharedWorkLinks.init();
 
   // Subscribe before Firebase initialization to reduce cold-start event loss.
@@ -389,11 +393,7 @@ Future<void> main() async {
     _firebaseMessagingBackgroundHandler,
   );
 
-  // Firebase 核心完成前先不要送出 Flutter 第一幀。
-  // 這樣原生 Logo 會持續停留，不會再插入
-  // 「戀戀拾光＋轉圈圈」的中間載入頁。
-  binding.deferFirstFrame();
-
+  // Let Flutter paint the animated startup while Firebase initializes.
   runApp(const _BootstrapApp());
 }
 
@@ -406,12 +406,44 @@ class _BootstrapApp extends StatefulWidget {
 
 class _BootstrapAppState extends State<_BootstrapApp> {
   late Future<void> _initializeFuture;
-  bool _hasAllowedFirstFrame = false;
+  Future<void>? _coreInFlight;
+  bool _landingReady = false;
+  bool _showStartup = true;
+  int _startupAttempt = 0;
 
   @override
   void initState() {
     super.initState();
-    _initializeFuture = _initializeCore();
+    _dismissStartupForIncomingCall = _finishStartup;
+    _initializeFuture = _startCore();
+  }
+
+  // A timeout does not cancel Firebase initialization. A retry waits on the
+  // same in-flight operation rather than launching competing initializations.
+  Future<void> _startCore() {
+    final operation = _coreInFlight ??= _initializeCore();
+    unawaited(operation.then<void>((_) {
+      if (identical(_coreInFlight, operation)) _coreInFlight = null;
+    }, onError: (Object error, StackTrace stack) {
+      if (identical(_coreInFlight, operation)) _coreInFlight = null;
+    }));
+    return operation.timeout(const Duration(seconds: 25));
+  }
+
+  void _markLandingReady() {
+    if (!mounted || _landingReady) return;
+    setState(() => _landingReady = true);
+  }
+
+  void _finishStartup() {
+    if (!mounted || !_showStartup) return;
+    setState(() => _showStartup = false);
+  }
+
+  @override
+  void dispose() {
+    _dismissStartupForIncomingCall = null;
+    super.dispose();
   }
 
   Future<void> _initializeCore() async {
@@ -458,14 +490,11 @@ class _BootstrapAppState extends State<_BootstrapApp> {
 
   void _retryInitialization() {
     setState(() {
-      _initializeFuture = _initializeCore();
+      _landingReady = false;
+      _showStartup = true;
+      _startupAttempt++;
+      _initializeFuture = _startCore();
     });
-  }
-
-  void _allowFirstFrameOnce() {
-    if (_hasAllowedFirstFrame) return;
-    _hasAllowedFirstFrame = true;
-    WidgetsBinding.instance.allowFirstFrame();
   }
 
   @override
@@ -473,16 +502,9 @@ class _BootstrapAppState extends State<_BootstrapApp> {
     return FutureBuilder<void>(
       future: _initializeFuture,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          // 第一幀目前仍被 deferFirstFrame() 擋住，
-          // 玩家實際看到的仍是原生啟動 Logo。
-          return const SizedBox.shrink();
-        }
-
-        if (snapshot.hasError) {
-          // 初始化失敗時才真正放行 Flutter，顯示可重試錯誤頁。
-          _allowFirstFrameOnce();
-
+        final coreReady = snapshot.connectionState == ConnectionState.done &&
+            !snapshot.hasError;
+        if (snapshot.connectionState == ConnectionState.done && snapshot.hasError) {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
             localizationsDelegates: const [
@@ -506,12 +528,10 @@ class _BootstrapAppState extends State<_BootstrapApp> {
           );
         }
 
-        // Firebase 核心完成後，第一個真正送出的 Flutter 畫面
-        // 直接就是 MyApp（也就是登入頁或 MainPage）。
-        _allowFirstFrameOnce();
-
-        // Firebase 核心完成後，才建立所有可能使用 Firebase 的 Provider。
-        return MultiProvider(
+        Widget app = const SizedBox.expand();
+        if (coreReady) {
+          // Providers and Navigator mount only after Firebase is safe to use.
+        app = MultiProvider(
           providers: [
             ChangeNotifierProvider(
               create: (_) => ThemeNotifier(),
@@ -528,7 +548,31 @@ class _BootstrapAppState extends State<_BootstrapApp> {
               },
             ),
           ],
-          child: const MyApp(),
+          child: MyApp(onStartupReady: _markLandingReady),
+        );
+        }
+
+        // Keep the app mounted underneath the overlay; never replace its route
+        // tree when the animation finishes or when theme/locale changes.
+        return Stack(
+          alignment: Alignment.center,
+          fit: StackFit.expand,
+          children: [
+            ExcludeSemantics(
+              excluding: _showStartup,
+              child: ExcludeFocus(
+                excluding: _showStartup,
+                child: AbsorbPointer(absorbing: _showStartup, child: app),
+              ),
+            ),
+            if (_showStartup)
+              BrandStartupOverlay(
+                key: ValueKey(_startupAttempt),
+                coreReady: coreReady,
+                landingReady: _landingReady,
+                onFinished: _finishStartup,
+              ),
+          ],
         );
       },
     );
@@ -634,7 +678,9 @@ Future<void> _activateAppCheck() async {
 // 📱 MyApp 主架構
 // ==========================================
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.onStartupReady});
+
+  final VoidCallback? onStartupReady;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -1102,7 +1148,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
           // 🏠 把 FutureBuilder 換成這個完美放權版！
           // Keep the root route widget stable during theme/locale sync.
-          home: const _AuthLandingPage(),
+          home: _AuthLandingPage(onStartupReady: widget.onStartupReady),
         );
       },
     );
@@ -1112,7 +1158,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 // Keep one auth subscription and the same LoginPage mounted until the
 // interactive login has completed account checks and legal consent.
 class _AuthLandingPage extends StatefulWidget {
-  const _AuthLandingPage();
+  const _AuthLandingPage({this.onStartupReady});
+
+  final VoidCallback? onStartupReady;
 
   @override
   State<_AuthLandingPage> createState() => _AuthLandingPageState();
@@ -1123,6 +1171,22 @@ class _AuthLandingPageState extends State<_AuthLandingPage> {
   String? _approvedUid;
   bool _onboarding = false;
   bool _requiresInteractiveApproval = false;
+  bool _startupReadyReported = false;
+
+  void _reportStartupReady() {
+    if (_startupReadyReported || !mounted) return;
+    _startupReadyReported = true;
+    widget.onStartupReady?.call();
+  }
+
+  Widget _reportAfterFrame(Widget page) {
+    if (!_startupReadyReported) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reportStartupReady();
+      });
+    }
+    return page;
+  }
 
   @override
   void initState() {
@@ -1174,16 +1238,17 @@ class _AuthLandingPageState extends State<_AuthLandingPage> {
         final user = snapshot.data;
         final share = SharedWorkLinks.pending.value;
         if (user == null && !AuthService.interactiveLogin.value && share != null && !share.start) {
-          return SharedWorkGuestPage(key: ValueKey('${share.type}:${share.id}'), target: share);
+          return _reportAfterFrame(SharedWorkGuestPage(key: ValueKey('${share.type}:${share.id}'), target: share));
         }
         if (AuthService.interactiveLogin.value || user == null ||
             (_requiresInteractiveApproval && _approvedUid != user.uid)) {
-          return LoginPage(onLoginComplete: _completeLogin);
+          return _reportAfterFrame(LoginPage(onLoginComplete: _completeLogin));
         }
         if (_approvedUid == user.uid && _onboarding) {
-          return const OnboardingPage();
+          return _reportAfterFrame(const OnboardingPage());
         }
-        return KeyedSubtree(key: ValueKey(user.uid), child: const MainPage());
+        return KeyedSubtree(key: ValueKey(user.uid),
+          child: MainPage(onStartupReady: _reportStartupReady));
       },
     );
   }

@@ -13664,6 +13664,304 @@ class AppLocalizationsZh extends AppLocalizations {
   String worldScreenshotShareFailed(String error) {
     return '截圖分享失敗：$error';
   }
+
+  @override
+  String get creator_unique_players_v1 => '角色遊玩人數（不重複）';
+
+  @override
+  String get creator_unique_players_scope_v1 =>
+      '僅統計功能啟用後成功遊玩的不同帳號，不含創作者本人；歷史資料尚未回填。';
+
+  @override
+  String get creator_scene_background_label => '劇情背景設定（選填）';
+
+  @override
+  String get creator_scene_background_hint => '填寫本劇場專屬的世界線、前情、事件、人物關係及伏筆。';
+
+  @override
+  String get creator_scene_background_note =>
+      '此設定僅供創作者編輯及 AI 演繹，不直接顯示給玩家。故事可能自然揭露設定，請勿填入真實個資或機密。';
+
+  @override
+  String get creator_scene_background_retry => '背景讀取失敗，點此重試';
+
+  @override
+  String get creator_scene_background_too_long => '劇情背景設定最多 6,000 字。';
+
+  @override
+  String get shiguang_guide_title => '小戀導航｜拾光指南';
+
+  @override
+  String get shiguang_guide_view => '查看教學';
+
+  @override
+  String get shiguang_guide_skip => '跳過';
+
+  @override
+  String get shiguang_guide_back => '上一步';
+
+  @override
+  String get shiguang_guide_next => '下一步';
+
+  @override
+  String get shiguang_guide_done => '完成';
+
+  @override
+  String get shiguang_guide_library_intro => '想了解哪個功能？點選即可重新觀看，無須重置紀錄。';
+
+  @override
+  String shiguang_guide_step_count(int count) {
+    return '$count 個步驟';
+  }
+
+  @override
+  String get shiguang_guide_notice_title => '拾光指南正式登場！';
+
+  @override
+  String get shiguang_guide_notice_body => '現在可以從設定隨時查看各項功能的使用教學囉！';
+
+  @override
+  String get shiguang_guide_notice_dismiss => '我知道了';
+
+  @override
+  String get shiguang_guide_notice_open => '前往看看';
+
+  @override
+  String get shiguang_guide_topic_home => '首頁與探索';
+
+  @override
+  String get shiguang_guide_topic_chat => '一般聊天室';
+
+  @override
+  String get shiguang_guide_topic_chatSettings => '聊天設定與記憶';
+
+  @override
+  String get shiguang_guide_topic_world => '開放世界';
+
+  @override
+  String get shiguang_guide_topic_agreement => '拾光約定';
+
+  @override
+  String get shiguang_guide_topic_affection => '好感度';
+
+  @override
+  String get shiguang_guide_topic_moments => '拾光牆';
+
+  @override
+  String get shiguang_guide_topic_event => '活動頁';
+
+  @override
+  String get shiguang_guide_topic_shop => '活動商店';
+
+  @override
+  String get shiguang_guide_topic_character => '角色創作';
+
+  @override
+  String get shiguang_guide_topic_worldCreate => '世界創作';
+
+  @override
+  String get shiguang_guide_topic_profile => '個人主頁與收藏';
+
+  @override
+  String get shiguang_guide_step_1_title => '找到喜歡的角色';
+
+  @override
+  String get shiguang_guide_step_1_body =>
+      '在推薦與邂逅探索角色，也可以搜尋或收藏作品。開放世界則有獨立世界觀與多名人物。';
+
+  @override
+  String get shiguang_guide_step_2_title => '每日花花與通知';
+
+  @override
+  String get shiguang_guide_step_2_body => '記得查看每日任務、登入獎勵與信箱；活動入口及公告可能有期間限定消息。';
+
+  @override
+  String get shiguang_guide_step_3_title => '切換聊天模式';
+
+  @override
+  String get shiguang_guide_step_3_body =>
+      '點上方目前模式旁的箭頭，可以切換閒聊、劇情、沉浸、共鳴。每輪所需花花以模式選單顯示為準。';
+
+  @override
+  String get shiguang_guide_step_4_title => '重新生成與繼續';
+
+  @override
+  String get shiguang_guide_step_4_body =>
+      '輸入框附近的重新生成可改寫上一則 AI 回覆；繼續則讓故事接著演下去。操作前請留意花花與免費次數提示。';
+
+  @override
+  String get shiguang_guide_step_5_title => '管理對話';
+
+  @override
+  String get shiguang_guide_step_5_body =>
+      '長按訊息（網頁依畫面操作選單）可查看可用的編輯、刪除與分享等操作。刪除可能影響後續劇情，請先確認。';
+
+  @override
+  String get shiguang_guide_step_6_title => '更多聊天室功能';
+
+  @override
+  String get shiguang_guide_step_6_body =>
+      '右上方選單與輸入框工具箱內有對話紀錄、記憶、拾光檔案及狀態欄等功能。也可在設定的拾光指南重看教學。';
+
+  @override
+  String get shiguang_guide_step_7_title => '拾光檔案';
+
+  @override
+  String get shiguang_guide_step_7_body =>
+      '在聊天室工具箱選擇拾光檔案，提供角色可使用的稱呼、身分與設定。不同聊天室可有不同設定。';
+
+  @override
+  String get shiguang_guide_step_8_title => '狀態欄與記憶';
+
+  @override
+  String get shiguang_guide_step_8_body =>
+      '依需要開啟玩家狀態欄；創作者自訂狀態欄由作品決定。記憶及摘要可幫助延續故事，但生成內容仍可能有誤差。';
+
+  @override
+  String get shiguang_guide_step_9_title => '世界的四種模式';
+
+  @override
+  String get shiguang_guide_step_9_body => '點上方模式箭頭切換劇情、沉浸、共鳴、互動，消耗以選單顯示為準。';
+
+  @override
+  String get shiguang_guide_step_10_title => '與世界人物互動';
+
+  @override
+  String get shiguang_guide_step_10_body =>
+      '依世界設定與主角、NPC 互動，使用文字描述行動。可以明確說出對誰說話、去了哪裡，幫助故事延續。';
+
+  @override
+  String get shiguang_guide_step_11_title => '故事時間及狀態欄';
+
+  @override
+  String get shiguang_guide_step_11_body =>
+      '用明確的時間描述推進故事，例如「隔天早上」。創作者可設定狀態欄；若有時間或狀態異常，可回報完整上下文。';
+
+  @override
+  String get shiguang_guide_step_12_title => '世界記憶與對話';
+
+  @override
+  String get shiguang_guide_step_12_body =>
+      '右上角選單可查看劇情摘要、人物關係、記憶與對話紀錄；重新生成與繼續在輸入框附近。';
+
+  @override
+  String get shiguang_guide_step_13_title => '拾光約定';
+
+  @override
+  String get shiguang_guide_step_13_body =>
+      '支援的角色與模式中，可透過拾光約定安排角色來電或生活委託。依畫面提示確認時間與內容。';
+
+  @override
+  String get shiguang_guide_step_14_title => '來電與通知';
+
+  @override
+  String get shiguang_guide_step_14_body =>
+      '請確認裝置的通知與通話權限。可用性依裝置、系統與角色設定而異；未接時請查看相關紀錄。';
+
+  @override
+  String get shiguang_guide_step_15_title => '好感度與專屬收藏';
+
+  @override
+  String get shiguang_guide_step_15_body =>
+      '聊天室頂部可查看好感度。隨互動及作品設定，有機會解鎖專屬圖片；可從角色相關選單查看已解鎖內容。';
+
+  @override
+  String get shiguang_guide_step_16_title => '拾光牆';
+
+  @override
+  String get shiguang_guide_step_16_body =>
+      '探索公開對話與角色動態，使用搜尋或依頁面提供的選項瀏覽、收藏與互動。';
+
+  @override
+  String get shiguang_guide_step_17_title => '分享前先確認';
+
+  @override
+  String get shiguang_guide_step_17_body =>
+      '分享對話前先確認選取內容與公開範圍，避免將個人資料或不希望公開的訊息一起分享。';
+
+  @override
+  String get shiguang_guide_step_18_title => '活動時間';
+
+  @override
+  String get shiguang_guide_step_18_body =>
+      '先查看活動期間與頁面說明。部分活動的任務截止和商品兌換截止不同，以該活動公告為準。';
+
+  @override
+  String get shiguang_guide_step_19_title => '簽到與任務';
+
+  @override
+  String get shiguang_guide_step_19_body =>
+      '若活動開放簽到或任務，完成指定條件後記得領取獎勵。每日重置與有效次數依活動規則。';
+
+  @override
+  String get shiguang_guide_step_20_title => '活動貨幣與商店';
+
+  @override
+  String get shiguang_guide_step_20_body =>
+      '活動貨幣與一般花花不同（依活動設定）。有商店時可從活動頁進入，查看兌換價格與限量條件。';
+
+  @override
+  String get shiguang_guide_step_21_title => '兌換限定商品';
+
+  @override
+  String get shiguang_guide_step_21_body =>
+      '先確認活動貨幣餘額、商品價格、兌換上限及截止時間，再確認兌換。不同商品的使用入口可能不同。';
+
+  @override
+  String get shiguang_guide_step_22_title => '建立人物設定';
+
+  @override
+  String get shiguang_guide_step_22_body =>
+      '先填寫角色基本資料、個性、背景、故事開場及第一句。清楚的設定能幫助角色維持一致。';
+
+  @override
+  String get shiguang_guide_step_23_title => '自訂回覆格式';
+
+  @override
+  String get shiguang_guide_step_23_body =>
+      '可在創作設定中描述固定狀態欄及顯示條件。多人心聲可一人一行，也可依作品指定特殊格式。';
+
+  @override
+  String get shiguang_guide_step_24_title => '測試再發布';
+
+  @override
+  String get shiguang_guide_step_24_body =>
+      '使用上方試玩檢查對話風格及設定，再依頁面選項儲存或發布。只發布有權使用的原創內容與素材。';
+
+  @override
+  String get shiguang_guide_step_25_title => '建立世界規則';
+
+  @override
+  String get shiguang_guide_step_25_body =>
+      '在基本設定中說明時空背景、世界觀規則與故事背景。玩家公開簡介與完整世界設定用途不同。';
+
+  @override
+  String get shiguang_guide_step_26_title => '人物與 NPC';
+
+  @override
+  String get shiguang_guide_step_26_body =>
+      '在人物分頁建立主角及 NPC，明確寫出姓名、性格與關係，避免人物設定混淆。';
+
+  @override
+  String get shiguang_guide_step_27_title => '故事、秘密與狀態欄';
+
+  @override
+  String get shiguang_guide_step_27_body =>
+      '設定故事開場、第一句、自訂狀態欄及秘密篇章。秘密內容依條件出現，不應放在公開簡介。發布前先確認內容與可見性。';
+
+  @override
+  String get shiguang_guide_step_28_title => '裝飾與收藏';
+
+  @override
+  String get shiguang_guide_step_28_body =>
+      '個人主頁與設定可管理個人資料、主題及已取得的裝飾；聊天室專屬背景及收藏品依各自入口操作。';
+
+  @override
+  String get shiguang_guide_step_29_title => '重新查看教學';
+
+  @override
+  String get shiguang_guide_step_29_body =>
+      '設定 → 小戀導航｜拾光指南，可以隨時重看各項教學，不會清除已完成的紀錄。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -27324,6 +27622,304 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String worldScreenshotShareFailed(String error) {
     return '截图分享失败：$error';
   }
+
+  @override
+  String get creator_unique_players_v1 => '角色游玩人数（去重）';
+
+  @override
+  String get creator_unique_players_scope_v1 =>
+      '仅统计功能启用后成功游玩的不同账号，不含创作者本人；历史数据尚未回填。';
+
+  @override
+  String get creator_scene_background_label => '剧情背景设定（选填）';
+
+  @override
+  String get creator_scene_background_hint => '填写本剧场专属的世界线、前情、事件、人物关系及伏笔。';
+
+  @override
+  String get creator_scene_background_note =>
+      '此设定仅供创作者编辑及 AI 演绎，不直接显示给玩家。故事可能自然揭露设定，请勿填入真实个人信息或机密。';
+
+  @override
+  String get creator_scene_background_retry => '背景读取失败，点击重试';
+
+  @override
+  String get creator_scene_background_too_long => '剧情背景设定最多 6,000 字。';
+
+  @override
+  String get shiguang_guide_title => '小恋导航｜拾光指南';
+
+  @override
+  String get shiguang_guide_view => '查看教学';
+
+  @override
+  String get shiguang_guide_skip => '跳过';
+
+  @override
+  String get shiguang_guide_back => '上一步';
+
+  @override
+  String get shiguang_guide_next => '下一步';
+
+  @override
+  String get shiguang_guide_done => '完成';
+
+  @override
+  String get shiguang_guide_library_intro => '想了解哪个功能？点选即可重新观看，无须重置纪录。';
+
+  @override
+  String shiguang_guide_step_count(int count) {
+    return '$count 个步骤';
+  }
+
+  @override
+  String get shiguang_guide_notice_title => '拾光指南正式登场！';
+
+  @override
+  String get shiguang_guide_notice_body => '现在可以从设定随时查看各项功能的使用教学啰！';
+
+  @override
+  String get shiguang_guide_notice_dismiss => '我知道了';
+
+  @override
+  String get shiguang_guide_notice_open => '前往看看';
+
+  @override
+  String get shiguang_guide_topic_home => '首页与探索';
+
+  @override
+  String get shiguang_guide_topic_chat => '一般聊天室';
+
+  @override
+  String get shiguang_guide_topic_chatSettings => '聊天设定与记忆';
+
+  @override
+  String get shiguang_guide_topic_world => '开放世界';
+
+  @override
+  String get shiguang_guide_topic_agreement => '拾光约定';
+
+  @override
+  String get shiguang_guide_topic_affection => '好感度';
+
+  @override
+  String get shiguang_guide_topic_moments => '拾光墙';
+
+  @override
+  String get shiguang_guide_topic_event => '活动页';
+
+  @override
+  String get shiguang_guide_topic_shop => '活动商店';
+
+  @override
+  String get shiguang_guide_topic_character => '角色创作';
+
+  @override
+  String get shiguang_guide_topic_worldCreate => '世界创作';
+
+  @override
+  String get shiguang_guide_topic_profile => '个人主页与收藏';
+
+  @override
+  String get shiguang_guide_step_1_title => '找到喜欢的角色';
+
+  @override
+  String get shiguang_guide_step_1_body =>
+      '在推荐与邂逅探索角色，也可以搜寻或收藏作品。开放世界则有独立世界观与多名人物。';
+
+  @override
+  String get shiguang_guide_step_2_title => '每日花花与通知';
+
+  @override
+  String get shiguang_guide_step_2_body => '记得查看每日任务、登入奖励与信箱；活动入口及公告可能有期间限定消息。';
+
+  @override
+  String get shiguang_guide_step_3_title => '切换聊天模式';
+
+  @override
+  String get shiguang_guide_step_3_body =>
+      '点上方目前模式旁的箭头，可以切换闲聊、剧情、沉浸、共鸣。每轮所需花花以模式选单显示为准。';
+
+  @override
+  String get shiguang_guide_step_4_title => '重新生成与继续';
+
+  @override
+  String get shiguang_guide_step_4_body =>
+      '输入框附近的重新生成可改写上一则 AI 回覆；继续则让故事接着演下去。操作前请留意花花与免费次数提示。';
+
+  @override
+  String get shiguang_guide_step_5_title => '管理对话';
+
+  @override
+  String get shiguang_guide_step_5_body =>
+      '长按讯息（网页依画面操作选单）可查看可用的编辑、删除与分享等操作。删除可能影响后续剧情，请先确认。';
+
+  @override
+  String get shiguang_guide_step_6_title => '更多聊天室功能';
+
+  @override
+  String get shiguang_guide_step_6_body =>
+      '右上方选单与输入框工具箱内有对话纪录、记忆、拾光档案及状态栏等功能。也可在设定的拾光指南重看教学。';
+
+  @override
+  String get shiguang_guide_step_7_title => '拾光档案';
+
+  @override
+  String get shiguang_guide_step_7_body =>
+      '在聊天室工具箱选择拾光档案，提供角色可使用的称呼、身分与设定。不同聊天室可有不同设定。';
+
+  @override
+  String get shiguang_guide_step_8_title => '状态栏与记忆';
+
+  @override
+  String get shiguang_guide_step_8_body =>
+      '依需要开启玩家状态栏；创作者自订状态栏由作品决定。记忆及摘要可帮助延续故事，但生成内容仍可能有误差。';
+
+  @override
+  String get shiguang_guide_step_9_title => '世界的四种模式';
+
+  @override
+  String get shiguang_guide_step_9_body => '点上方模式箭头切换剧情、沉浸、共鸣、互动，消耗以选单显示为准。';
+
+  @override
+  String get shiguang_guide_step_10_title => '与世界人物互动';
+
+  @override
+  String get shiguang_guide_step_10_body =>
+      '依世界设定与主角、NPC 互动，使用文字描述行动。可以明确说出对谁说话、去了哪里，帮助故事延续。';
+
+  @override
+  String get shiguang_guide_step_11_title => '故事时间及状态栏';
+
+  @override
+  String get shiguang_guide_step_11_body =>
+      '用明确的时间描述推进故事，例如「隔天早上」。创作者可设定状态栏；若有时间或状态异常，可回报完整上下文。';
+
+  @override
+  String get shiguang_guide_step_12_title => '世界记忆与对话';
+
+  @override
+  String get shiguang_guide_step_12_body =>
+      '右上角选单可查看剧情摘要、人物关系、记忆与对话纪录；重新生成与继续在输入框附近。';
+
+  @override
+  String get shiguang_guide_step_13_title => '拾光约定';
+
+  @override
+  String get shiguang_guide_step_13_body =>
+      '支援的角色与模式中，可透过拾光约定安排角色来电或生活委托。依画面提示确认时间与内容。';
+
+  @override
+  String get shiguang_guide_step_14_title => '来电与通知';
+
+  @override
+  String get shiguang_guide_step_14_body =>
+      '请确认装置的通知与通话权限。可用性依装置、系统与角色设定而异；未接时请查看相关纪录。';
+
+  @override
+  String get shiguang_guide_step_15_title => '好感度与专属收藏';
+
+  @override
+  String get shiguang_guide_step_15_body =>
+      '聊天室顶部可查看好感度。随互动及作品设定，有机会解锁专属图片；可从角色相关选单查看已解锁内容。';
+
+  @override
+  String get shiguang_guide_step_16_title => '拾光墙';
+
+  @override
+  String get shiguang_guide_step_16_body =>
+      '探索公开对话与角色动态，使用搜寻或依页面提供的选项浏览、收藏与互动。';
+
+  @override
+  String get shiguang_guide_step_17_title => '分享前先确认';
+
+  @override
+  String get shiguang_guide_step_17_body =>
+      '分享对话前先确认选取内容与公开范围，避免将个人资料或不希望公开的讯息一起分享。';
+
+  @override
+  String get shiguang_guide_step_18_title => '活动时间';
+
+  @override
+  String get shiguang_guide_step_18_body =>
+      '先查看活动期间与页面说明。部分活动的任务截止和商品兑换截止不同，以该活动公告为准。';
+
+  @override
+  String get shiguang_guide_step_19_title => '签到与任务';
+
+  @override
+  String get shiguang_guide_step_19_body =>
+      '若活动开放签到或任务，完成指定条件后记得领取奖励。每日重置与有效次数依活动规则。';
+
+  @override
+  String get shiguang_guide_step_20_title => '活动货币与商店';
+
+  @override
+  String get shiguang_guide_step_20_body =>
+      '活动货币与一般花花不同（依活动设定）。有商店时可从活动页进入，查看兑换价格与限量条件。';
+
+  @override
+  String get shiguang_guide_step_21_title => '兑换限定商品';
+
+  @override
+  String get shiguang_guide_step_21_body =>
+      '先确认活动货币余额、商品价格、兑换上限及截止时间，再确认兑换。不同商品的使用入口可能不同。';
+
+  @override
+  String get shiguang_guide_step_22_title => '建立人物设定';
+
+  @override
+  String get shiguang_guide_step_22_body =>
+      '先填写角色基本资料、个性、背景、故事开场及第一句。清楚的设定能帮助角色维持一致。';
+
+  @override
+  String get shiguang_guide_step_23_title => '自订回覆格式';
+
+  @override
+  String get shiguang_guide_step_23_body =>
+      '可在创作设定中描述固定状态栏及显示条件。多人心声可一人一行，也可依作品指定特殊格式。';
+
+  @override
+  String get shiguang_guide_step_24_title => '测试再发布';
+
+  @override
+  String get shiguang_guide_step_24_body =>
+      '使用上方试玩检查对话风格及设定，再依页面选项储存或发布。只发布有权使用的原创内容与素材。';
+
+  @override
+  String get shiguang_guide_step_25_title => '建立世界规则';
+
+  @override
+  String get shiguang_guide_step_25_body =>
+      '在基本设定中说明时空背景、世界观规则与故事背景。玩家公开简介与完整世界设定用途不同。';
+
+  @override
+  String get shiguang_guide_step_26_title => '人物与 NPC';
+
+  @override
+  String get shiguang_guide_step_26_body =>
+      '在人物分页建立主角及 NPC，明确写出姓名、性格与关系，避免人物设定混淆。';
+
+  @override
+  String get shiguang_guide_step_27_title => '故事、秘密与状态栏';
+
+  @override
+  String get shiguang_guide_step_27_body =>
+      '设定故事开场、第一句、自订状态栏及秘密篇章。秘密内容依条件出现，不应放在公开简介。发布前先确认内容与可见性。';
+
+  @override
+  String get shiguang_guide_step_28_title => '装饰与收藏';
+
+  @override
+  String get shiguang_guide_step_28_body =>
+      '个人主页与设定可管理个人资料、主题及已取得的装饰；聊天室专属背景及收藏品依各自入口操作。';
+
+  @override
+  String get shiguang_guide_step_29_title => '重新查看教学';
+
+  @override
+  String get shiguang_guide_step_29_body =>
+      '设定 → 小恋导航｜拾光指南，可以随时重看各项教学，不会清除已完成的纪录。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -40986,4 +41582,302 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String worldScreenshotShareFailed(String error) {
     return '截圖分享失敗：$error';
   }
+
+  @override
+  String get creator_unique_players_v1 => '角色遊玩人數（不重複）';
+
+  @override
+  String get creator_unique_players_scope_v1 =>
+      '僅統計功能啟用後成功遊玩的不同帳號，不含創作者本人；歷史資料尚未回填。';
+
+  @override
+  String get creator_scene_background_label => '劇情背景設定（選填）';
+
+  @override
+  String get creator_scene_background_hint => '填寫本劇場專屬的世界線、前情、事件、人物關係及伏筆。';
+
+  @override
+  String get creator_scene_background_note =>
+      '此設定僅供創作者編輯及 AI 演繹，不直接顯示給玩家。故事可能自然揭露設定，請勿填入真實個資或機密。';
+
+  @override
+  String get creator_scene_background_retry => '背景讀取失敗，點此重試';
+
+  @override
+  String get creator_scene_background_too_long => '劇情背景設定最多 6,000 字。';
+
+  @override
+  String get shiguang_guide_title => '小戀導航｜拾光指南';
+
+  @override
+  String get shiguang_guide_view => '查看教學';
+
+  @override
+  String get shiguang_guide_skip => '跳過';
+
+  @override
+  String get shiguang_guide_back => '上一步';
+
+  @override
+  String get shiguang_guide_next => '下一步';
+
+  @override
+  String get shiguang_guide_done => '完成';
+
+  @override
+  String get shiguang_guide_library_intro => '想了解哪個功能？點選即可重新觀看，無須重置紀錄。';
+
+  @override
+  String shiguang_guide_step_count(int count) {
+    return '$count 個步驟';
+  }
+
+  @override
+  String get shiguang_guide_notice_title => '拾光指南正式登場！';
+
+  @override
+  String get shiguang_guide_notice_body => '現在可以從設定隨時查看各項功能的使用教學囉！';
+
+  @override
+  String get shiguang_guide_notice_dismiss => '我知道了';
+
+  @override
+  String get shiguang_guide_notice_open => '前往看看';
+
+  @override
+  String get shiguang_guide_topic_home => '首頁與探索';
+
+  @override
+  String get shiguang_guide_topic_chat => '一般聊天室';
+
+  @override
+  String get shiguang_guide_topic_chatSettings => '聊天設定與記憶';
+
+  @override
+  String get shiguang_guide_topic_world => '開放世界';
+
+  @override
+  String get shiguang_guide_topic_agreement => '拾光約定';
+
+  @override
+  String get shiguang_guide_topic_affection => '好感度';
+
+  @override
+  String get shiguang_guide_topic_moments => '拾光牆';
+
+  @override
+  String get shiguang_guide_topic_event => '活動頁';
+
+  @override
+  String get shiguang_guide_topic_shop => '活動商店';
+
+  @override
+  String get shiguang_guide_topic_character => '角色創作';
+
+  @override
+  String get shiguang_guide_topic_worldCreate => '世界創作';
+
+  @override
+  String get shiguang_guide_topic_profile => '個人主頁與收藏';
+
+  @override
+  String get shiguang_guide_step_1_title => '找到喜歡的角色';
+
+  @override
+  String get shiguang_guide_step_1_body =>
+      '在推薦與邂逅探索角色，也可以搜尋或收藏作品。開放世界則有獨立世界觀與多名人物。';
+
+  @override
+  String get shiguang_guide_step_2_title => '每日花花與通知';
+
+  @override
+  String get shiguang_guide_step_2_body => '記得查看每日任務、登入獎勵與信箱；活動入口及公告可能有期間限定消息。';
+
+  @override
+  String get shiguang_guide_step_3_title => '切換聊天模式';
+
+  @override
+  String get shiguang_guide_step_3_body =>
+      '點上方目前模式旁的箭頭，可以切換閒聊、劇情、沉浸、共鳴。每輪所需花花以模式選單顯示為準。';
+
+  @override
+  String get shiguang_guide_step_4_title => '重新生成與繼續';
+
+  @override
+  String get shiguang_guide_step_4_body =>
+      '輸入框附近的重新生成可改寫上一則 AI 回覆；繼續則讓故事接著演下去。操作前請留意花花與免費次數提示。';
+
+  @override
+  String get shiguang_guide_step_5_title => '管理對話';
+
+  @override
+  String get shiguang_guide_step_5_body =>
+      '長按訊息（網頁依畫面操作選單）可查看可用的編輯、刪除與分享等操作。刪除可能影響後續劇情，請先確認。';
+
+  @override
+  String get shiguang_guide_step_6_title => '更多聊天室功能';
+
+  @override
+  String get shiguang_guide_step_6_body =>
+      '右上方選單與輸入框工具箱內有對話紀錄、記憶、拾光檔案及狀態欄等功能。也可在設定的拾光指南重看教學。';
+
+  @override
+  String get shiguang_guide_step_7_title => '拾光檔案';
+
+  @override
+  String get shiguang_guide_step_7_body =>
+      '在聊天室工具箱選擇拾光檔案，提供角色可使用的稱呼、身分與設定。不同聊天室可有不同設定。';
+
+  @override
+  String get shiguang_guide_step_8_title => '狀態欄與記憶';
+
+  @override
+  String get shiguang_guide_step_8_body =>
+      '依需要開啟玩家狀態欄；創作者自訂狀態欄由作品決定。記憶及摘要可幫助延續故事，但生成內容仍可能有誤差。';
+
+  @override
+  String get shiguang_guide_step_9_title => '世界的四種模式';
+
+  @override
+  String get shiguang_guide_step_9_body => '點上方模式箭頭切換劇情、沉浸、共鳴、互動，消耗以選單顯示為準。';
+
+  @override
+  String get shiguang_guide_step_10_title => '與世界人物互動';
+
+  @override
+  String get shiguang_guide_step_10_body =>
+      '依世界設定與主角、NPC 互動，使用文字描述行動。可以明確說出對誰說話、去了哪裡，幫助故事延續。';
+
+  @override
+  String get shiguang_guide_step_11_title => '故事時間及狀態欄';
+
+  @override
+  String get shiguang_guide_step_11_body =>
+      '用明確的時間描述推進故事，例如「隔天早上」。創作者可設定狀態欄；若有時間或狀態異常，可回報完整上下文。';
+
+  @override
+  String get shiguang_guide_step_12_title => '世界記憶與對話';
+
+  @override
+  String get shiguang_guide_step_12_body =>
+      '右上角選單可查看劇情摘要、人物關係、記憶與對話紀錄；重新生成與繼續在輸入框附近。';
+
+  @override
+  String get shiguang_guide_step_13_title => '拾光約定';
+
+  @override
+  String get shiguang_guide_step_13_body =>
+      '支援的角色與模式中，可透過拾光約定安排角色來電或生活委託。依畫面提示確認時間與內容。';
+
+  @override
+  String get shiguang_guide_step_14_title => '來電與通知';
+
+  @override
+  String get shiguang_guide_step_14_body =>
+      '請確認裝置的通知與通話權限。可用性依裝置、系統與角色設定而異；未接時請查看相關紀錄。';
+
+  @override
+  String get shiguang_guide_step_15_title => '好感度與專屬收藏';
+
+  @override
+  String get shiguang_guide_step_15_body =>
+      '聊天室頂部可查看好感度。隨互動及作品設定，有機會解鎖專屬圖片；可從角色相關選單查看已解鎖內容。';
+
+  @override
+  String get shiguang_guide_step_16_title => '拾光牆';
+
+  @override
+  String get shiguang_guide_step_16_body =>
+      '探索公開對話與角色動態，使用搜尋或依頁面提供的選項瀏覽、收藏與互動。';
+
+  @override
+  String get shiguang_guide_step_17_title => '分享前先確認';
+
+  @override
+  String get shiguang_guide_step_17_body =>
+      '分享對話前先確認選取內容與公開範圍，避免將個人資料或不希望公開的訊息一起分享。';
+
+  @override
+  String get shiguang_guide_step_18_title => '活動時間';
+
+  @override
+  String get shiguang_guide_step_18_body =>
+      '先查看活動期間與頁面說明。部分活動的任務截止和商品兌換截止不同，以該活動公告為準。';
+
+  @override
+  String get shiguang_guide_step_19_title => '簽到與任務';
+
+  @override
+  String get shiguang_guide_step_19_body =>
+      '若活動開放簽到或任務，完成指定條件後記得領取獎勵。每日重置與有效次數依活動規則。';
+
+  @override
+  String get shiguang_guide_step_20_title => '活動貨幣與商店';
+
+  @override
+  String get shiguang_guide_step_20_body =>
+      '活動貨幣與一般花花不同（依活動設定）。有商店時可從活動頁進入，查看兌換價格與限量條件。';
+
+  @override
+  String get shiguang_guide_step_21_title => '兌換限定商品';
+
+  @override
+  String get shiguang_guide_step_21_body =>
+      '先確認活動貨幣餘額、商品價格、兌換上限及截止時間，再確認兌換。不同商品的使用入口可能不同。';
+
+  @override
+  String get shiguang_guide_step_22_title => '建立人物設定';
+
+  @override
+  String get shiguang_guide_step_22_body =>
+      '先填寫角色基本資料、個性、背景、故事開場及第一句。清楚的設定能幫助角色維持一致。';
+
+  @override
+  String get shiguang_guide_step_23_title => '自訂回覆格式';
+
+  @override
+  String get shiguang_guide_step_23_body =>
+      '可在創作設定中描述固定狀態欄及顯示條件。多人心聲可一人一行，也可依作品指定特殊格式。';
+
+  @override
+  String get shiguang_guide_step_24_title => '測試再發布';
+
+  @override
+  String get shiguang_guide_step_24_body =>
+      '使用上方試玩檢查對話風格及設定，再依頁面選項儲存或發布。只發布有權使用的原創內容與素材。';
+
+  @override
+  String get shiguang_guide_step_25_title => '建立世界規則';
+
+  @override
+  String get shiguang_guide_step_25_body =>
+      '在基本設定中說明時空背景、世界觀規則與故事背景。玩家公開簡介與完整世界設定用途不同。';
+
+  @override
+  String get shiguang_guide_step_26_title => '人物與 NPC';
+
+  @override
+  String get shiguang_guide_step_26_body =>
+      '在人物分頁建立主角及 NPC，明確寫出姓名、性格與關係，避免人物設定混淆。';
+
+  @override
+  String get shiguang_guide_step_27_title => '故事、秘密與狀態欄';
+
+  @override
+  String get shiguang_guide_step_27_body =>
+      '設定故事開場、第一句、自訂狀態欄及秘密篇章。秘密內容依條件出現，不應放在公開簡介。發布前先確認內容與可見性。';
+
+  @override
+  String get shiguang_guide_step_28_title => '裝飾與收藏';
+
+  @override
+  String get shiguang_guide_step_28_body =>
+      '個人主頁與設定可管理個人資料、主題及已取得的裝飾；聊天室專屬背景及收藏品依各自入口操作。';
+
+  @override
+  String get shiguang_guide_step_29_title => '重新查看教學';
+
+  @override
+  String get shiguang_guide_step_29_body =>
+      '設定 → 小戀導航｜拾光指南，可以隨時重看各項教學，不會清除已完成的紀錄。';
 }

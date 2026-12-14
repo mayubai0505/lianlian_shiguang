@@ -1,6 +1,6 @@
 'use strict';
 // A template revision changes presentation, not the same room's saved progress.
-const ROW=/^(\s*([^：:\n]{1,48})[：:][ \t]*)(.*)$/u;
+const ROW=/^([ \t]*([^：:｜|\r\n]{1,48})[：:｜|][ \t]*)(.*)$/u;
 const key=s=>String(s).normalize('NFKC').replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0E\uFE0F\u200D\s]/gu,'').replace(/^[-*•｜|]+/u,'');
 const hidden=/(?:隱藏|不顯示|不輸出|才顯示|才輸出|僅在|只有|查詢|觸發|條件|\b(?:if|when|hidden|query)\b)/iu;
 const meta=/(?:規則|範例|示例|說明|備註|指令|格式|注意|初始值|起始值)/u;

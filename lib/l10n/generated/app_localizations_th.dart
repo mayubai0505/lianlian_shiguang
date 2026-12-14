@@ -14561,4 +14561,308 @@ class AppLocalizationsTh extends AppLocalizations {
   String worldScreenshotShareFailed(String error) {
     return 'ไม่สามารถแชร์ภาพหน้าจอได้: $error';
   }
+
+  @override
+  String get creator_unique_players_v1 => 'ผู้เล่นไม่ซ้ำ';
+
+  @override
+  String get creator_unique_players_scope_v1 =>
+      'นับบัญชีที่แชตสำเร็จตั้งแต่เริ่มเก็บสถิติ ไม่รวมผู้สร้างและข้อมูลย้อนหลัง';
+
+  @override
+  String get creator_scene_background_label => 'ภูมิหลังเรื่องราว (ไม่บังคับ)';
+
+  @override
+  String get creator_scene_background_hint =>
+      'ระบุเส้นเวลา เรื่องราวก่อนหน้า เหตุการณ์ ความสัมพันธ์ และปมของฉากนี้';
+
+  @override
+  String get creator_scene_background_note =>
+      'ให้ผู้สร้างแก้ไขและ AI ใช้ ไม่แสดงแก่ผู้เล่นโดยตรง เรื่องราวอาจเปิดเผยรายละเอียด จึงไม่ควรใส่ข้อมูลส่วนตัวจริงหรือข้อมูลลับ';
+
+  @override
+  String get creator_scene_background_retry =>
+      'โหลดภูมิหลังไม่สำเร็จ ลองอีกครั้ง';
+
+  @override
+  String get creator_scene_background_too_long => 'สูงสุด 6,000 ตัวอักษร';
+
+  @override
+  String get shiguang_guide_title => 'คู่มือ Shiguang';
+
+  @override
+  String get shiguang_guide_view => 'ดูคู่มือ';
+
+  @override
+  String get shiguang_guide_skip => 'ข้าม';
+
+  @override
+  String get shiguang_guide_back => 'ย้อนกลับ';
+
+  @override
+  String get shiguang_guide_next => 'ถัดไป';
+
+  @override
+  String get shiguang_guide_done => 'เสร็จสิ้น';
+
+  @override
+  String get shiguang_guide_library_intro =>
+      'เลือกฟีเจอร์ที่ต้องการดูคู่มืออีกครั้งโดยไม่ลบความคืบหน้า';
+
+  @override
+  String shiguang_guide_step_count(int count) {
+    return '$count ขั้นตอน';
+  }
+
+  @override
+  String get shiguang_guide_notice_title => 'คู่มือ Shiguang มาแล้ว!';
+
+  @override
+  String get shiguang_guide_notice_body =>
+      'ดูคู่มือของแต่ละฟีเจอร์ได้ทุกเมื่อจากการตั้งค่า';
+
+  @override
+  String get shiguang_guide_notice_dismiss => 'เข้าใจแล้ว';
+
+  @override
+  String get shiguang_guide_notice_open => 'เปิดคู่มือ';
+
+  @override
+  String get shiguang_guide_topic_home => 'หน้าหลักและการสำรวจ';
+
+  @override
+  String get shiguang_guide_topic_chat => 'แชตตัวละคร';
+
+  @override
+  String get shiguang_guide_topic_chatSettings => 'การตั้งค่าแชตและความทรงจำ';
+
+  @override
+  String get shiguang_guide_topic_world => 'โลกเปิด';
+
+  @override
+  String get shiguang_guide_topic_agreement => 'นัดหมาย Shiguang';
+
+  @override
+  String get shiguang_guide_topic_affection => 'ความสนิทสนม';
+
+  @override
+  String get shiguang_guide_topic_moments => 'กำแพงโมเมนต์';
+
+  @override
+  String get shiguang_guide_topic_event => 'กิจกรรม';
+
+  @override
+  String get shiguang_guide_topic_shop => 'ร้านค้ากิจกรรม';
+
+  @override
+  String get shiguang_guide_topic_character => 'สร้างตัวละคร';
+
+  @override
+  String get shiguang_guide_topic_worldCreate => 'สร้างโลก';
+
+  @override
+  String get shiguang_guide_topic_profile => 'โปรไฟล์และคอลเลกชัน';
+
+  @override
+  String get shiguang_guide_step_1_title => 'ค้นหาตัวละครที่ชอบ';
+
+  @override
+  String get shiguang_guide_step_1_body =>
+      'สำรวจตัวละครในหน้าคำแนะนำและการพบเจอ ค้นหาหรือบันทึกผลงานได้ โลกเปิดมีฉากและตัวละครของตนเอง';
+
+  @override
+  String get shiguang_guide_step_2_title => 'ดอกไม้รายวันและประกาศ';
+
+  @override
+  String get shiguang_guide_step_2_body =>
+      'ตรวจสอบภารกิจรายวัน รางวัลเข้าสู่ระบบ และกล่องจดหมาย กิจกรรมและประกาศอาจมีข่าวจำกัดเวลา';
+
+  @override
+  String get shiguang_guide_step_3_title => 'สลับโหมดแชต';
+
+  @override
+  String get shiguang_guide_step_3_body =>
+      'แตะลูกศรข้างโหมดเพื่อสลับคุยเล่น เนื้อเรื่อง สมจริง และการสั่นพ้อง ดูค่าใช้ดอกไม้ในเมนู';
+
+  @override
+  String get shiguang_guide_step_4_title => 'สร้างใหม่หรือดำเนินต่อ';
+
+  @override
+  String get shiguang_guide_step_4_body =>
+      'สร้างใหม่จะเขียนคำตอบ AI ล่าสุดใหม่ ส่วนดำเนินต่อจะเล่าเรื่องต่อ ตรวจสอบค่าใช้จ่ายและจำนวนครั้งฟรีก่อนใช้งาน';
+
+  @override
+  String get shiguang_guide_step_5_title => 'จัดการข้อความ';
+
+  @override
+  String get shiguang_guide_step_5_body =>
+      'กดข้อความค้างหรือเปิดเมนูบนเว็บเพื่อแก้ไข ลบ หรือแชร์ การลบอาจส่งผลต่อเนื้อเรื่อง';
+
+  @override
+  String get shiguang_guide_step_6_title => 'เครื่องมือแชตเพิ่มเติม';
+
+  @override
+  String get shiguang_guide_step_6_body =>
+      'เมนูขวาบนและกล่องเครื่องมือช่องพิมพ์มีประวัติ ความทรงจำ โปรไฟล์ผู้เล่น และสถานะ ดูคู่มือซ้ำได้จากการตั้งค่า';
+
+  @override
+  String get shiguang_guide_step_7_title => 'โปรไฟล์ของคุณ';
+
+  @override
+  String get shiguang_guide_step_7_body =>
+      'เลือกโปรไฟล์จากเครื่องมือแชตเพื่อกำหนดชื่อเรียก ตัวตน และรายละเอียด แต่ละห้องตั้งค่าต่างกันได้';
+
+  @override
+  String get shiguang_guide_step_8_title => 'สถานะและความทรงจำ';
+
+  @override
+  String get shiguang_guide_step_8_body =>
+      'เปิดช่องสถานะผู้เล่นตามต้องการ สถานะผู้สร้างขึ้นกับผลงาน ความทรงจำและสรุปช่วยให้เรื่องต่อเนื่อง แต่ AI อาจผิดพลาด';
+
+  @override
+  String get shiguang_guide_step_9_title => 'สี่โหมดของโลก';
+
+  @override
+  String get shiguang_guide_step_9_body =>
+      'ใช้ลูกศรด้านบนเพื่อสลับเนื้อเรื่อง ดื่มด่ำ สอดประสาน หรือโต้ตอบ ตรวจสอบค่าใช้จ่ายในเมนู';
+
+  @override
+  String get shiguang_guide_step_10_title => 'โต้ตอบกับตัวละคร';
+
+  @override
+  String get shiguang_guide_step_10_body =>
+      'โต้ตอบกับตัวละครหลักและ NPC ตามกฎโลก ระบุว่าพูดกับใครและไปที่ไหนเพื่อให้เรื่องต่อเนื่อง';
+
+  @override
+  String get shiguang_guide_step_11_title => 'เวลาในเรื่องและสถานะ';
+
+  @override
+  String get shiguang_guide_step_11_body =>
+      'ใช้คำบอกเวลาชัดเจน เช่น เช้าวันถัดไป ผู้สร้างกำหนดสถานะได้ หากไม่สอดคล้องให้รายงานพร้อมบริบท';
+
+  @override
+  String get shiguang_guide_step_12_title => 'ความทรงจำและแชตในโลก';
+
+  @override
+  String get shiguang_guide_step_12_body =>
+      'เมนูขวาบนมีสรุป ความสัมพันธ์ ความทรงจำและประวัติ ปุ่มสร้างใหม่และดำเนินต่ออยู่ใกล้ช่องพิมพ์';
+
+  @override
+  String get shiguang_guide_step_13_title => 'นัดหมาย Shiguang';
+
+  @override
+  String get shiguang_guide_step_13_body =>
+      'ตัวละครและโหมดที่รองรับสามารถนัดสายโทรเข้าหรือคำขอในชีวิตประจำวันได้ ยืนยันเวลาและรายละเอียดบนหน้าจอ';
+
+  @override
+  String get shiguang_guide_step_14_title => 'การโทรและการแจ้งเตือน';
+
+  @override
+  String get shiguang_guide_step_14_body =>
+      'ตรวจสอบสิทธิ์แจ้งเตือนและการโทร การรองรับขึ้นกับอุปกรณ์ ระบบ และตัวละคร ดูประวัติเมื่อพลาดสาย';
+
+  @override
+  String get shiguang_guide_step_15_title => 'ความสนิทสนมและรางวัลพิเศษ';
+
+  @override
+  String get shiguang_guide_step_15_body =>
+      'ดูความสนิทสนมด้านบนแชต การโต้ตอบและการตั้งค่าผลงานอาจปลดล็อกภาพพิเศษในเมนูตัวละคร';
+
+  @override
+  String get shiguang_guide_step_16_title => 'กำแพงโมเมนต์';
+
+  @override
+  String get shiguang_guide_step_16_body =>
+      'สำรวจบทสนทนาสาธารณะและโพสต์ตัวละคร ค้นหา บันทึก และโต้ตอบตามตัวเลือกที่มี';
+
+  @override
+  String get shiguang_guide_step_17_title => 'ตรวจสอบก่อนแชร์';
+
+  @override
+  String get shiguang_guide_step_17_body =>
+      'ตรวจสอบข้อความที่เลือกและขอบเขตการเผยแพร่ก่อนโพสต์ หลีกเลี่ยงข้อมูลส่วนบุคคลหรือข้อความที่ต้องการเก็บเป็นส่วนตัว';
+
+  @override
+  String get shiguang_guide_step_18_title => 'ช่วงเวลากิจกรรม';
+
+  @override
+  String get shiguang_guide_step_18_body =>
+      'ตรวจสอบช่วงเวลาและกฎ กำหนดส่งภารกิจและกำหนดแลกของอาจต่างกัน ให้ยึดประกาศกิจกรรม';
+
+  @override
+  String get shiguang_guide_step_19_title => 'เช็กอินและภารกิจ';
+
+  @override
+  String get shiguang_guide_step_19_body =>
+      'หากมีเช็กอินหรือภารกิจ ให้ทำตามเงื่อนไขแล้วรับรางวัล การรีเซ็ตและจำนวนครั้งที่นับขึ้นกับกฎกิจกรรม';
+
+  @override
+  String get shiguang_guide_step_20_title => 'สกุลเงินและร้านค้ากิจกรรม';
+
+  @override
+  String get shiguang_guide_step_20_body =>
+      'สกุลเงินกิจกรรมอาจต่างจากดอกไม้ปกติ หากมีร้านค้าให้ตรวจสอบราคาและขีดจำกัดการแลก';
+
+  @override
+  String get shiguang_guide_step_21_title => 'แลกไอเทมพิเศษ';
+
+  @override
+  String get shiguang_guide_step_21_body =>
+      'ตรวจสอบยอด ราคา ขีดจำกัดและวันหมดเขตก่อนยืนยัน วิธีใช้ขึ้นกับประเภทไอเทม';
+
+  @override
+  String get shiguang_guide_step_22_title => 'สร้างตัวละคร';
+
+  @override
+  String get shiguang_guide_step_22_body =>
+      'กำหนดข้อมูล บุคลิก ภูมิหลัง บทเปิด และประโยคแรก รายละเอียดที่ชัดเจนช่วยให้ตัวละครสอดคล้องกัน';
+
+  @override
+  String get shiguang_guide_step_23_title => 'ปรับรูปแบบคำตอบ';
+
+  @override
+  String get shiguang_guide_step_23_body =>
+      'กำหนดช่องสถานะคงที่และเงื่อนไขแสดงผล ความคิดของหลายตัวละครใช้หนึ่งบรรทัดต่อคนหรือรูปแบบของคุณเองได้';
+
+  @override
+  String get shiguang_guide_step_24_title => 'ทดสอบก่อนเผยแพร่';
+
+  @override
+  String get shiguang_guide_step_24_body =>
+      'ใช้แชตทดสอบเพื่อตรวจสอบสไตล์และการตั้งค่า แล้วบันทึกหรือเผยแพร่ เผยแพร่เฉพาะผลงานต้นฉบับและสื่อที่คุณมีสิทธิ์ใช้';
+
+  @override
+  String get shiguang_guide_step_25_title => 'กำหนดกฎโลก';
+
+  @override
+  String get shiguang_guide_step_25_body =>
+      'อธิบายยุคสมัย กฎและภูมิหลังของเรื่อง คำแนะนำสาธารณะกับการตั้งค่าฉบับเต็มมีจุดประสงค์ต่างกัน';
+
+  @override
+  String get shiguang_guide_step_26_title => 'ตัวละครและ NPC';
+
+  @override
+  String get shiguang_guide_step_26_body =>
+      'สร้างตัวละครหลักและ NPC ในแท็บตัวละคร ระบุชื่อ บุคลิกและความสัมพันธ์เพื่อไม่ให้สับสน';
+
+  @override
+  String get shiguang_guide_step_27_title => 'เรื่องราว ความลับ และสถานะ';
+
+  @override
+  String get shiguang_guide_step_27_body =>
+      'กำหนดบทเปิด ประโยคแรก สถานะและบทลับ อย่าใส่ความลับที่มีเงื่อนไขในคำอธิบายสาธารณะ ตรวจสอบเนื้อหาและการมองเห็นก่อนเผยแพร่';
+
+  @override
+  String get shiguang_guide_step_28_title => 'ของตกแต่งและคอลเลกชัน';
+
+  @override
+  String get shiguang_guide_step_28_body =>
+      'จัดการโปรไฟล์ ธีม และของตกแต่งที่ได้รับในโปรไฟล์และการตั้งค่า พื้นหลังแชตและคอลเลกชันมีทางเข้าแยกกัน';
+
+  @override
+  String get shiguang_guide_step_29_title => 'ดูคู่มืออีกครั้ง';
+
+  @override
+  String get shiguang_guide_step_29_body =>
+      'การตั้งค่า → คู่มือ Shiguang ให้ดูคู่มือซ้ำได้โดยไม่ลบความคืบหน้า';
 }

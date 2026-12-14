@@ -68,7 +68,7 @@ class _CreatorProfilePageState extends State<CreatorProfilePage> {
         .doc(viewer).collection('following').doc(target).snapshots();
     _charactersStream = artifact.collection('public_characters')
         .where('createdBy', isEqualTo: target).snapshots().asyncMap((snapshot) =>
-            Future.wait(snapshot.docs.map((doc) => Character.fromFirestoreAsync(doc))));
+        Future.wait(snapshot.docs.map((doc) => Character.fromFirestoreAsync(doc))));
     _momentsStream = artifact.collection('moments').where('createdBy', isEqualTo: target)
         .orderBy('createdAt', descending: true).snapshots();
     _selectedMomentFilter = 'all';
@@ -267,184 +267,184 @@ class _CreatorProfilePageState extends State<CreatorProfilePage> {
                   stream: _momentsStream,
                   builder: (context, momentSnapshot) {
                     return Scaffold(
-                  backgroundColor: theme.scaffoldBackgroundColor,
-                  appBar: AppBar(
-                    backgroundColor: theme.scaffoldBackgroundColor,
-                    surfaceTintColor: Colors.transparent,
-                    elevation: 0,
-                    title: Text(
-                      l10n.portfolio_title(displayNickname),
-                      style: GoogleFonts.notoSerifTc(
-                        color: theme.colorScheme.onSurface,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    actions: [
-                      if (!isOwner)
-                        PopupMenuButton<String>(
-                          tooltip: l10n.moreOptions,
-                          icon: Icon(
-                            Icons.more_vert_rounded,
+                      backgroundColor: theme.scaffoldBackgroundColor,
+                      appBar: AppBar(
+                        backgroundColor: theme.scaffoldBackgroundColor,
+                        surfaceTintColor: Colors.transparent,
+                        elevation: 0,
+                        title: Text(
+                          l10n.portfolio_title(displayNickname),
+                          style: GoogleFonts.notoSerifTc(
                             color: theme.colorScheme.onSurface,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
                           ),
-                          onSelected: (value) async {
-                            switch (value) {
-                              case 'report':
-                                await _reportCreator(
-                                  context: context,
-                                  creatorId: creatorId,
-                                  creatorName: displayNickname,
-                                );
-                                break;
-                              case 'block':
-                                final blocked = await _blockCreator(
-                                  context: context,
-                                  creatorId: creatorId,
-                                  creatorName: displayNickname,
-                                  characters: characters,
-                                );
-                                if (blocked && context.mounted) {
-                                  Navigator.of(context).pop(true);
+                        ),
+                        actions: [
+                          if (!isOwner)
+                            PopupMenuButton<String>(
+                              tooltip: l10n.moreOptions,
+                              icon: Icon(
+                                Icons.more_vert_rounded,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                              onSelected: (value) async {
+                                switch (value) {
+                                  case 'report':
+                                    await _reportCreator(
+                                      context: context,
+                                      creatorId: creatorId,
+                                      creatorName: displayNickname,
+                                    );
+                                    break;
+                                  case 'block':
+                                    final blocked = await _blockCreator(
+                                      context: context,
+                                      creatorId: creatorId,
+                                      creatorName: displayNickname,
+                                      characters: characters,
+                                    );
+                                    if (blocked && context.mounted) {
+                                      Navigator.of(context).pop(true);
+                                    }
+                                    break;
                                 }
-                                break;
-                            }
-                          },
-                          itemBuilder: (context) => [
-                            PopupMenuItem<String>(
-                              value: 'report',
-                              child: Row(
+                              },
+                              itemBuilder: (context) => [
+                                PopupMenuItem<String>(
+                                  value: 'report',
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.flag_outlined,
+                                        color: Colors.orange,
+                                        size: 20,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        l10n.creator_profile_report_creator,
+                                        style: GoogleFonts.notoSerifTc(
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuItem<String>(
+                                  value: 'block',
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.block_rounded,
+                                        color: Colors.redAccent,
+                                        size: 20,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        l10n.creator_profile_block_creator,
+                                        style: GoogleFonts.notoSerifTc(
+                                          fontSize: 13.5,
+                                          color: Colors.redAccent,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                      body: Stack(
+                        children: [
+                          Positioned(
+                            left: -18,
+                            top: -18,
+                            child: IgnorePointer(
+                              child: Opacity(
+                                opacity: 0.30,
+                                child: Image.asset(
+                                  'assets/images/creator_public/creator_public_top_left_wash.webp',
+                                  width: 180,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            right: -24,
+                            top: 24,
+                            child: IgnorePointer(
+                              child: Opacity(
+                                opacity: 0.18,
+                                child: Image.asset(
+                                  'assets/images/creator_public/creator_public_top_right_botanical.webp',
+                                  width: 170,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: -26,
+                            bottom: 12,
+                            child: IgnorePointer(
+                              child: Opacity(
+                                opacity: 0.12,
+                                child: Image.asset(
+                                  'assets/images/creator_public/creator_public_bottom_left_botanical.webp',
+                                  width: 170,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                          ),
+                          DefaultTabController(
+                            length: 4,
+                            child: NestedScrollView(
+                              // 讓創作者資訊隨頁面捲動，而非在小畫面擠壓 TabBarView。
+                              headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                                SliverToBoxAdapter(
+                                  child: _buildCreatorHeader(
+                                    context,
+                                    theme,
+                                    creatorId: creatorId,
+                                    displayNickname: displayNickname,
+                                    isVerifiedCreator: isVerifiedCreator,
+                                    displayPlayerID: displayPlayerID,
+                                    creatorBio: creatorBio,
+                                    imageProvider: imageProvider,
+                                    isOwner: isOwner,
+                                    visibleCharacterIds: characters.map((c) => c.id).toSet(),
+                                    charactersLoaded: characterSnapshot.hasData && !characterSnapshot.hasError &&
+                                        (currentUserId == null || (blockedSnapshot.hasData && !blockedSnapshot.hasError)),
+                                    momentSnapshot: momentSnapshot,
+                                  ),
+                                ),
+                                SliverPersistentHeader(
+                                  pinned: true,
+                                  delegate: _CreatorPinnedTabsDelegate(
+                                    backgroundColor: theme.scaffoldBackgroundColor,
+                                    child: _buildCreatorMainTabBar(context, theme, l10n),
+                                  ),
+                                ),
+                              ],
+                              body: TabBarView(
                                 children: [
-                                  const Icon(
-                                    Icons.flag_outlined,
-                                    color: Colors.orange,
-                                    size: 20,
+                                  _buildCreatorAboutTab(context, theme, creatorBio, profileLinks),
+                                  _buildCreatorWorks(
+                                    context, theme, l10n, characters, isOwner,
+                                    characterSnapshot,
                                   ),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    l10n.creator_profile_report_creator,
-                                    style: GoogleFonts.notoSerifTc(
-                                      fontSize: 13.5,
-                                    ),
+                                  _buildCreatorMomentsTab(
+                                    context, theme, creatorId, characters, momentSnapshot,
                                   ),
+                                  _CreatorOpenWorldsTab(creatorId: creatorId),
                                 ],
                               ),
                             ),
-                            PopupMenuItem<String>(
-                              value: 'block',
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.block_rounded,
-                                    color: Colors.redAccent,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    l10n.creator_profile_block_creator,
-                                    style: GoogleFonts.notoSerifTc(
-                                      fontSize: 13.5,
-                                      color: Colors.redAccent,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                  body: Stack(
-                    children: [
-                      Positioned(
-                        left: -18,
-                        top: -18,
-                        child: IgnorePointer(
-                          child: Opacity(
-                            opacity: 0.30,
-                            child: Image.asset(
-                              'assets/images/creator_public/creator_public_top_left_wash.webp',
-                              width: 180,
-                              fit: BoxFit.contain,
-                            ),
                           ),
-                        ),
+                        ],
                       ),
-                      Positioned(
-                        right: -24,
-                        top: 24,
-                        child: IgnorePointer(
-                          child: Opacity(
-                            opacity: 0.18,
-                            child: Image.asset(
-                              'assets/images/creator_public/creator_public_top_right_botanical.webp',
-                              width: 170,
-                              fit: BoxFit.contain,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: -26,
-                        bottom: 12,
-                        child: IgnorePointer(
-                          child: Opacity(
-                            opacity: 0.12,
-                            child: Image.asset(
-                              'assets/images/creator_public/creator_public_bottom_left_botanical.webp',
-                              width: 170,
-                              fit: BoxFit.contain,
-                            ),
-                          ),
-                        ),
-                      ),
-                      DefaultTabController(
-                        length: 4,
-                        child: NestedScrollView(
-                          // 讓創作者資訊隨頁面捲動，而非在小畫面擠壓 TabBarView。
-                          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                            SliverToBoxAdapter(
-                              child: _buildCreatorHeader(
-                                context,
-                                theme,
-                                creatorId: creatorId,
-                                displayNickname: displayNickname,
-                                isVerifiedCreator: isVerifiedCreator,
-                                displayPlayerID: displayPlayerID,
-                                creatorBio: creatorBio,
-                                imageProvider: imageProvider,
-                                isOwner: isOwner,
-                                visibleCharacterIds: characters.map((c) => c.id).toSet(),
-                                charactersLoaded: characterSnapshot.hasData && !characterSnapshot.hasError &&
-                                    (currentUserId == null || (blockedSnapshot.hasData && !blockedSnapshot.hasError)),
-                                momentSnapshot: momentSnapshot,
-                              ),
-                            ),
-                            SliverPersistentHeader(
-                              pinned: true,
-                              delegate: _CreatorPinnedTabsDelegate(
-                                backgroundColor: theme.scaffoldBackgroundColor,
-                                child: _buildCreatorMainTabBar(context, theme, l10n),
-                              ),
-                            ),
-                          ],
-                          body: TabBarView(
-                            children: [
-                              _buildCreatorAboutTab(context, theme, creatorBio, profileLinks),
-                              _buildCreatorWorks(
-                                context, theme, l10n, characters, isOwner,
-                                characterSnapshot,
-                              ),
-                              _buildCreatorMomentsTab(
-                                context, theme, creatorId, characters, momentSnapshot,
-                              ),
-                              _CreatorOpenWorldsTab(creatorId: creatorId),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                     );
                   },
                 );
@@ -766,47 +766,47 @@ class _CreatorProfilePageState extends State<CreatorProfilePage> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1072),
         child: Stack(
-      alignment: Alignment.bottomCenter,
-      children: [
-        TabBar(
-          labelColor: theme.colorScheme.primary,
-          unselectedLabelColor:
-          theme.colorScheme.onSurface.withValues(alpha: 0.48),
-          indicatorColor: desktop ? theme.colorScheme.primary : Colors.transparent,
-          indicatorWeight: desktop ? 3 : 2,
-          indicatorSize: TabBarIndicatorSize.label,
-          dividerColor: Colors.transparent,
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-          labelStyle: GoogleFonts.notoSerifTc(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w600,
-          ),
-          unselectedLabelStyle: GoogleFonts.notoSerifTc(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w500,
-          ),
-          tabs: [
-            Tab(text: l10n.profilePageTabBio),
-            Tab(text: l10n.profilePageTabCharacters),
-            Tab(text: l10n.profilePageTabMoments),
-            Tab(text: l10n.creator_profile_open_worlds),
-          ],
-        ),
-        if (!desktop) Positioned(
-          bottom: 0,
-          child: IgnorePointer(
-            child: Opacity(
-              opacity: 0.72,
-              child: Image.asset(
-                'assets/images/creator_public/creator_public_tab_ornament.webp',
-                width: 92,
-                height: 12,
-                fit: BoxFit.contain,
+          alignment: Alignment.bottomCenter,
+          children: [
+            TabBar(
+              labelColor: theme.colorScheme.primary,
+              unselectedLabelColor:
+              theme.colorScheme.onSurface.withValues(alpha: 0.48),
+              indicatorColor: desktop ? theme.colorScheme.primary : Colors.transparent,
+              indicatorWeight: desktop ? 3 : 2,
+              indicatorSize: TabBarIndicatorSize.label,
+              dividerColor: Colors.transparent,
+              overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+              labelStyle: GoogleFonts.notoSerifTc(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+              unselectedLabelStyle: GoogleFonts.notoSerifTc(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
+              ),
+              tabs: [
+                Tab(text: l10n.profilePageTabBio),
+                Tab(text: l10n.profilePageTabCharacters),
+                Tab(text: l10n.profilePageTabMoments),
+                Tab(text: l10n.creator_profile_open_worlds),
+              ],
+            ),
+            if (!desktop) Positioned(
+              bottom: 0,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.72,
+                  child: Image.asset(
+                    'assets/images/creator_public/creator_public_tab_ornament.webp',
+                    width: 92,
+                    height: 12,
+                    fit: BoxFit.contain,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-      ],
+          ],
         ),
       ),
     );
@@ -1090,248 +1090,248 @@ class _CreatorProfilePageState extends State<CreatorProfilePage> {
     final l10n = AppLocalizations.of(context)!;
     final selectedFilter = _selectedMomentFilter;
     return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                16,
-                14,
-                16,
-                8,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            16,
+            14,
+            16,
+            8,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _buildCreatorMomentFilter(
+                  context: context,
+                  label: l10n.profilePageFilterAll,
+                  value: 'all',
+                  selectedValue: selectedFilter,
+                  onSelected: (value) {
+                    setState(() {
+                      _selectedMomentFilter = value;
+                    });
+                  },
+                ),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _buildCreatorMomentFilter(
-                      context: context,
-                      label: l10n.profilePageFilterAll,
-                      value: 'all',
-                      selectedValue: selectedFilter,
-                      onSelected: (value) {
-                        setState(() {
-                          _selectedMomentFilter = value;
-                        });
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _buildCreatorMomentFilter(
-                      context: context,
-                      label: l10n.profilePageFilterCreator,
-                      value: 'creator',
-                      selectedValue: selectedFilter,
-                      onSelected: (value) {
-                        setState(() {
-                          _selectedMomentFilter = value;
-                        });
-                      },
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: _buildCreatorMomentFilter(
-                      context: context,
-                      label: l10n.profilePageTabCharacters,
-                      value: 'character',
-                      selectedValue: selectedFilter,
-                      onSelected: (value) {
-                        setState(() {
-                          _selectedMomentFilter = value;
-                        });
-                      },
-                    ),
-                  ),
-                ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildCreatorMomentFilter(
+                  context: context,
+                  label: l10n.profilePageFilterCreator,
+                  value: 'creator',
+                  selectedValue: selectedFilter,
+                  onSelected: (value) {
+                    setState(() {
+                      _selectedMomentFilter = value;
+                    });
+                  },
+                ),
               ),
-            ),
+              SizedBox(width: 8),
+              Expanded(
+                child: _buildCreatorMomentFilter(
+                  context: context,
+                  label: l10n.profilePageTabCharacters,
+                  value: 'character',
+                  selectedValue: selectedFilter,
+                  onSelected: (value) {
+                    setState(() {
+                      _selectedMomentFilter = value;
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
 
-            Expanded(
-              child: Builder(builder: (context) {
-                  if (!snapshot.hasData && !snapshot.hasError) {
-                    return const Center(
-                      child: CircularProgressIndicator(),
-                    );
-                  }
+        Expanded(
+          child: Builder(builder: (context) {
+            if (!snapshot.hasData && !snapshot.hasError) {
+              return const Center(
+                child: CircularProgressIndicator(),
+              );
+            }
 
-                  if (snapshot.hasError) {
-                    debugPrint(
-                      '❌ 公開工作坊動態讀取失敗：'
-                          '${snapshot.error}',
-                    );
+            if (snapshot.hasError) {
+              debugPrint(
+                '❌ 公開工作坊動態讀取失敗：'
+                    '${snapshot.error}',
+              );
 
-                    return _buildCreatorMomentEmptyState(
-                      theme: theme,
-                      icon: Icons.error_outline_rounded,
-                      title: l10n.profilePageMomentsLoadFailed,
-                      description: l10n.profilePageTryAgainLater,
-                      isError: true,
-                    );
-                  }
+              return _buildCreatorMomentEmptyState(
+                theme: theme,
+                icon: Icons.error_outline_rounded,
+                title: l10n.profilePageMomentsLoadFailed,
+                description: l10n.profilePageTryAgainLater,
+                isError: true,
+              );
+            }
 
-                  final docs =
-                      snapshot.data?.docs ?? [];
+            final docs =
+                snapshot.data?.docs ?? [];
 
-                  final Set<String> visibleCharacterIds =
-                  characters
-                      .map(
-                        (character) => character.id,
-                  )
-                      .toSet();
+            final Set<String> visibleCharacterIds =
+            characters
+                .map(
+                  (character) => character.id,
+            )
+                .toSet();
 
-                  final allMoments = docs
-                      .map(
-                        (doc) =>
-                        Moment.fromFirestore(doc),
-                  )
-                      .where(
-                        (moment) {
-                      if (moment.isPublic != true) {
-                        return false;
-                      }
+            final allMoments = docs
+                .map(
+                  (doc) =>
+                  Moment.fromFirestore(doc),
+            )
+                .where(
+                  (moment) {
+                if (moment.isPublic != true) {
+                  return false;
+                }
 
-                      // 創作者本人發文保留
-                      if (moment.isCreatorPost) {
-                        return true;
-                      }
+                // 創作者本人發文保留
+                if (moment.isCreatorPost) {
+                  return true;
+                }
 
-                      // 角色發文只顯示未被封鎖的角色
-                      return visibleCharacterIds.contains(
-                        moment.authorId,
-                      );
-                    },
-                  )
-                      .toList();
+                // 角色發文只顯示未被封鎖的角色
+                return visibleCharacterIds.contains(
+                  moment.authorId,
+                );
+              },
+            )
+                .toList();
 
-                  final filteredMoments =
-                  allMoments.where((moment) {
-                    switch (selectedFilter) {
-                      case 'creator':
-                        return moment.isCreatorPost;
+            final filteredMoments =
+            allMoments.where((moment) {
+              switch (selectedFilter) {
+                case 'creator':
+                  return moment.isCreatorPost;
 
-                      case 'character':
-                        return !moment.isCreatorPost;
+                case 'character':
+                  return !moment.isCreatorPost;
 
-                      case 'all':
-                      default:
-                        return true;
-                    }
-                  }).toList();
+                case 'all':
+                default:
+                  return true;
+              }
+            }).toList();
 
-                  if (filteredMoments.isEmpty) {
-                    String title;
-                    String description;
+            if (filteredMoments.isEmpty) {
+              String title;
+              String description;
 
-                    switch (selectedFilter) {
-                      case 'creator':
-                        title = l10n.creatorProfileNoCreatorMoments;
-                        description =
-                            l10n.creatorProfileNoCreatorMomentsHint;
-                        break;
+              switch (selectedFilter) {
+                case 'creator':
+                  title = l10n.creatorProfileNoCreatorMoments;
+                  description =
+                      l10n.creatorProfileNoCreatorMomentsHint;
+                  break;
 
-                      case 'character':
-                        title = l10n.creatorProfileNoCharacterMoments;
-                        description =
-                            l10n.creatorProfileNoCharacterMomentsHint;
-                        break;
+                case 'character':
+                  title = l10n.creatorProfileNoCharacterMoments;
+                  description =
+                      l10n.creatorProfileNoCharacterMomentsHint;
+                  break;
 
-                      case 'all':
-                      default:
-                        title = l10n.creatorProfileNoPublicMoments;
-                        description =
-                            l10n.creatorProfileNoPublicMomentsHint;
-                    }
+                case 'all':
+                default:
+                  title = l10n.creatorProfileNoPublicMoments;
+                  description =
+                      l10n.creatorProfileNoPublicMomentsHint;
+              }
 
-                    return _buildCreatorMomentEmptyState(
-                      theme: theme,
-                      icon:
-                      Icons.dynamic_feed_outlined,
-                      title: title,
-                      description: description,
-                    );
-                  }
+              return _buildCreatorMomentEmptyState(
+                theme: theme,
+                icon:
+                Icons.dynamic_feed_outlined,
+                title: title,
+                description: description,
+              );
+            }
 
-                  return ListView.builder(
-                    physics:
-                    const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.only(
-                      top: 4,
-                      bottom: 24,
+            return ListView.builder(
+              physics:
+              const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(
+                top: 4,
+                bottom: 24,
+              ),
+              itemCount:
+              filteredMoments.length,
+              itemBuilder: (
+                  context,
+                  index,
+                  ) {
+                final moment =
+                filteredMoments[index];
+
+                return Center(child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth:
+                  kIsWeb && MediaQuery.sizeOf(context).width >= 850
+                      ? 760 : double.infinity),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(builder: (_) => MomentDetailPage(postId: moment.id)),
                     ),
-                    itemCount:
-                    filteredMoments.length,
-                    itemBuilder: (
-                        context,
-                        index,
-                        ) {
-                      final moment =
-                      filteredMoments[index];
+                    child: MomentCard(
+                      key: ValueKey(moment.id),
+                      moment: moment,
+                      currentUserId:
+                      currentUserId,
+                      showFeatureTips: false,
 
-                      return Center(child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth:
-                          kIsWeb && MediaQuery.sizeOf(context).width >= 850
-                              ? 760 : double.infinity),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(builder: (_) => MomentDetailPage(postId: moment.id)),
-                          ),
-                          child: MomentCard(
-                        key: ValueKey(moment.id),
-                        moment: moment,
-                        currentUserId:
-                        currentUserId,
-                        showFeatureTips: false,
+                      // MomentCard 自己會處理按讚資料；
+                      // 工作坊不另外累加每日任務。
+                      onLikeTapped: () async {
+                        final result =
+                        await DailyTaskService.recordMomentLike(
+                          momentId: moment.id,
+                        );
 
-                        // MomentCard 自己會處理按讚資料；
-                        // 工作坊不另外累加每日任務。
-                        onLikeTapped: () async {
-                          final result =
-                          await DailyTaskService.recordMomentLike(
-                            momentId: moment.id,
-                          );
+                        if (!context.mounted) return;
 
-                          if (!context.mounted) return;
-
-                          if (result.completedNow) {
-                            ToastUtils.showCenterToast(
-                              context,
-                              AppLocalizations.of(context)!
-                                  .task_social_tour_complete,
-                              customIcon: Icons.tour_rounded,
-                            );
-                          }
-                        },
-                        onEditTapped: () {
-                          _editCreatorMoment(
+                        if (result.completedNow) {
+                          ToastUtils.showCenterToast(
                             context,
-                            moment,
+                            AppLocalizations.of(context)!
+                                .task_social_tour_complete,
+                            customIcon: Icons.tour_rounded,
                           );
-                        },
+                        }
+                      },
+                      onEditTapped: () {
+                        _editCreatorMoment(
+                          context,
+                          moment,
+                        );
+                      },
 
-                        onDeleteTapped: () {
-                          _deleteCreatorMoment(
-                            context,
-                            creatorId,
-                            moment.id,
-                          );
-                        },
+                      onDeleteTapped: () {
+                        _deleteCreatorMoment(
+                          context,
+                          creatorId,
+                          moment.id,
+                        );
+                      },
 
-                        onAvatarTapped: () {
-                          _openCreatorMomentAuthor(
-                            context: context,
-                            moment: moment,
-                            characters: characters,
-                          );
-                        },
-                      ),
-                      ),
-                      ));
-                    },
-                  );
-                }),
-            ),
-          ],
-        );
+                      onAvatarTapped: () {
+                        _openCreatorMomentAuthor(
+                          context: context,
+                          moment: moment,
+                          characters: characters,
+                        );
+                      },
+                    ),
+                  ),
+                ));
+              },
+            );
+          }),
+        ),
+      ],
+    );
   }
   Widget _buildCreatorMomentFilter({
     required BuildContext context,
@@ -1586,210 +1586,210 @@ class _CreatorProfilePageState extends State<CreatorProfilePage> {
               )],
             ) : null,
             child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              SizedBox(
-                width: desktop ? 124 : 104,
-                height: desktop ? 124 : 104,
-                child: Stack(
-                  clipBehavior: Clip.none,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Positioned.fill(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: primaryColor.withValues(alpha: 0.22),
-                            width: 1.2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: primaryColor.withValues(alpha: 0.08),
-                              blurRadius: 14,
-                              offset: const Offset(0, 5),
+                    SizedBox(
+                      width: desktop ? 124 : 104,
+                      height: desktop ? 124 : 104,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned.fill(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: primaryColor.withValues(alpha: 0.22),
+                                  width: 1.2,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: primaryColor.withValues(alpha: 0.08),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ],
+                              ),
+                              child: UserAvatarWithFrame(
+                                key: ValueKey('creator_header_$creatorId'),
+                                userId: creatorId,
+                                avatarImage: imageProvider,
+                                size: desktop ? 124 : 104,
+                                avatarRadius: desktop ? 55 : 46,
+                                frameScale: 1.15,
+                                backgroundColor:
+                                primaryColor.withValues(alpha: 0.08),
+                                fallbackChild: Icon(
+                                  Icons.person_rounded,
+                                  size: 44,
+                                  color: primaryColor.withValues(alpha: 0.32),
+                                ),
+                              ),
                             ),
-                          ],
-                        ),
-                        child: UserAvatarWithFrame(
-                          key: ValueKey('creator_header_$creatorId'),
-                          userId: creatorId,
-                          avatarImage: imageProvider,
-                          size: desktop ? 124 : 104,
-                          avatarRadius: desktop ? 55 : 46,
-                          frameScale: 1.15,
-                          backgroundColor:
-                          primaryColor.withValues(alpha: 0.08),
-                          fallbackChild: Icon(
-                            Icons.person_rounded,
-                            size: 44,
-                            color: primaryColor.withValues(alpha: 0.32),
                           ),
-                        ),
+                          Positioned(
+                            left: -14,
+                            bottom: -4,
+                            child: IgnorePointer(
+                              child: Opacity(
+                                opacity: 0.66,
+                                child: Image.asset(
+                                  'assets/images/creator_public/creator_public_avatar_branch.webp',
+                                  width: 58,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Positioned(
-                      left: -14,
-                      bottom: -4,
-                      child: IgnorePointer(
-                        child: Opacity(
-                          opacity: 0.66,
-                          child: Image.asset(
-                            'assets/images/creator_public/creator_public_avatar_branch.webp',
-                            width: 58,
-                            fit: BoxFit.contain,
+                    SizedBox(width: desktop ? 28 : 18),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  displayNickname,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.notoSerifTc(
+                                    fontSize: desktop ? 26 : 23,
+                                    fontWeight: FontWeight.w700,
+                                    color: textColor,
+                                    letterSpacing: 0.2,
+                                  ),
+                                ),
+                              ),
+                              if (isVerifiedCreator) ...[
+                                const SizedBox(width: 5),
+                                Image.asset(
+                                  'assets/images/creator/creator_verified_badge.png',
+                                  width: 20,
+                                  height: 20,
+                                  fit: BoxFit.contain,
+                                ),
+                              ],
+                            ],
                           ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: desktop ? 28 : 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            displayNickname,
+                          const SizedBox(height: 5),
+                          Text(
+                            'ID: $displayPlayerID',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.notoSerifTc(
-                              fontSize: desktop ? 26 : 23,
-                              fontWeight: FontWeight.w700,
-                              color: textColor,
-                              letterSpacing: 0.2,
+                              fontSize: 12.5,
+                              color: subTextColor,
                             ),
                           ),
-                        ),
-                        if (isVerifiedCreator) ...[
-                          const SizedBox(width: 5),
-                          Image.asset(
-                            'assets/images/creator/creator_verified_badge.png',
-                            width: 20,
-                            height: 20,
-                            fit: BoxFit.contain,
+                          const SizedBox(height: 8),
+                          Text(
+                            creatorBio.isNotEmpty
+                                ? creatorBio
+                                : l10n.creatorProfileNoBioHint,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.notoSerifTc(
+                              fontSize: 12.2,
+                              height: 1.55,
+                              color: textColor.withValues(
+                                alpha: creatorBio.isNotEmpty ? 0.60 : 0.36,
+                              ),
+                            ),
                           ),
+                          const SizedBox(height: 11),
+                          if (isOwner)
+                            OutlinedButton.icon(
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const CreatorStudioPage(),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.brush_outlined,
+                                size: 15,
+                              ),
+                              label: Text(
+                                l10n.enter_secret_studio,
+                                style: GoogleFonts.notoSerifTc(fontSize: 12.5),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: primaryColor,
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 13,
+                                  vertical: 8,
+                                ),
+                                side: BorderSide(
+                                  color: primaryColor.withValues(alpha: 0.30),
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(22),
+                                ),
+                              ),
+                            )
+                          else
+                            _buildCreatorFollowButton(
+                              context: context,
+                              creatorId: creatorId,
+                              creatorName: displayNickname,
+                            ),
                         ],
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'ID: $displayPlayerID',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.notoSerifTc(
-                        fontSize: 12.5,
-                        color: subTextColor,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      creatorBio.isNotEmpty
-                          ? creatorBio
-                          : l10n.creatorProfileNoBioHint,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.notoSerifTc(
-                        fontSize: 12.2,
-                        height: 1.55,
-                        color: textColor.withValues(
-                          alpha: creatorBio.isNotEmpty ? 0.60 : 0.36,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 11),
-                    if (isOwner)
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const CreatorStudioPage(),
-                            ),
-                          );
-                        },
-                        icon: const Icon(
-                          Icons.brush_outlined,
-                          size: 15,
-                        ),
-                        label: Text(
-                          l10n.enter_secret_studio,
-                          style: GoogleFonts.notoSerifTc(fontSize: 12.5),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: primaryColor,
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 13,
-                            vertical: 8,
-                          ),
-                          side: BorderSide(
-                            color: primaryColor.withValues(alpha: 0.30),
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(22),
-                          ),
-                        ),
-                      )
-                    else
-                      _buildCreatorFollowButton(
-                        context: context,
-                        creatorId: creatorId,
-                        creatorName: displayNickname,
-                      ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          SizedBox(height: desktop ? 26 : 22),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 8,
-              vertical: 14,
-            ),
-            decoration: BoxDecoration(
-              color: desktop ? primaryColor.withValues(alpha: 0.045)
-                  : theme.scaffoldBackgroundColor.withValues(alpha: 0.86),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: primaryColor.withValues(alpha: 0.10),
-              ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _PublicProfileMomentStat(
-                    key: ValueKey('public_moments_$creatorId'),
-                    snapshot: momentSnapshot,
-                    visibleCharacterIds: visibleCharacterIds,
-                    charactersLoaded: charactersLoaded,
+                SizedBox(height: desktop ? 26 : 22),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: desktop ? primaryColor.withValues(alpha: 0.045)
+                        : theme.scaffoldBackgroundColor.withValues(alpha: 0.86),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: primaryColor.withValues(alpha: 0.10),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _PublicProfileMomentStat(
+                          key: ValueKey('public_moments_$creatorId'),
+                          snapshot: momentSnapshot,
+                          visibleCharacterIds: visibleCharacterIds,
+                          charactersLoaded: charactersLoaded,
+                        ),
+                      ),
+                      _buildCreatorStatDivider(theme),
+                      Expanded(child: ProfileConnectionStat(
+                        key: ValueKey('public_following_$creatorId'),
+                        ownerId: creatorId,
+                        kind: ProfileConnectionKind.following,
+                        onOpenProfile: _openConnectionProfile,
+                      )),
+                      _buildCreatorStatDivider(theme),
+                      Expanded(child: ProfileConnectionStat(
+                        key: ValueKey('public_followers_$creatorId'),
+                        ownerId: creatorId,
+                        kind: ProfileConnectionKind.followers,
+                        onOpenProfile: _openConnectionProfile,
+                      )),
+                    ],
                   ),
                 ),
-                _buildCreatorStatDivider(theme),
-                Expanded(child: ProfileConnectionStat(
-                  key: ValueKey('public_following_$creatorId'),
-                  ownerId: creatorId,
-                  kind: ProfileConnectionKind.following,
-                  onOpenProfile: _openConnectionProfile,
-                )),
-                _buildCreatorStatDivider(theme),
-                Expanded(child: ProfileConnectionStat(
-                  key: ValueKey('public_followers_$creatorId'),
-                  ownerId: creatorId,
-                  kind: ProfileConnectionKind.followers,
-                  onOpenProfile: _openConnectionProfile,
-                )),
               ],
-            ),
-          ),
-        ],
             ),
           ),
         ),
@@ -1990,9 +1990,9 @@ class _CreatorProfilePageState extends State<CreatorProfilePage> {
   // 創作者公開頁沒有聊天室 ID；點角色卡片時先帶入玩家已累積的好感度。
   // 只讀取資料，不改動總帳或聊天房間分數。
   Future<void> _openCreatorCharacterProfile(
-    BuildContext context,
-    Character character,
-  ) async {
+      BuildContext context,
+      Character character,
+      ) async {
     int? initialAffection;
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
@@ -2321,15 +2321,15 @@ class _CreatorOpenWorldsTabState extends State<_CreatorOpenWorldsTab> {
 
   Future<List<Map<String, dynamic>>> _fetch({bool force = false}) {
     return _cache.load<List<Map<String, dynamic>>>(_cacheKey, ProfileCacheService.worldsTtl, () async {
-    final result = await FirebaseFunctions.instanceFor(region: 'asia-east1')
-        .httpsCallable('worldPublicCatalog').call();
-    final raw = result.data;
-    if (raw is! Map || raw['worlds'] is! List) throw StateError('Invalid public catalog');
-    final entries = raw['worlds'] as List;
-    return entries.whereType<Map>().map((e) => Map<String, dynamic>.from(e))
-        .map((world) => <String, dynamic>{
-          for (final key in ['id', 'name', 'coverImage', 'shortPitch', 'tags', 'creatorId']) key: world[key],
-        }).toList();
+      final result = await FirebaseFunctions.instanceFor(region: 'asia-east1')
+          .httpsCallable('worldPublicCatalog').call();
+      final raw = result.data;
+      if (raw is! Map || raw['worlds'] is! List) throw StateError('Invalid public catalog');
+      final entries = raw['worlds'] as List;
+      return entries.whereType<Map>().map((e) => Map<String, dynamic>.from(e))
+          .map((world) => <String, dynamic>{
+        for (final key in ['id', 'name', 'coverImage', 'shortPitch', 'tags', 'creatorId', 'chatMessageCount']) key: world[key],
+      }).toList();
     }, force: force);
   }
 
@@ -2337,6 +2337,38 @@ class _CreatorOpenWorldsTabState extends State<_CreatorOpenWorldsTab> {
     final updated = _fetch(force: true);
     setState(() => _worldsFuture = updated);
     try { await updated; } catch (_) { /* 顯示於 FutureBuilder */ }
+  }
+
+  Widget _worldCover(String cover, ThemeData theme) {
+    Widget fallback({bool failed = false}) => ColoredBox(
+      color: theme.colorScheme.surfaceContainerHighest,
+      child: Center(child: Icon(
+        failed ? Icons.broken_image_outlined : Icons.image_outlined,
+        color: theme.colorScheme.onSurfaceVariant,
+      )),
+    );
+    if (cover.isEmpty) return fallback();
+    if (kIsWeb) {
+      return Image.network(
+        cover,
+        fit: BoxFit.cover,
+        frameBuilder: (_, child, frame, synchronous) =>
+        synchronous || frame != null ? child : fallback(),
+        errorBuilder: (_, __, ___) => fallback(failed: true),
+      );
+    }
+    // Keep the original decoded width for the large 16:9 cover.
+    // Resizing the disk cache does not reduce the first network download.
+    return CachedNetworkImage(
+      imageUrl: cover,
+      fit: BoxFit.cover,
+      memCacheWidth: 960,
+      maxWidthDiskCache: 960,
+      fadeInDuration: Duration.zero,
+      fadeOutDuration: Duration.zero,
+      placeholder: (_, __) => fallback(),
+      errorWidget: (_, __, ___) => fallback(failed: true),
+    );
   }
 
   @override
@@ -2365,7 +2397,7 @@ class _CreatorOpenWorldsTabState extends State<_CreatorOpenWorldsTab> {
           return RefreshIndicator(onRefresh: _refresh, child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             children: [const SizedBox(height: 40), Center(child: Text(l10n.creator_profile_no_open_worlds,
-              style: TextStyle(color: theme.colorScheme.onSurfaceVariant)))],
+                style: TextStyle(color: theme.colorScheme.onSurfaceVariant)))],
           ));
         }
         return RefreshIndicator(
@@ -2379,11 +2411,12 @@ class _CreatorOpenWorldsTabState extends State<_CreatorOpenWorldsTab> {
               final world = worlds[i];
               final worldId = (world['id'] ?? '').toString();
               final name = (world['name'] ?? l10n.creator_profile_unnamed_world).toString();
-              final cover = (world['coverImage'] ?? '').toString();
+              final cover = (world['coverImage'] ?? '').toString().trim();
               final pitch = (world['shortPitch'] ?? '').toString().trim();
               final tags = (world['tags'] is List)
                   ? (world['tags'] as List).map((tag) => tag.toString()).join(' · ') : '';
               return Card(
+                key: ValueKey('creator_world:$worldId'),
                 margin: const EdgeInsets.only(bottom: 14),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -2392,24 +2425,20 @@ class _CreatorOpenWorldsTabState extends State<_CreatorOpenWorldsTab> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     AspectRatio(
                       aspectRatio: 16 / 9,
-                      child: cover.isEmpty
-                          ? ColoredBox(color: theme.colorScheme.surfaceContainerHighest,
-                          child: const Center(child: Icon(Icons.image_outlined)))
-                          : CachedNetworkImage(
-                        imageUrl: cover,
-                        fit: BoxFit.cover,
-                        memCacheWidth: 960,
-                        placeholder: (_, __) => ColoredBox(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            child: const Center(child: CircularProgressIndicator(strokeWidth: 2))),
-                        errorWidget: (_, __, ___) => const Center(child: Icon(Icons.broken_image_outlined)),
-                      ),
+                      child: _worldCover(cover, theme),
                     ),
                     Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(name, maxLines: 2, overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.notoSerifTc(fontSize: 17, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 7),
+                        if (worldId.isNotEmpty)
+                          _CreatorWorldStats(
+                            key: ValueKey('creator_world_stats:$worldId'),
+                            worldId: worldId,
+                            catalogChatCount: world['chatMessageCount'],
+                          ),
                         if (pitch.isNotEmpty) ...[
                           const SizedBox(height: 7),
                           Text(pitch, maxLines: 2, overflow: TextOverflow.ellipsis,
@@ -2438,7 +2467,7 @@ class _CreatorOpenWorldsTabState extends State<_CreatorOpenWorldsTab> {
             // The cover uses 16:9. A fixed grid height can clip the title,
             // pitch and tags when cards grow wider or web text is enlarged.
             final cardWidth = (width - sideInset * 2 - (columns - 1) * 16) / columns;
-            final cardHeight = cardWidth * 9 / 16 + 190;
+            final cardHeight = cardWidth * 9 / 16 + 222;
             return GridView.builder(
               padding: EdgeInsets.fromLTRB(sideInset, 18, sideInset, 32),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -2452,6 +2481,94 @@ class _CreatorOpenWorldsTabState extends State<_CreatorOpenWorldsTab> {
               itemBuilder: worldCard,
             );
           }),
+        );
+      },
+    );
+  }
+}
+
+// Read only public counters. Each mounted card owns stable streams so that
+// changing theme or rebuilding the profile does not restart its subscriptions.
+class _CreatorWorldStats extends StatefulWidget {
+  const _CreatorWorldStats({super.key, required this.worldId,
+    required this.catalogChatCount});
+
+  final String worldId;
+  final dynamic catalogChatCount;
+
+  @override
+  State<_CreatorWorldStats> createState() => _CreatorWorldStatsState();
+}
+
+class _CreatorWorldStatsState extends State<_CreatorWorldStats> {
+  late Stream<DocumentSnapshot<Map<String, dynamic>>> _worldStream;
+  late Stream<DocumentSnapshot<Map<String, dynamic>>> _likesStream;
+
+  void _bindStreams() {
+    final artifact = FirebaseFirestore.instance
+        .collection('artifacts').doc(AppConfig.appId);
+    _worldStream = artifact.collection('public_worlds').doc(widget.worldId)
+        .snapshots(includeMetadataChanges: true);
+    _likesStream = artifact.collection('world_engagement').doc(widget.worldId)
+        .snapshots(includeMetadataChanges: true);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _bindStreams();
+  }
+
+  @override
+  void didUpdateWidget(covariant _CreatorWorldStats oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.worldId != widget.worldId) _bindStreams();
+  }
+
+  int? _validCount(dynamic value) =>
+      value is num && value.isFinite && value >= 0 ? value.toInt() : null;
+
+  Widget _counter(IconData icon, Color iconColor, int? count, ThemeData theme) {
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 14, color: iconColor),
+      const SizedBox(width: 4),
+      Text(count == null ? '—' : NumberFormat.decimalPattern().format(count),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
+              color: theme.colorScheme.onSurfaceVariant)),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: _worldStream,
+      builder: (context, worldSnapshot) {
+        final doc = worldSnapshot.data;
+        final data = doc?.data();
+        final unavailable = worldSnapshot.hasError ||
+            (doc != null && !doc.metadata.isFromCache &&
+                (!doc.exists || data?['isPublic'] != true || data?['status'] != 'public'));
+        // The catalog may omit the count (or be an older shared cache).
+        // Never read the private worlds collection or substitute an unknown zero.
+        final chatCount = unavailable ? null :
+        _validCount(data?['chatMessageCount']) ?? _validCount(widget.catalogChatCount);
+        return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: _likesStream,
+          builder: (context, likeSnapshot) {
+            final likeDoc = likeSnapshot.data;
+            final raw = likeDoc?.data()?['likesCount'];
+            final int? likes = unavailable || likeSnapshot.hasError || likeDoc == null ||
+                (!likeDoc.exists && likeDoc.metadata.isFromCache)
+                ? null : _validCount(raw) ?? (raw == null ? 0 : null);
+            return Wrap(spacing: 12, runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  _counter(Icons.chat_bubble_outline_rounded,
+                      theme.colorScheme.onSurfaceVariant, chatCount, theme),
+                  _counter(Icons.favorite_rounded,
+                      const Color(0xFFF29CB5), likes, theme),
+                ]);
+          },
         );
       },
     );
@@ -2497,32 +2614,32 @@ class _PublicProfileMomentStat extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-        int? count;
-        if (snapshot.hasData && !snapshot.hasError && charactersLoaded) {
-          count = snapshot.data!.docs.map((doc) => Moment.fromFirestore(doc))
-              .where((moment) => moment.isPublic == true &&
-                  (moment.isCreatorPost || visibleCharacterIds.contains(moment.authorId)))
-              .length;
-        }
-        final value = count == null ? '—' : count >= 1000000
-            ? '${(count / 1000000).toStringAsFixed(1)}M'
-            : count >= 1000 ? '${(count / 1000).toStringAsFixed(1)}K' : '$count';
-        return InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => DefaultTabController.of(context).animateTo(2),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(value, style: GoogleFonts.notoSerifTc(
-                color: theme.colorScheme.onSurface, fontSize: 18,
-                fontWeight: FontWeight.w700)),
-              const SizedBox(height: 3),
-              Text(l10n.profilePageTabMoments, maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.notoSerifTc(fontSize: 12,
+    int? count;
+    if (snapshot.hasData && !snapshot.hasError && charactersLoaded) {
+      count = snapshot.data!.docs.map((doc) => Moment.fromFirestore(doc))
+          .where((moment) => moment.isPublic == true &&
+          (moment.isCreatorPost || visibleCharacterIds.contains(moment.authorId)))
+          .length;
+    }
+    final value = count == null ? '—' : count >= 1000000
+        ? '${(count / 1000000).toStringAsFixed(1)}M'
+        : count >= 1000 ? '${(count / 1000).toStringAsFixed(1)}K' : '$count';
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => DefaultTabController.of(context).animateTo(2),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(value, style: GoogleFonts.notoSerifTc(
+              color: theme.colorScheme.onSurface, fontSize: 18,
+              fontWeight: FontWeight.w700)),
+          const SizedBox(height: 3),
+          Text(l10n.profilePageTabMoments, maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.notoSerifTc(fontSize: 12,
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.75))),
-            ]),
-          ),
-        );
+        ]),
+      ),
+    );
   }
 }

@@ -1,3 +1,4 @@
+import '../widgets/shiguang_guide.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
@@ -38,6 +39,8 @@ class WorldChatHeader extends StatelessWidget implements PreferredSizeWidget {
     required this.onBack,
     required this.onMenuTap,
     this.showBackButton = true,
+    this.guideEnabled = false,
+    this.guideRoomId,
   });
   final String worldName;
   final String modeId;
@@ -47,6 +50,8 @@ class WorldChatHeader extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onBack;
   final VoidCallback onMenuTap;
   final bool showBackButton;
+  final bool guideEnabled;
+  final String? guideRoomId;
 
   @override
   Size get preferredSize => const Size.fromHeight(62);
@@ -100,7 +105,7 @@ class WorldChatHeader extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
             const SizedBox(width: 3),
-            PopupMenuButton<String>(
+            GuideAnchor(topic: GuideTopic.world, enabled: guideEnabled, roomId: guideRoomId, child: PopupMenuButton<String>(
               tooltip: l10n.world_chat_mode_tooltip1,
               initialValue: modeId,
               onSelected: onModeSelected,
@@ -120,7 +125,7 @@ class WorldChatHeader extends StatelessWidget implements PreferredSizeWidget {
                     Text(_localizedWorldModeLabel(l10n, modeId), style: GoogleFonts.notoSerifTc(fontSize: 10.5, color: onSurface)),
                     Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: primary),
                   ])),
-            ),
+            )),
             IconButton(
               onPressed: onMenuTap, tooltip: l10n.world_chat_menu1,
               padding: EdgeInsets.zero,

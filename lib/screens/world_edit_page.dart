@@ -1,3 +1,5 @@
+import '../widgets/shiguang_guide.dart';
+import '../widgets/creation_image_size_hint.dart';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -522,12 +524,14 @@ class _WorldEditPageState extends State<WorldEditPage>
     children: [
       _field(_name, AppLocalizations.of(context)!.world_edit_world_name1, max: 60),
       Text(AppLocalizations.of(context)!.world_edit_world_images1),
+      const CreationImageSizeHint(ratio: '4:3', pixels: '1200 × 900'),
       const SizedBox(height: 10),
       GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3,
+          childAspectRatio: 4 / 3,
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
         ),
@@ -546,12 +550,12 @@ class _WorldEditPageState extends State<WorldEditPage>
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: img.file == null
-                      ? Image.network(img.url, fit: BoxFit.cover,
+                      ? Image.network(img.url, fit: BoxFit.contain,
                       errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined))
                       : FutureBuilder<Uint8List>(
                     future: img.file!.readAsBytes(),
                     builder: (_, snap) => snap.hasData
-                        ? Image.memory(snap.data!, fit: BoxFit.cover)
+                        ? Image.memory(snap.data!, fit: BoxFit.contain)
                         : const Center(child: CircularProgressIndicator()),
                   ),
                 )),
@@ -815,6 +819,7 @@ class _WorldEditPageState extends State<WorldEditPage>
             onPressed: _busy ? null : _exit,
           ),
           title: Text(AppLocalizations.of(context)!.world_edit_create_world1),
+          actions: [GuideButton(topic: GuideTopic.worldCreate, automatic: !_loading && _worldId == null && _draftId == null)],
           bottom: (kIsWeb && MediaQuery.sizeOf(context).width >= 900) ? null : TabBar(
             controller: _tabs,
             tabs: [
@@ -1094,6 +1099,7 @@ class _WorldPersonEditorState extends State<_WorldPersonEditor> {
               icon: const Icon(Icons.add_photo_alternate_outlined),
               label: Text(AppLocalizations.of(context)!.world_edit_upload_photo1),
             )),
+            const Center(child: CreationImageSizeHint(ratio: '1:1', pixels: '1080 × 1080')),
             const SizedBox(height: 16),
             field('name', AppLocalizations.of(context)!.world_edit_name1, max: 60),
             field('gender', AppLocalizations.of(context)!.world_edit_gender1, max: 80),
@@ -1189,6 +1195,10 @@ class _WorldAvatarCropPageState extends State<_WorldAvatarCropPage> {
       body: SafeArea(
         child: Column(
           children: [
+            CreationImageSizeHint(
+              ratio: widget.aspectRatio == 1 ? '1:1' : '4:3',
+              pixels: widget.aspectRatio == 1 ? '1080 × 1080' : '1200 × 900',
+            ),
             Expanded(
               child: Center(
                 child: LayoutBuilder(

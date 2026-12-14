@@ -211,8 +211,44 @@ class _CreatorAccessGate extends StatelessWidget {
   }
 }
 
-class _OfficialCreatorStatsPage extends StatelessWidget {
+class _OfficialCreatorStatsPage extends StatefulWidget {
   const _OfficialCreatorStatsPage();
+  @override
+  State<_OfficialCreatorStatsPage> createState() => _OfficialCreatorStatsPageState();
+}
+
+class _OfficialCreatorStatsPageState extends State<_OfficialCreatorStatsPage> {
+  String? _countKey;
+  Future<Map<String, int>>? _countFuture;
+
+  Future<Map<String, int>> _fetchUniqueCounts(List<String> ids) async {
+    final result = <String, int>{};
+    final functions = FirebaseFunctions.instanceFor(region: 'us-central1');
+    for (var offset = 0; offset < ids.length; offset += 50) {
+      final batch = ids.skip(offset).take(50).toList();
+      final reply = await functions.httpsCallable('getCreatorUniquePlayersV1')
+          .call({'characterIds': batch});
+      final data = reply.data;
+      if (data is! Map || data['counts'] is! Map) throw StateError('Invalid creator stats');
+      final counts = data['counts'] as Map;
+      for (final id in batch) {
+        final count = counts[id];
+        if (count is! num || count < 0) throw StateError('Missing creator count');
+        result[id] = count.toInt();
+      }
+    }
+    return result;
+  }
+
+  Future<Map<String, int>> _countsFor(String uid, List<String> ids) {
+    final sorted = [...ids]..sort();
+    final key = jsonEncode([uid, sorted]);
+    if (_countKey != key || _countFuture == null) {
+      _countKey = key;
+      _countFuture = _fetchUniqueCounts(sorted);
+    }
+    return _countFuture!;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +256,10 @@ class _OfficialCreatorStatsPage extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context)!.official_studio_text_0121,
-          style: GoogleFonts.notoSerifTc(fontWeight: FontWeight.w600))),
+          style: GoogleFonts.notoSerifTc(fontWeight: FontWeight.w600)), actions: [
+        IconButton(onPressed: () => setState(() { _countFuture = null; _countKey = null; }),
+          icon: const Icon(Icons.refresh)),
+      ]),
       body: _CreatorAccessGate(child: uid == null
           ? Center(child: Text(AppLocalizations.of(context)!.official_studio_text_0021))
           : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -271,13 +310,36 @@ class _OfficialCreatorStatsPage extends StatelessWidget {
             if (sorted.isEmpty)
               Padding(padding: EdgeInsets.symmetric(vertical: 24),
                   child: Text(AppLocalizations.of(context)!.official_studio_text_0341)),
-            for (final character in sorted)
-              Card(child: ListTile(
-                leading: _StudioAvatar(url: _studioCharacterImage(character.data()), size: 48),
-                title: Text((character.data()['name'] ?? AppLocalizations.of(context)!.official_studio_text_0351).toString()),
-                subtitle: Text(AppLocalizations.of(context)!.official_studio_text_0361),
-                trailing: Text('${character.data()['playCount'] is num ? (character.data()['playCount'] as num).toInt() : 0}'),
-              )),
+            if (sorted.isNotEmpty)
+              FutureBuilder<Map<String, int>>(
+                key: ValueKey(jsonEncode([uid, (sorted.map((c) => c.id).toList()..sort())])),
+                future: _countsFor(uid, sorted.map((c) => c.id).toList()),
+                builder: (context, countSnap) {
+                  final l10n = AppLocalizations.of(context)!;
+                  return Column(children: [
+                    for (final character in sorted)
+                      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
+                        Row(children: [
+                          _StudioAvatar(url: _studioCharacterImage(character.data()), size: 48),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text((character.data()['name'] ?? l10n.official_studio_text_0351).toString(),
+                            style: theme.textTheme.titleMedium)),
+                        ]),
+                        const SizedBox(height: 8),
+                        Row(children: [Expanded(child: Text(l10n.official_studio_text_0361)),
+                          Text('${character.data()['playCount'] is num ? (character.data()['playCount'] as num).toInt() : 0}')]),
+                        const SizedBox(height: 6),
+                        Row(children: [Expanded(child: Text(l10n.creator_unique_players_v1,
+                          style: TextStyle(color: theme.colorScheme.primary))),
+                          Text(countSnap.connectionState == ConnectionState.waiting ? '…' :
+                            countSnap.hasError ? '—' : '${countSnap.data?[character.id] ?? '—'}',
+                            style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w600))]),
+                      ]))),
+                    if (countSnap.hasError) Text(l10n.official_studio_text_0321),
+                    Text(l10n.creator_unique_players_scope_v1, style: theme.textTheme.bodySmall),
+                  ]);
+                },
+              ),
             const SizedBox(height: 12),
             Text(AppLocalizations.of(context)!.official_studio_text_0371,
                 style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),

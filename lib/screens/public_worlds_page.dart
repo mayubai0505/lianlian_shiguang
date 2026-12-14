@@ -1,3 +1,4 @@
+import '../widgets/web_catalog_image.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -54,6 +55,8 @@ class PublicWorldsPage extends StatefulWidget {
 class _PublicWorldsPageState extends State<PublicWorldsPage> with WidgetsBindingObserver {
   Timer? _countRefreshTimer;
   bool _refreshInProgress = false;
+  int _loadRevision = 0;
+  bool _initialSettled = false;
   // Keep the visible catalog mounted while silent refreshes replace the Future.
   List<Map<String, dynamic>>? _lastLoadedWorlds;
 
@@ -78,13 +81,24 @@ class _PublicWorldsPageState extends State<PublicWorldsPage> with WidgetsBinding
   }
 
   Future<void> _refreshSilently() async {
-    if (!mounted || _refreshInProgress) return;
+    if (!mounted || _refreshInProgress || !_initialSettled) return;
+    if (kIsWeb && ModalRoute.of(context)?.isCurrent == false) return;
     _refreshInProgress = true;
+    final revision = ++_loadRevision;
     try {
       final worlds = await _load();
-      if (mounted) setState(() {
-        _lastLoadedWorlds = worlds;
-        _future = Future.value(worlds);
+      if (mounted && revision == _loadRevision) setState(() {
+        final previous = _lastLoadedWorlds;
+        // Update actual server metadata without reshuffling the current view.
+        final byId = {for (final world in worlds) world['id'].toString(): world};
+        final next = kIsWeb && previous != null ? [
+          for (final world in previous)
+            if (byId.containsKey(world['id'].toString()))
+              byId.remove(world['id'].toString())!,
+          ...byId.values,
+        ] : worlds;
+        _lastLoadedWorlds = next;
+        _future = Future.value(next);
       });
     } catch (error) {
       debugPrint('世界聊天次數背景同步略過：$error');
@@ -93,7 +107,16 @@ class _PublicWorldsPageState extends State<PublicWorldsPage> with WidgetsBinding
     }
   }
   // 每次建立列表頁都讀取最新的公開世界，避免沿用舊的公開/私人狀態。
-  late Future<List<Map<String,dynamic>>> _future = _load();
+  late Future<List<Map<String,dynamic>>> _future = _loadInitial();
+
+  Future<List<Map<String,dynamic>>> _loadInitial() async {
+    try {
+      return await _load();
+    } finally {
+      _initialSettled = true;
+    }
+  }
+
   void _openSearchPage() async {
     final worlds = await _future;
     if (!mounted) return;
@@ -113,9 +136,19 @@ class _PublicWorldsPageState extends State<PublicWorldsPage> with WidgetsBinding
     return worlds;
   }
   Future<void> _refresh() async {
+    if (_refreshInProgress) return;
+    _refreshInProgress = true;
+    final revision = ++_loadRevision;
     final next = _load();
     setState(() => _future = next);
-    await next;
+    try {
+      final loaded = await next;
+      if (mounted && revision == _loadRevision) _lastLoadedWorlds = loaded;
+    } catch (error) {
+      debugPrint('世界目錄更新失敗：$error');
+    } finally {
+      _refreshInProgress = false;
+    }
   }
   @override
   Widget build(BuildContext context) {
@@ -161,11 +194,17 @@ class _PublicWorldsPageState extends State<PublicWorldsPage> with WidgetsBinding
         }
         return RefreshIndicator(onRefresh:_refresh,child:ListView.builder(
             key: const PageStorageKey<String>('public_worlds_mobile_scroll'),
+            cacheExtent: kIsWeb ? 850 : null,
+            findChildIndexCallback: !kIsWeb ? null : (key) {
+              if (key is! ValueKey<String>) return null;
+              final i = visibleWorlds.indexWhere((w) => (w['id'] ?? '').toString() == key.value);
+              return i < 0 ? null : i;
+            },
             padding:const EdgeInsets.all(12),itemCount:visibleWorlds.length,itemBuilder:(context,index){
           final w=visibleWorlds[index], id=(w['id']??'').toString();
           final cover=(w['coverImage']??'').toString();
           final tags=(w['tags'] as List? ?? []).map((v)=>v.toString()).join(' · ');
-          return Center(child: ConstrainedBox(
+          return Center(key: kIsWeb && id.isNotEmpty ? ValueKey(id) : null, child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
               child: Card(clipBehavior:Clip.antiAlias,margin:const EdgeInsets.only(bottom:12),child:InkWell(
                   onTap:id.isEmpty?null:() async {
@@ -175,7 +214,8 @@ class _PublicWorldsPageState extends State<PublicWorldsPage> with WidgetsBinding
                   child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
                     if(cover.isNotEmpty) SizedBox(height: isLandscape ? 200 : 260, child:Stack(
                         fit: StackFit.expand, children: [
-                      CachedNetworkImage(imageUrl:cover,fit:BoxFit.cover,
+                      if (kIsWeb) WebCatalogImage(url: cover, fit: BoxFit.cover)
+                      else CachedNetworkImage(imageUrl:cover,fit:BoxFit.cover,
                           memCacheWidth:1000,placeholder:(_,__) => const Center(child:CircularProgressIndicator(strokeWidth:2)),
                           errorWidget:(_,__,___)=>const Center(child:Icon(Icons.public))),
                       _worldPlayBadge(w['playCount']),
@@ -213,6 +253,12 @@ class _PublicWorldsPageState extends State<PublicWorldsPage> with WidgetsBinding
           constraints: const BoxConstraints(maxWidth: 1180),
           child: GridView.builder(
             key: const PageStorageKey<String>('public_worlds_desktop_scroll'),
+            cacheExtent: 850,
+            findChildIndexCallback: (key) {
+              if (key is! ValueKey<String>) return null;
+              final i = worlds.indexWhere((w) => (w['id'] ?? '').toString() == key.value);
+              return i < 0 ? null : i;
+            },
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
             physics: const AlwaysScrollableScrollPhysics(),
             itemCount: worlds.length,
@@ -229,6 +275,7 @@ class _PublicWorldsPageState extends State<PublicWorldsPage> with WidgetsBinding
               final tags = (world['tags'] as List? ?? [])
                   .map((v) => v.toString()).join(' · ');
               return Card(
+                key: id.isNotEmpty ? ValueKey(id) : null,
                 margin: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,
                 shape: RoundedRectangleBorder(
@@ -251,15 +298,7 @@ class _PublicWorldsPageState extends State<PublicWorldsPage> with WidgetsBinding
                           fit: StackFit.expand,
                           children: [
                             if (cover.isNotEmpty)
-                              CachedNetworkImage(
-                                imageUrl: cover,
-                                fit: BoxFit.cover,
-                                memCacheWidth: 960,
-                                placeholder: (_, __) => const Center(
-                                  child: CircularProgressIndicator(strokeWidth: 2)),
-                                errorWidget: (_, __, ___) =>
-                                    const Center(child: Icon(Icons.public)),
-                              )
+                              WebCatalogImage(url: cover, fit: BoxFit.cover)
                             else
                               ColoredBox(
                                 color: Theme.of(context).colorScheme.surfaceContainerHighest,

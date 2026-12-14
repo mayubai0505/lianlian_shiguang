@@ -56,7 +56,9 @@ function classifyProviderFailure(error, signal) {
   const classification = (allowFallback, reason) => ({allowFallback, reason, statusCode:status});
   if (isCancelled(error, signal)) return classification(false, 'cancelled');
   if (!error) return classification(false, 'unclassified_error');
-  if (isSafetyFailure(error)) return classification(false, 'provider_content_filtered');
+  const {explicitRefusal,explicitOperational403} = require('./provider_failure_details');
+  if (isSafetyFailure(error) || explicitRefusal(error)) return classification(false, 'provider_content_filtered');
+  if (status === 403 && explicitOperational403(error)) return classification(true, 'provider_access_or_quota');
   if (['unauthenticated','permission-denied','invalid-argument','failed-precondition',
     'already-exists','not-found','resource-exhausted','INSUFFICIENT_FLOWERS',
     'REQUEST_ALREADY_COMPLETED','REQUEST_IN_PROGRESS','AI_BUDGET_EXHAUSTED',

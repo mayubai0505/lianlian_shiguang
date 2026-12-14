@@ -27,7 +27,32 @@ class _CreatorSceneEditPageState extends State<CreatorSceneEditPage> {
   late final TextEditingController _descriptionController;
   late final TextEditingController _openingController;
 
+  // CREATOR_SCENE_BACKGROUND_V1: never put private text in public scene documents.
+  late final TextEditingController _backgroundController;
+  bool _backgroundReady = false;
+  bool _backgroundLoadFailed = false;
   bool _isSaving = false;
+
+  DocumentReference<Map<String, dynamic>> _backgroundRef(String sceneId) =>
+      widget.characterRef.collection('scene_backgrounds').doc(sceneId);
+
+  Future<void> _loadBackground() async {
+    if (!widget.isEditing) {
+      _backgroundReady = true;
+      return;
+    }
+    if (mounted) setState(() { _backgroundReady = false; _backgroundLoadFailed = false; });
+    try {
+      final snap = await _backgroundRef(widget.sceneDoc!.id)
+          .get(const GetOptions(source: Source.server));
+      if (!mounted) return;
+      _backgroundController.text = (snap.data()?['background'] ?? '').toString();
+      setState(() => _backgroundReady = true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _backgroundLoadFailed = true);
+    }
+  }
 
   @override
   void initState() {
@@ -44,6 +69,8 @@ class _CreatorSceneEditPageState extends State<CreatorSceneEditPage> {
     _openingController = TextEditingController(
       text: (data['opening'] ?? '').toString(),
     );
+    _backgroundController = TextEditingController();
+    _loadBackground();
   }
 
   @override
@@ -51,16 +78,22 @@ class _CreatorSceneEditPageState extends State<CreatorSceneEditPage> {
     _titleController.dispose();
     _descriptionController.dispose();
     _openingController.dispose();
+    _backgroundController.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context)!;
-    if (_isSaving) return;
+    if (_isSaving || !_backgroundReady) return;
 
     final title = _titleController.text.trim();
     final description = _descriptionController.text.trim();
     final opening = _openingController.text.trim();
+    final background = _backgroundController.text.trim();
+    if (background.runes.length > 6000) {
+      _showMessage(l10n.creator_scene_background_too_long);
+      return;
+    }
 
     if (title.isEmpty) {
       _showMessage(l10n.creator_scene_edit_error_title_required);
@@ -84,25 +117,21 @@ class _CreatorSceneEditPageState extends State<CreatorSceneEditPage> {
     });
 
     try {
-      if (widget.isEditing) {
-        await widget.sceneDoc!.reference.set(
-          {
-            'title': title,
-            'description': description,
-            'opening': opening,
-            'updatedAt': FieldValue.serverTimestamp(),
-          },
-          SetOptions(merge: true),
-        );
-      } else {
-        await widget.characterRef.collection('scenes').add({
-          'title': title,
-          'description': description,
-          'opening': opening,
-          'createdAt': FieldValue.serverTimestamp(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-      }
+      final sceneRef = widget.sceneDoc?.reference ??
+          widget.characterRef.collection('scenes').doc();
+      final batch = FirebaseFirestore.instance.batch();
+      batch.set(sceneRef, <String, dynamic>{
+        'title': title,
+        'description': description,
+        'opening': opening,
+        if (!widget.isEditing) 'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      batch.set(_backgroundRef(sceneRef.id), <String, dynamic>{
+        'background': background,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      await batch.commit();
 
       if (!mounted) return;
       Navigator.pop(context);
@@ -262,6 +291,28 @@ class _CreatorSceneEditPageState extends State<CreatorSceneEditPage> {
                 maxLength: 1200,
               ),
               const SizedBox(height: 18),
+              if (_backgroundReady)
+                _buildField(
+                  theme: theme,
+                  label: l10n.creator_scene_background_label,
+                  hint: l10n.creator_scene_background_hint,
+                  controller: _backgroundController,
+                  minLines: 6,
+                  maxLines: 12,
+                  maxLength: 6000,
+                )
+              else if (_backgroundLoadFailed)
+                TextButton.icon(
+                  onPressed: _loadBackground,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l10n.creator_scene_background_retry),
+                )
+              else
+                const Center(child: CircularProgressIndicator()),
+              const SizedBox(height: 8),
+              Text(l10n.creator_scene_background_note,
+                style: GoogleFonts.notoSerifTc(fontSize: 12, height: 1.6)),
+              const SizedBox(height: 18),
               _buildField(
                 theme: theme,
                 label: l10n.creator_scene_edit_opening_label,
@@ -292,7 +343,7 @@ class _CreatorSceneEditPageState extends State<CreatorSceneEditPage> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: _isSaving ? null : _save,
+                  onPressed: (_isSaving || !_backgroundReady) ? null : _save,
                   style: FilledButton.styleFrom(
                     backgroundColor: primary,
                     foregroundColor: theme.colorScheme.onPrimary,

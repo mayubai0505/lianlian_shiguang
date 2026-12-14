@@ -26,6 +26,7 @@ async function savePlayerMemoryIfNeeded({
   sourceTimestamp = null,
   sourceHashes = {},
   storyRollbackRevision=0,
+  onScopeSkip,
   abortController,
 }) {
   if (!userId || !characterId) {
@@ -46,7 +47,11 @@ async function savePlayerMemoryIfNeeded({
     appId: safeAppId, userId, characterId, sessionId: safeSessionId,
     requestedProfileId: playerProfileId, userData: ownerData, requireStableBinding: true,
   });
-  if (!safeProfileId) return null;
+  // LLSG_PROFILE_BINDING_CONSISTENCY_V1: preserve null return contract for other callers.
+  if (!safeProfileId) {
+    if (typeof onScopeSkip === 'function') onScopeSkip('MEMORY_PROFILE_BINDING_UNRESOLVED');
+    return null;
+  }
   const knownProfiles = Array.isArray(ownerData.profiles) ? ownerData.profiles : [];
   const boundProfile = knownProfiles.find(item => item &&
     String(item.id || '').trim() === String(safeProfileId || '').trim());

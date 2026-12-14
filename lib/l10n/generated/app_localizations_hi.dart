@@ -14673,4 +14673,308 @@ class AppLocalizationsHi extends AppLocalizations {
   String worldScreenshotShareFailed(String error) {
     return 'स्क्रीनशॉट शेयर नहीं किया जा सका: $error';
   }
+
+  @override
+  String get creator_unique_players_v1 => 'अद्वितीय खिलाड़ी';
+
+  @override
+  String get creator_unique_players_scope_v1 =>
+      'ट्रैकिंग शुरू होने के बाद सफल चैट वाले अलग-अलग खातों की गिनती, निर्माता और पुराने डेटा को छोड़कर।';
+
+  @override
+  String get creator_scene_background_label => 'कहानी की पृष्ठभूमि (वैकल्पिक)';
+
+  @override
+  String get creator_scene_background_hint =>
+      'इस दृश्य की समयरेखा, पिछली घटनाएँ, रिश्ते और आगे के संकेत लिखें।';
+
+  @override
+  String get creator_scene_background_note =>
+      'निर्माता संपादित करते हैं और AI उपयोग करता है। खिलाड़ियों को सीधे नहीं दिखाया जाता। कहानी में विवरण सामने आ सकते हैं; वास्तविक निजी या गोपनीय जानकारी न डालें।';
+
+  @override
+  String get creator_scene_background_retry =>
+      'पृष्ठभूमि लोड नहीं हुई। फिर प्रयास करें।';
+
+  @override
+  String get creator_scene_background_too_long => 'अधिकतम 6,000 अक्षर।';
+
+  @override
+  String get shiguang_guide_title => 'Shiguang मार्गदर्शिका';
+
+  @override
+  String get shiguang_guide_view => 'मार्गदर्शिका देखें';
+
+  @override
+  String get shiguang_guide_skip => 'छोड़ें';
+
+  @override
+  String get shiguang_guide_back => 'पीछे';
+
+  @override
+  String get shiguang_guide_next => 'अगला';
+
+  @override
+  String get shiguang_guide_done => 'पूरा';
+
+  @override
+  String get shiguang_guide_library_intro =>
+      'प्रगति मिटाए बिना किसी सुविधा की मार्गदर्शिका फिर देखने के लिए उसे चुनें।';
+
+  @override
+  String shiguang_guide_step_count(int count) {
+    return '$count चरण';
+  }
+
+  @override
+  String get shiguang_guide_notice_title => 'Shiguang मार्गदर्शिका आ गई है!';
+
+  @override
+  String get shiguang_guide_notice_body =>
+      'सेटिंग में किसी भी समय हर सुविधा की मार्गदर्शिका देखें।';
+
+  @override
+  String get shiguang_guide_notice_dismiss => 'समझ गया';
+
+  @override
+  String get shiguang_guide_notice_open => 'मार्गदर्शिका खोलें';
+
+  @override
+  String get shiguang_guide_topic_home => 'होम और खोज';
+
+  @override
+  String get shiguang_guide_topic_chat => 'किरदार चैट';
+
+  @override
+  String get shiguang_guide_topic_chatSettings => 'चैट सेटिंग और यादें';
+
+  @override
+  String get shiguang_guide_topic_world => 'खुली दुनिया';
+
+  @override
+  String get shiguang_guide_topic_agreement => 'Shiguang वादे';
+
+  @override
+  String get shiguang_guide_topic_affection => 'लगाव';
+
+  @override
+  String get shiguang_guide_topic_moments => 'पलों की दीवार';
+
+  @override
+  String get shiguang_guide_topic_event => 'इवेंट';
+
+  @override
+  String get shiguang_guide_topic_shop => 'इवेंट दुकान';
+
+  @override
+  String get shiguang_guide_topic_character => 'किरदार निर्माण';
+
+  @override
+  String get shiguang_guide_topic_worldCreate => 'दुनिया निर्माण';
+
+  @override
+  String get shiguang_guide_topic_profile => 'प्रोफ़ाइल और संग्रह';
+
+  @override
+  String get shiguang_guide_step_1_title => 'पसंदीदा किरदार खोजें';
+
+  @override
+  String get shiguang_guide_step_1_body =>
+      'सुझावों और मुलाक़ातों में किरदार खोजें,कृतियाँ ढूँढें या सहेजें। खुली दुनिया की अपनी पृष्ठभूमि और कई किरदार होते हैं।';
+
+  @override
+  String get shiguang_guide_step_2_title => 'रोज़ के फूल और सूचनाएँ';
+
+  @override
+  String get shiguang_guide_step_2_body =>
+      'दैनिक कार्य, लॉगिन पुरस्कार और डाकपेटी देखें। इवेंट और घोषणाओं में सीमित समय की खबरें हो सकती हैं।';
+
+  @override
+  String get shiguang_guide_step_3_title => 'चैट मोड बदलें';
+
+  @override
+  String get shiguang_guide_step_3_body =>
+      'मौजूदा मोड के पास तीर दबाकर बातचीत, कहानी, इमर्सिव और अनुनाद चुनें। फूलों की लागत मेनू में देखें।';
+
+  @override
+  String get shiguang_guide_step_4_title => 'फिर बनाएँ या आगे बढ़ें';
+
+  @override
+  String get shiguang_guide_step_4_body =>
+      'फिर बनाएँ पिछला AI उत्तर दोबारा लिखता है; आगे बढ़ें कहानी जारी रखता है। पहले लागत और मुफ़्त उपयोग की संख्या देखें।';
+
+  @override
+  String get shiguang_guide_step_5_title => 'संदेश प्रबंधित करें';
+
+  @override
+  String get shiguang_guide_step_5_body =>
+      'संदेश को देर तक दबाएँ या वेब मेनू खोलकर संपादन, हटाना या साझा करना चुनें। हटाने से कहानी प्रभावित हो सकती है।';
+
+  @override
+  String get shiguang_guide_step_6_title => 'और चैट टूल';
+
+  @override
+  String get shiguang_guide_step_6_body =>
+      'ऊपरी मेनू और इनपुट टूलबॉक्स में इतिहास, यादें, खिलाड़ी का परिचय और स्थिति हैं। सेटिंग से मार्गदर्शिका फिर देखें।';
+
+  @override
+  String get shiguang_guide_step_7_title => 'आपका परिचय';
+
+  @override
+  String get shiguang_guide_step_7_body =>
+      'चैट टूल से नाम, पहचान और विवरण वाला परिचय चुनें। हर चैट कक्ष में अलग सेटिंग हो सकती है।';
+
+  @override
+  String get shiguang_guide_step_8_title => 'स्थिति और यादें';
+
+  @override
+  String get shiguang_guide_step_8_body =>
+      'ज़रूरत के अनुसार खिलाड़ी की स्थिति के फ़ील्ड चालू करें। रचनाकार के फ़ील्ड कृति पर निर्भर हैं। यादें और सारांश कहानी जोड़ते हैं, पर AI से गलती हो सकती है।';
+
+  @override
+  String get shiguang_guide_step_9_title => 'दुनिया के चार मोड';
+
+  @override
+  String get shiguang_guide_step_9_body =>
+      'ऊपर के तीर से कहानी, तल्लीनता, अनुनाद या बातचीत चुनें। लागत मेनू में देखें।';
+
+  @override
+  String get shiguang_guide_step_10_title => 'किरदारों से बातचीत';
+
+  @override
+  String get shiguang_guide_step_10_body =>
+      'दुनिया के नियमों के अनुसार मुख्य किरदारों और NPC से बातचीत करें। किससे बात कर रहे हैं और कहाँ जा रहे हैं, साफ़ लिखें।';
+
+  @override
+  String get shiguang_guide_step_11_title => 'कहानी का समय और स्थिति';
+
+  @override
+  String get shiguang_guide_step_11_body =>
+      '“अगली सुबह” जैसे स्पष्ट समय का उपयोग करें। रचनाकार स्थिति तय कर सकता है; विसंगति को संदर्भ सहित रिपोर्ट करें।';
+
+  @override
+  String get shiguang_guide_step_12_title => 'दुनिया की यादें और चैट';
+
+  @override
+  String get shiguang_guide_step_12_body =>
+      'ऊपरी मेनू में सारांश, रिश्ते, यादें और इतिहास हैं। फिर बनाएँ और आगे बढ़ें इनपुट के पास हैं।';
+
+  @override
+  String get shiguang_guide_step_13_title => 'Shiguang वादे';
+
+  @override
+  String get shiguang_guide_step_13_body =>
+      'समर्थित किरदारों और मोड में कॉल या रोज़मर्रा के अनुरोध तय करें। स्क्रीन पर समय और विवरण की पुष्टि करें।';
+
+  @override
+  String get shiguang_guide_step_14_title => 'कॉल और सूचनाएँ';
+
+  @override
+  String get shiguang_guide_step_14_body =>
+      'कॉल और सूचना की अनुमतियाँ जाँचें। उपलब्धता डिवाइस, सिस्टम और किरदार पर निर्भर है। छूटी कॉल का इतिहास देखें।';
+
+  @override
+  String get shiguang_guide_step_15_title => 'लगाव और विशेष पुरस्कार';
+
+  @override
+  String get shiguang_guide_step_15_body =>
+      'चैट के ऊपर लगाव देखें। बातचीत और कृति की सेटिंग से विशेष चित्र खुल सकते हैं, जिन्हें किरदार मेनू में देखें।';
+
+  @override
+  String get shiguang_guide_step_16_title => 'पलों की दीवार';
+
+  @override
+  String get shiguang_guide_step_16_body =>
+      'सार्वजनिक बातचीत और किरदार पोस्ट खोजें, सहेजें और उपलब्ध विकल्पों से प्रतिक्रिया दें।';
+
+  @override
+  String get shiguang_guide_step_17_title => 'साझा करने से पहले जाँचें';
+
+  @override
+  String get shiguang_guide_step_17_body =>
+      'पोस्ट करने से पहले चुने संदेश और उनकी दृश्यता जाँचें। निजी जानकारी या निजी संदेश साझा न करें।';
+
+  @override
+  String get shiguang_guide_step_18_title => 'इवेंट की अवधि';
+
+  @override
+  String get shiguang_guide_step_18_body =>
+      'अवधि और नियम देखें। कार्य और वस्तु बदलने की अंतिम तिथि अलग हो सकती है; इवेंट घोषणा का पालन करें।';
+
+  @override
+  String get shiguang_guide_step_19_title => 'चेक-इन और कार्य';
+
+  @override
+  String get shiguang_guide_step_19_body =>
+      'चेक-इन या कार्य उपलब्ध हों तो शर्तें पूरी करके पुरस्कार लें। रीसेट और मान्य उपयोग इवेंट नियमों के अनुसार हैं।';
+
+  @override
+  String get shiguang_guide_step_20_title => 'इवेंट मुद्रा और दुकान';
+
+  @override
+  String get shiguang_guide_step_20_body =>
+      'इवेंट मुद्रा सामान्य फूलों से अलग हो सकती है। दुकान उपलब्ध हो तो कीमत और बदलने की सीमा देखें।';
+
+  @override
+  String get shiguang_guide_step_21_title => 'विशेष वस्तुएँ प्राप्त करें';
+
+  @override
+  String get shiguang_guide_step_21_body =>
+      'पुष्टि से पहले शेष राशि, कीमत, सीमा और अंतिम तिथि देखें। उपयोग वस्तु के प्रकार पर निर्भर है।';
+
+  @override
+  String get shiguang_guide_step_22_title => 'किरदार बनाएँ';
+
+  @override
+  String get shiguang_guide_step_22_body =>
+      'परिचय, व्यक्तित्व, पृष्ठभूमि, कहानी की शुरुआत और पहली पंक्ति तय करें। स्पष्ट विवरण से निरंतरता बनी रहती है।';
+
+  @override
+  String get shiguang_guide_step_23_title => 'उत्तर का प्रारूप बदलें';
+
+  @override
+  String get shiguang_guide_step_23_body =>
+      'स्थायी स्थिति फ़ील्ड और दिखाने की शर्तें तय करें। कई किरदारों के विचार प्रति किरदार एक पंक्ति या अपने प्रारूप में लिखे जा सकते हैं।';
+
+  @override
+  String get shiguang_guide_step_24_title => 'प्रकाशित करने से पहले जाँचें';
+
+  @override
+  String get shiguang_guide_step_24_body =>
+      'टेस्ट चैट से शैली और सेटिंग जाँचें, फिर सहेजें या प्रकाशित करें। केवल मौलिक कृतियाँ और अधिकृत सामग्री प्रकाशित करें।';
+
+  @override
+  String get shiguang_guide_step_25_title => 'दुनिया के नियम तय करें';
+
+  @override
+  String get shiguang_guide_step_25_body =>
+      'काल, नियम और कहानी की पृष्ठभूमि बताएँ। सार्वजनिक परिचय और पूरे विश्व की सेटिंग के उद्देश्य अलग हैं।';
+
+  @override
+  String get shiguang_guide_step_26_title => 'किरदार और NPC';
+
+  @override
+  String get shiguang_guide_step_26_body =>
+      'किरदार टैब में मुख्य किरदार और NPC बनाएँ। भ्रम से बचने के लिए नाम, व्यक्तित्व और संबंध स्पष्ट करें।';
+
+  @override
+  String get shiguang_guide_step_27_title => 'कहानी, रहस्य और स्थिति';
+
+  @override
+  String get shiguang_guide_step_27_body =>
+      'शुरुआत, पहली पंक्ति, स्थिति और गुप्त अध्याय तय करें। शर्त वाले रहस्य सार्वजनिक परिचय में न डालें। प्रकाशित करने से पहले सामग्री और दृश्यता जाँचें।';
+
+  @override
+  String get shiguang_guide_step_28_title => 'सजावट और संग्रह';
+
+  @override
+  String get shiguang_guide_step_28_body =>
+      'प्रोफ़ाइल और सेटिंग से परिचय, थीम और मिली सजावट प्रबंधित करें। चैट पृष्ठभूमि और संग्रह के अलग विकल्प हैं।';
+
+  @override
+  String get shiguang_guide_step_29_title => 'मार्गदर्शिका फिर देखें';
+
+  @override
+  String get shiguang_guide_step_29_body =>
+      'सेटिंग → Shiguang मार्गदर्शिका से प्रगति मिटाए बिना कोई भी गाइड फिर देख सकते हैं।';
 }

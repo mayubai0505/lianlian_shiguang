@@ -1,3 +1,4 @@
+import '../widgets/shiguang_guide.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart'; // ✨  引入 provider
@@ -485,6 +486,14 @@ class _SettingsPageState extends State<SettingsPage> {
                 keyboardDismissBehavior:
                 ScrollViewKeyboardDismissBehavior.onDrag,
                 children: <Widget>[
+                  ListTile(
+                    leading: Icon(Icons.help_outline_rounded, color: primaryColor),
+                    title: Text(guideTitle(context)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const GuideLibraryPage(),
+                    )),
+                  ),
                   _buildSectionTitle(context, l10n.settingsSectionAppearance),
 
                   // 1. 變更主題

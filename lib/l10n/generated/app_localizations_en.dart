@@ -14633,4 +14633,309 @@ class AppLocalizationsEn extends AppLocalizations {
   String worldScreenshotShareFailed(String error) {
     return 'Unable to share screenshot: $error';
   }
+
+  @override
+  String get creator_unique_players_v1 => 'Unique players';
+
+  @override
+  String get creator_unique_players_scope_v1 =>
+      'Counts distinct accounts with successful chats since tracking began, excluding the creator. Historical data has not been backfilled.';
+
+  @override
+  String get creator_scene_background_label => 'Story background (optional)';
+
+  @override
+  String get creator_scene_background_hint =>
+      'Describe this scene’s timeline, backstory, events, relationships and foreshadowing.';
+
+  @override
+  String get creator_scene_background_note =>
+      'Editable by the creator and used by AI, not displayed directly to players. The story may reveal details naturally; do not enter real personal or confidential information.';
+
+  @override
+  String get creator_scene_background_retry =>
+      'Could not load background. Tap to retry.';
+
+  @override
+  String get creator_scene_background_too_long =>
+      'Story background must not exceed 6,000 characters.';
+
+  @override
+  String get shiguang_guide_title => 'Shiguang guide';
+
+  @override
+  String get shiguang_guide_view => 'View guide';
+
+  @override
+  String get shiguang_guide_skip => 'Skip';
+
+  @override
+  String get shiguang_guide_back => 'Back';
+
+  @override
+  String get shiguang_guide_next => 'Next';
+
+  @override
+  String get shiguang_guide_done => 'Done';
+
+  @override
+  String get shiguang_guide_library_intro =>
+      'Choose a feature to replay its guide. Your progress is kept.';
+
+  @override
+  String shiguang_guide_step_count(int count) {
+    return '$count steps';
+  }
+
+  @override
+  String get shiguang_guide_notice_title => 'The Shiguang guide is here!';
+
+  @override
+  String get shiguang_guide_notice_body =>
+      'You can revisit guides for every feature anytime in Settings.';
+
+  @override
+  String get shiguang_guide_notice_dismiss => 'Got it';
+
+  @override
+  String get shiguang_guide_notice_open => 'Open guide';
+
+  @override
+  String get shiguang_guide_topic_home => 'Home & discovery';
+
+  @override
+  String get shiguang_guide_topic_chat => 'Character chat';
+
+  @override
+  String get shiguang_guide_topic_chatSettings => 'Chat settings & memory';
+
+  @override
+  String get shiguang_guide_topic_world => 'Open world';
+
+  @override
+  String get shiguang_guide_topic_agreement => 'Role agreements';
+
+  @override
+  String get shiguang_guide_topic_affection => 'Affection';
+
+  @override
+  String get shiguang_guide_topic_moments => 'Moments';
+
+  @override
+  String get shiguang_guide_topic_event => 'Events';
+
+  @override
+  String get shiguang_guide_topic_shop => 'Event shop';
+
+  @override
+  String get shiguang_guide_topic_character => 'Character creation';
+
+  @override
+  String get shiguang_guide_topic_worldCreate => 'World creation';
+
+  @override
+  String get shiguang_guide_topic_profile => 'Profile & collections';
+
+  @override
+  String get shiguang_guide_step_1_title => 'Find a character';
+
+  @override
+  String get shiguang_guide_step_1_body =>
+      'Explore characters in Recommendations and Encounters, search or bookmark works. Open worlds have their own settings and cast.';
+
+  @override
+  String get shiguang_guide_step_2_title => 'Daily flowers and notices';
+
+  @override
+  String get shiguang_guide_step_2_body =>
+      'Check daily tasks, login rewards and your mailbox. Events and announcements may have limited-time news.';
+
+  @override
+  String get shiguang_guide_step_3_title => 'Switch chat modes';
+
+  @override
+  String get shiguang_guide_step_3_body =>
+      'Tap the arrow beside the current mode to switch between chat, story, immersive and resonance. See the menu for the current cost.';
+
+  @override
+  String get shiguang_guide_step_4_title => 'Regenerate or continue';
+
+  @override
+  String get shiguang_guide_step_4_body =>
+      'Regenerate revises the previous AI reply; Continue carries the story forward. Check costs and free-use notices first.';
+
+  @override
+  String get shiguang_guide_step_5_title => 'Manage messages';
+
+  @override
+  String get shiguang_guide_step_5_body =>
+      'Long-press a message (or use its web menu) to see available edit, delete and share options. Deletion may affect the story.';
+
+  @override
+  String get shiguang_guide_step_6_title => 'More chat tools';
+
+  @override
+  String get shiguang_guide_step_6_body =>
+      'The top-right menu and input toolbox contain chat records, memories, persona and status options. Replay guides from Settings.';
+
+  @override
+  String get shiguang_guide_step_7_title => 'Your persona';
+
+  @override
+  String get shiguang_guide_step_7_body =>
+      'Choose a persona in the chat toolbox to provide your name, identity and details. Rooms can use different settings.';
+
+  @override
+  String get shiguang_guide_step_8_title => 'Status and memories';
+
+  @override
+  String get shiguang_guide_step_8_body =>
+      'Enable your desired status fields. Creator-defined fields depend on the work. Memories and summaries support continuity, but generated text may still be imperfect.';
+
+  @override
+  String get shiguang_guide_step_9_title => 'Four world modes';
+
+  @override
+  String get shiguang_guide_step_9_body =>
+      'Tap the mode arrow to switch story, immersive, resonance or interaction. See the menu for costs.';
+
+  @override
+  String get shiguang_guide_step_10_title => 'Interact with the cast';
+
+  @override
+  String get shiguang_guide_step_10_body =>
+      'Interact with main characters and NPCs according to the world rules. State who you address and where you go to support continuity.';
+
+  @override
+  String get shiguang_guide_step_11_title => 'Story time and status';
+
+  @override
+  String get shiguang_guide_step_11_body =>
+      'Use clear time descriptions such as “the next morning.” Creators can define status fields; report inconsistencies with context.';
+
+  @override
+  String get shiguang_guide_step_12_title => 'World memories and chat';
+
+  @override
+  String get shiguang_guide_step_12_body =>
+      'The top-right menu includes summaries, relationships, memories and records. Regenerate and Continue are near the input.';
+
+  @override
+  String get shiguang_guide_step_13_title => 'Role agreements';
+
+  @override
+  String get shiguang_guide_step_13_body =>
+      'Where supported, role agreements allow character calls or daily-life requests. Confirm the time and details on screen.';
+
+  @override
+  String get shiguang_guide_step_14_title => 'Calls and notifications';
+
+  @override
+  String get shiguang_guide_step_14_body =>
+      'Check notification and call permissions. Availability depends on device, system and character settings; review records for missed calls.';
+
+  @override
+  String get shiguang_guide_step_15_title => 'Affection and rewards';
+
+  @override
+  String get shiguang_guide_step_15_body =>
+      'View affection at the top of the chat. Interactions and work settings may unlock exclusive images; view them from character menus.';
+
+  @override
+  String get shiguang_guide_step_16_title => 'Moments wall';
+
+  @override
+  String get shiguang_guide_step_16_body =>
+      'Explore public conversations and character posts, search, browse, bookmark and interact using available controls.';
+
+  @override
+  String get shiguang_guide_step_17_title => 'Check before sharing';
+
+  @override
+  String get shiguang_guide_step_17_body =>
+      'Check selected messages and visibility before posting. Avoid sharing personal or private details.';
+
+  @override
+  String get shiguang_guide_step_18_title => 'Event dates';
+
+  @override
+  String get shiguang_guide_step_18_body =>
+      'Check event dates and rules. Task and redemption deadlines may differ; follow the event announcement.';
+
+  @override
+  String get shiguang_guide_step_19_title => 'Check-in and tasks';
+
+  @override
+  String get shiguang_guide_step_19_body =>
+      'If check-ins or tasks are available, complete the requirements and claim rewards. Resets and eligible actions follow event rules.';
+
+  @override
+  String get shiguang_guide_step_20_title => 'Event currency and shop';
+
+  @override
+  String get shiguang_guide_step_20_body =>
+      'Event currency may differ from regular flowers. If a shop is available, enter it from the event page to see costs and limits.';
+
+  @override
+  String get shiguang_guide_step_21_title => 'Redeem event items';
+
+  @override
+  String get shiguang_guide_step_21_body =>
+      'Check your event balance, item price, redemption limit and deadline before confirming. Item usage varies by type.';
+
+  @override
+  String get shiguang_guide_step_22_title => 'Build a character';
+
+  @override
+  String get shiguang_guide_step_22_body =>
+      'Start with the character profile, personality, background, opening and first line. Clear settings help maintain consistency.';
+
+  @override
+  String get shiguang_guide_step_23_title => 'Custom reply format';
+
+  @override
+  String get shiguang_guide_step_23_body =>
+      'Describe fixed status fields and display conditions in the creation settings. Multiple thoughts can use one line per person or your own format.';
+
+  @override
+  String get shiguang_guide_step_24_title => 'Test before publishing';
+
+  @override
+  String get shiguang_guide_step_24_body =>
+      'Use the test chat to check style and settings, then save or publish using the available controls. Publish only original content and assets you have rights to use.';
+
+  @override
+  String get shiguang_guide_step_25_title => 'Define the world';
+
+  @override
+  String get shiguang_guide_step_25_body =>
+      'Define the era, rules and story background. The public introduction and full world settings serve different purposes.';
+
+  @override
+  String get shiguang_guide_step_26_title => 'Characters and NPCs';
+
+  @override
+  String get shiguang_guide_step_26_body =>
+      'Create main characters and NPCs in the character tab. Specify names, personalities and relationships to avoid confusion.';
+
+  @override
+  String get shiguang_guide_step_27_title => 'Story, secrets and status';
+
+  @override
+  String get shiguang_guide_step_27_body =>
+      'Set the opening, first line, custom status and secret chapters. Keep conditional secrets out of public descriptions. Check content and visibility before publishing.';
+
+  @override
+  String get shiguang_guide_step_28_title => 'Decorations and collection';
+
+  @override
+  String get shiguang_guide_step_28_body =>
+      'Manage your profile, themes and owned decorations in your profile and settings. Chat backgrounds and collections have their own entry points.';
+
+  @override
+  String get shiguang_guide_step_29_title => 'Replay guides';
+
+  @override
+  String get shiguang_guide_step_29_body =>
+      'Settings → Shiguang guide lets you revisit any guide without resetting completion records.';
 }

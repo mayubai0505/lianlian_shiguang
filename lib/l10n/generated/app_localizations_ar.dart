@@ -14519,4 +14519,309 @@ class AppLocalizationsAr extends AppLocalizations {
   String worldScreenshotShareFailed(String error) {
     return 'تعذرت مشاركة لقطة الشاشة: $error';
   }
+
+  @override
+  String get creator_unique_players_v1 => 'اللاعبون الفريدون';
+
+  @override
+  String get creator_unique_players_scope_v1 =>
+      'يُحتسب كل حساب نجحت محادثته منذ بدء التتبع مرة واحدة، باستثناء المنشئ والبيانات السابقة.';
+
+  @override
+  String get creator_scene_background_label => 'خلفية القصة (اختياري)';
+
+  @override
+  String get creator_scene_background_hint =>
+      'صف التسلسل الزمني والخلفية والأحداث والعلاقات والتلميحات الخاصة بهذا المشهد.';
+
+  @override
+  String get creator_scene_background_note =>
+      'يحررها المنشئ ويستخدمها الذكاء الاصطناعي، ولا تظهر مباشرة للاعبين. قد تكشف القصة بعض التفاصيل؛ لا تدخل معلومات شخصية حقيقية أو سرية.';
+
+  @override
+  String get creator_scene_background_retry =>
+      'تعذر تحميل الخلفية. أعد المحاولة.';
+
+  @override
+  String get creator_scene_background_too_long => 'الحد الأقصى 6,000 حرف.';
+
+  @override
+  String get shiguang_guide_title => 'دليل Shiguang';
+
+  @override
+  String get shiguang_guide_view => 'عرض الدليل';
+
+  @override
+  String get shiguang_guide_skip => 'تخطٍ';
+
+  @override
+  String get shiguang_guide_back => 'السابق';
+
+  @override
+  String get shiguang_guide_next => 'التالي';
+
+  @override
+  String get shiguang_guide_done => 'تم';
+
+  @override
+  String get shiguang_guide_library_intro =>
+      'اختر ميزة لمراجعة دليلها دون حذف تقدمك.';
+
+  @override
+  String shiguang_guide_step_count(int count) {
+    return '$count خطوات';
+  }
+
+  @override
+  String get shiguang_guide_notice_title => 'دليل Shiguang متاح الآن!';
+
+  @override
+  String get shiguang_guide_notice_body =>
+      'يمكنك مراجعة أدلة الميزات في أي وقت من الإعدادات.';
+
+  @override
+  String get shiguang_guide_notice_dismiss => 'فهمت';
+
+  @override
+  String get shiguang_guide_notice_open => 'فتح الدليل';
+
+  @override
+  String get shiguang_guide_topic_home => 'الرئيسية والاستكشاف';
+
+  @override
+  String get shiguang_guide_topic_chat => 'دردشة الشخصيات';
+
+  @override
+  String get shiguang_guide_topic_chatSettings => 'إعدادات الدردشة والذاكرة';
+
+  @override
+  String get shiguang_guide_topic_world => 'العالم المفتوح';
+
+  @override
+  String get shiguang_guide_topic_agreement => 'مواعيد Shiguang';
+
+  @override
+  String get shiguang_guide_topic_affection => 'الألفة';
+
+  @override
+  String get shiguang_guide_topic_moments => 'جدار اللحظات';
+
+  @override
+  String get shiguang_guide_topic_event => 'الفعاليات';
+
+  @override
+  String get shiguang_guide_topic_shop => 'متجر الحدث';
+
+  @override
+  String get shiguang_guide_topic_character => 'إنشاء الشخصيات';
+
+  @override
+  String get shiguang_guide_topic_worldCreate => 'إنشاء العوالم';
+
+  @override
+  String get shiguang_guide_topic_profile => 'الملف الشخصي والمجموعات';
+
+  @override
+  String get shiguang_guide_step_1_title => 'اعثر على شخصيتك المفضلة';
+
+  @override
+  String get shiguang_guide_step_1_body =>
+      'استكشف الشخصيات في التوصيات واللقاءات، وابحث عن الأعمال أو احفظها. للعوالم المفتوحة إعداداتها وشخصياتها الخاصة.';
+
+  @override
+  String get shiguang_guide_step_2_title => 'الزهور اليومية والإشعارات';
+
+  @override
+  String get shiguang_guide_step_2_body =>
+      'راجع المهام اليومية ومكافآت تسجيل الدخول وصندوق البريد. قد تتضمن الفعاليات والإعلانات أخبارًا محدودة المدة.';
+
+  @override
+  String get shiguang_guide_step_3_title => 'تبديل وضع الدردشة';
+
+  @override
+  String get shiguang_guide_step_3_body =>
+      'اضغط السهم بجانب الوضع للتبديل بين دردشة وقصة وغامر والتناغم. راجع تكلفة الزهور في القائمة.';
+
+  @override
+  String get shiguang_guide_step_4_title => 'إعادة التوليد أو المتابعة';
+
+  @override
+  String get shiguang_guide_step_4_body =>
+      'تعيد إعادة التوليد صياغة آخر رد للذكاء الاصطناعي، وتتابع المتابعة القصة. تحقق من التكلفة والمحاولات المجانية أولًا.';
+
+  @override
+  String get shiguang_guide_step_5_title => 'إدارة الرسائل';
+
+  @override
+  String get shiguang_guide_step_5_body =>
+      'اضغط مطولًا على الرسالة أو افتح قائمتها على الويب للتعديل أو الحذف أو المشاركة. قد يؤثر الحذف على القصة.';
+
+  @override
+  String get shiguang_guide_step_6_title => 'المزيد من أدوات الدردشة';
+
+  @override
+  String get shiguang_guide_step_6_body =>
+      'تتضمن القائمة العلوية وصندوق الأدوات السجل والذاكرة وهوية اللاعب والحالة. يمكنك مراجعة الأدلة من الإعدادات.';
+
+  @override
+  String get shiguang_guide_step_7_title => 'هوية اللاعب';
+
+  @override
+  String get shiguang_guide_step_7_body =>
+      'اختر هوية من أدوات الدردشة لتحديد الاسم والصفة والتفاصيل. يمكن أن تختلف الإعدادات بين الغرف.';
+
+  @override
+  String get shiguang_guide_step_8_title => 'الحالة والذاكرة';
+
+  @override
+  String get shiguang_guide_step_8_body =>
+      'فعّل حقول حالة اللاعب المطلوبة. تعتمد حقول المنشئ على العمل. تساعد الذاكرة والملخصات في الاستمرارية، لكن الذكاء الاصطناعي قد يخطئ.';
+
+  @override
+  String get shiguang_guide_step_9_title => 'أوضاع العالم الأربعة';
+
+  @override
+  String get shiguang_guide_step_9_body =>
+      'استخدم السهم في الأعلى للتبديل بين القصة والانغماس والتناغم والتفاعل. تحقق من التكلفة في القائمة.';
+
+  @override
+  String get shiguang_guide_step_10_title => 'التفاعل مع الشخصيات';
+
+  @override
+  String get shiguang_guide_step_10_body =>
+      'تفاعل مع الشخصيات الرئيسية وغير القابلة للعب وفق قواعد العالم. حدد من تخاطب وإلى أين تذهب للحفاظ على تسلسل القصة.';
+
+  @override
+  String get shiguang_guide_step_11_title => 'وقت القصة والحالة';
+
+  @override
+  String get shiguang_guide_step_11_body =>
+      'استخدم عبارات زمنية واضحة مثل صباح اليوم التالي. يمكن للمنشئ تحديد الحالة؛ أبلغ عن التناقضات مع سياقها.';
+
+  @override
+  String get shiguang_guide_step_12_title => 'ذاكرة العالم ومحادثاته';
+
+  @override
+  String get shiguang_guide_step_12_body =>
+      'تتضمن القائمة العلوية الملخصات والعلاقات والذكريات والسجل. توجد إعادة التوليد والمتابعة قرب حقل الإدخال.';
+
+  @override
+  String get shiguang_guide_step_13_title => 'مواعيد Shiguang';
+
+  @override
+  String get shiguang_guide_step_13_body =>
+      'يمكن جدولة المكالمات أو الطلبات اليومية مع الشخصيات والأوضاع المدعومة. أكد الوقت والتفاصيل على الشاشة.';
+
+  @override
+  String get shiguang_guide_step_14_title => 'المكالمات والإشعارات';
+
+  @override
+  String get shiguang_guide_step_14_body =>
+      'تحقق من أذونات الإشعارات والمكالمات. يعتمد التوفر على الجهاز والنظام والشخصية. راجع السجل عند تفويت مكالمة.';
+
+  @override
+  String get shiguang_guide_step_15_title => 'الألفة والمكافآت الحصرية';
+
+  @override
+  String get shiguang_guide_step_15_body =>
+      'راجع الألفة أعلى الدردشة. قد تفتح التفاعلات وإعدادات العمل صورًا حصرية في قائمة الشخصية.';
+
+  @override
+  String get shiguang_guide_step_16_title => 'جدار اللحظات';
+
+  @override
+  String get shiguang_guide_step_16_body =>
+      'استكشف المحادثات العامة ومنشورات الشخصيات، وابحث واحفظ وتفاعل بالخيارات المتاحة.';
+
+  @override
+  String get shiguang_guide_step_17_title => 'تحقق قبل المشاركة';
+
+  @override
+  String get shiguang_guide_step_17_body =>
+      'راجع الرسائل المحددة ونطاق ظهورها قبل النشر. تجنب مشاركة المعلومات الشخصية أو الرسائل التي تريد إبقاءها خاصة.';
+
+  @override
+  String get shiguang_guide_step_18_title => 'مدة الفعالية';
+
+  @override
+  String get shiguang_guide_step_18_body =>
+      'راجع المدة والقواعد. قد يختلف موعد انتهاء المهام عن موعد الاستبدال؛ اتبع إعلان الفعالية.';
+
+  @override
+  String get shiguang_guide_step_19_title => 'تسجيل الحضور والمهام';
+
+  @override
+  String get shiguang_guide_step_19_body =>
+      'عند توفر تسجيل الحضور أو المهام، أكمل الشروط وطالب بالمكافآت. تتبع إعادة الضبط والإجراءات المحتسبة قواعد الفعالية.';
+
+  @override
+  String get shiguang_guide_step_20_title => 'عملة الفعالية والمتجر';
+
+  @override
+  String get shiguang_guide_step_20_body =>
+      'قد تختلف عملة الفعالية عن الزهور العادية. عند توفر متجر، تحقق من الأسعار وحدود الاستبدال.';
+
+  @override
+  String get shiguang_guide_step_21_title => 'استبدال العناصر الحصرية';
+
+  @override
+  String get shiguang_guide_step_21_body =>
+      'تحقق من الرصيد والسعر والحد والموعد النهائي قبل التأكيد. تعتمد طريقة الاستخدام على نوع العنصر.';
+
+  @override
+  String get shiguang_guide_step_22_title => 'إنشاء شخصية';
+
+  @override
+  String get shiguang_guide_step_22_body =>
+      'حدد الملف والشخصية والخلفية وبداية القصة والجملة الأولى. تساعد التفاصيل الواضحة في الحفاظ على الاتساق.';
+
+  @override
+  String get shiguang_guide_step_23_title => 'تخصيص صيغة الرد';
+
+  @override
+  String get shiguang_guide_step_23_body =>
+      'حدد حقول الحالة الثابتة وشروط عرضها. يمكن كتابة أفكار عدة شخصيات بسطر لكل شخصية أو بتنسيقك الخاص.';
+
+  @override
+  String get shiguang_guide_step_24_title => 'اختبر قبل النشر';
+
+  @override
+  String get shiguang_guide_step_24_body =>
+      'اختبر الدردشة للتحقق من الأسلوب والإعدادات ثم احفظ أو انشر. لا تنشر إلا أعمالًا أصلية ومواد تملك حقوق استخدامها.';
+
+  @override
+  String get shiguang_guide_step_25_title => 'تحديد قواعد العالم';
+
+  @override
+  String get shiguang_guide_step_25_body =>
+      'صف العصر وقواعد العالم وخلفية القصة. تختلف وظيفة المقدمة العامة عن الإعدادات الكاملة.';
+
+  @override
+  String get shiguang_guide_step_26_title =>
+      'الشخصيات والشخصيات غير القابلة للعب';
+
+  @override
+  String get shiguang_guide_step_26_body =>
+      'أنشئ الشخصيات الرئيسية وغير القابلة للعب في تبويب الشخصيات. حدد الأسماء والطباع والعلاقات لتجنب الالتباس.';
+
+  @override
+  String get shiguang_guide_step_27_title => 'القصة والأسرار والحالة';
+
+  @override
+  String get shiguang_guide_step_27_body =>
+      'حدد البداية والجملة الأولى والحالة والفصول السرية. لا تضع الأسرار المشروطة في الوصف العام. تحقق من المحتوى والظهور قبل النشر.';
+
+  @override
+  String get shiguang_guide_step_28_title => 'الزينة والمجموعات';
+
+  @override
+  String get shiguang_guide_step_28_body =>
+      'أدر ملفك والسمات والزينة المكتسبة من الملف والإعدادات. لخلفيات الدردشة والمجموعات مداخل خاصة بها.';
+
+  @override
+  String get shiguang_guide_step_29_title => 'مراجعة الأدلة';
+
+  @override
+  String get shiguang_guide_step_29_body =>
+      'من الإعدادات ← دليل Shiguang يمكنك مراجعة أي دليل دون حذف تقدمك.';
 }

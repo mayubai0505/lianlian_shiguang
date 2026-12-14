@@ -13978,4 +13978,304 @@ class AppLocalizationsJa extends AppLocalizations {
   String worldScreenshotShareFailed(String error) {
     return 'スクリーンショットの共有に失敗しました：$error';
   }
+
+  @override
+  String get creator_unique_players_v1 => 'ユニークプレイヤー数';
+
+  @override
+  String get creator_unique_players_scope_v1 =>
+      '集計開始後にチャットに成功したアカウントを重複なく集計します。作者本人と過去データは含みません。';
+
+  @override
+  String get creator_scene_background_label => '物語の背景設定（任意）';
+
+  @override
+  String get creator_scene_background_hint =>
+      'この劇場専用の世界線、前日譚、出来事、人間関係、伏線を入力します。';
+
+  @override
+  String get creator_scene_background_note =>
+      'クリエイターの編集とAIの演出に使用し、プレイヤーには直接表示しません。物語で明かされる場合があるため、実際の個人情報や機密は入力しないでください。';
+
+  @override
+  String get creator_scene_background_retry => '背景の読み込みに失敗しました。再試行';
+
+  @override
+  String get creator_scene_background_too_long => '背景設定は6,000文字以内です。';
+
+  @override
+  String get shiguang_guide_title => '拾光ガイド';
+
+  @override
+  String get shiguang_guide_view => 'ガイドを見る';
+
+  @override
+  String get shiguang_guide_skip => 'スキップ';
+
+  @override
+  String get shiguang_guide_back => '戻る';
+
+  @override
+  String get shiguang_guide_next => '次へ';
+
+  @override
+  String get shiguang_guide_done => '完了';
+
+  @override
+  String get shiguang_guide_library_intro => '知りたい機能を選んでガイドを見直せます。進行記録はそのままです。';
+
+  @override
+  String shiguang_guide_step_count(int count) {
+    return '$count ステップ';
+  }
+
+  @override
+  String get shiguang_guide_notice_title => '拾光ガイドが登場！';
+
+  @override
+  String get shiguang_guide_notice_body => '設定からいつでも各機能のガイドを確認できます。';
+
+  @override
+  String get shiguang_guide_notice_dismiss => '了解';
+
+  @override
+  String get shiguang_guide_notice_open => 'ガイドを開く';
+
+  @override
+  String get shiguang_guide_topic_home => 'ホームと探索';
+
+  @override
+  String get shiguang_guide_topic_chat => 'キャラクターチャット';
+
+  @override
+  String get shiguang_guide_topic_chatSettings => 'チャット設定と記憶';
+
+  @override
+  String get shiguang_guide_topic_world => 'オープンワールド';
+
+  @override
+  String get shiguang_guide_topic_agreement => '拾光の約束';
+
+  @override
+  String get shiguang_guide_topic_affection => '好感度';
+
+  @override
+  String get shiguang_guide_topic_moments => '拾光ウォール';
+
+  @override
+  String get shiguang_guide_topic_event => 'イベント';
+
+  @override
+  String get shiguang_guide_topic_shop => 'イベントショップ';
+
+  @override
+  String get shiguang_guide_topic_character => 'キャラクター作成';
+
+  @override
+  String get shiguang_guide_topic_worldCreate => 'ワールド作成';
+
+  @override
+  String get shiguang_guide_topic_profile => 'プロフィールとコレクション';
+
+  @override
+  String get shiguang_guide_step_1_title => '好きなキャラクターを探す';
+
+  @override
+  String get shiguang_guide_step_1_body =>
+      'おすすめや出会いからキャラクターを探し、検索・保存もできます。オープンワールドには独自の世界観と複数の人物がいます。';
+
+  @override
+  String get shiguang_guide_step_2_title => '毎日の花とお知らせ';
+
+  @override
+  String get shiguang_guide_step_2_body =>
+      '毎日のタスク、ログイン報酬、メールボックスを確認しましょう。イベントやお知らせには期間限定の情報があります。';
+
+  @override
+  String get shiguang_guide_step_3_title => 'チャットモードの切り替え';
+
+  @override
+  String get shiguang_guide_step_3_body =>
+      '上部のモード横の矢印からおしゃべり、ストーリー、没入、共鳴を切り替えられます。消費する花はメニューで確認できます。';
+
+  @override
+  String get shiguang_guide_step_4_title => '再生成と続き';
+
+  @override
+  String get shiguang_guide_step_4_body =>
+      '再生成で直前のAI返信を書き直し、続きで物語を進めます。操作前に消費量と無料回数を確認してください。';
+
+  @override
+  String get shiguang_guide_step_5_title => 'メッセージの管理';
+
+  @override
+  String get shiguang_guide_step_5_body =>
+      'メッセージを長押し（ウェブではメニュー）して編集、削除、共有などを確認できます。削除は物語に影響する場合があります。';
+
+  @override
+  String get shiguang_guide_step_6_title => 'その他のチャット機能';
+
+  @override
+  String get shiguang_guide_step_6_body =>
+      '右上のメニューや入力欄のツールから履歴、記憶、拾光プロフィール、ステータス欄などを利用できます。設定からガイドを見直せます。';
+
+  @override
+  String get shiguang_guide_step_7_title => '拾光プロフィール';
+
+  @override
+  String get shiguang_guide_step_7_body =>
+      'チャットのツールから呼び名、身分、設定を指定できます。ルームごとに異なる設定が可能です。';
+
+  @override
+  String get shiguang_guide_step_8_title => 'ステータス欄と記憶';
+
+  @override
+  String get shiguang_guide_step_8_body =>
+      '必要なプレイヤー用項目を有効にできます。作者の項目は作品によります。記憶や要約は物語の継続に役立ちますが、生成には誤差が生じることがあります。';
+
+  @override
+  String get shiguang_guide_step_9_title => 'ワールドの4つのモード';
+
+  @override
+  String get shiguang_guide_step_9_body =>
+      '上部の矢印からストーリー、没入、共鳴、交流を切り替えます。消費量はメニューをご確認ください。';
+
+  @override
+  String get shiguang_guide_step_10_title => '登場人物との交流';
+
+  @override
+  String get shiguang_guide_step_10_body =>
+      '世界のルールに沿って主人公やNPCと交流しましょう。誰に話すか、どこへ行くかを明記すると物語が続きやすくなります。';
+
+  @override
+  String get shiguang_guide_step_11_title => '物語の時間とステータス';
+
+  @override
+  String get shiguang_guide_step_11_body =>
+      '「翌朝」など明確な時間表現で進めましょう。作者がステータス欄を設定できます。不一致は前後の文脈とともに報告してください。';
+
+  @override
+  String get shiguang_guide_step_12_title => 'ワールドの記憶と会話';
+
+  @override
+  String get shiguang_guide_step_12_body =>
+      '右上のメニューで要約、人物関係、記憶、履歴を確認できます。再生成と続きは入力欄の近くにあります。';
+
+  @override
+  String get shiguang_guide_step_13_title => '拾光の約束';
+
+  @override
+  String get shiguang_guide_step_13_body =>
+      '対応するキャラクターやモードでは通話や生活の依頼を予約できます。画面で日時と内容を確認してください。';
+
+  @override
+  String get shiguang_guide_step_14_title => '着信と通知';
+
+  @override
+  String get shiguang_guide_step_14_body =>
+      '通知や通話の権限を確認してください。対応状況は端末、OS、キャラクター設定によって異なります。不在着信は履歴をご確認ください。';
+
+  @override
+  String get shiguang_guide_step_15_title => '好感度と限定報酬';
+
+  @override
+  String get shiguang_guide_step_15_body =>
+      'チャット上部で好感度を確認できます。交流や作品の設定に応じて限定画像が解放され、キャラクターメニューから閲覧できます。';
+
+  @override
+  String get shiguang_guide_step_16_title => '拾光ウォール';
+
+  @override
+  String get shiguang_guide_step_16_body =>
+      '公開会話やキャラクターの投稿を検索、閲覧、保存し、利用できる操作で交流しましょう。';
+
+  @override
+  String get shiguang_guide_step_17_title => '共有前の確認';
+
+  @override
+  String get shiguang_guide_step_17_body =>
+      '投稿前に選んだ内容と公開範囲を確認し、個人情報や非公開にしたいメッセージを含めないようにしましょう。';
+
+  @override
+  String get shiguang_guide_step_18_title => 'イベント期間';
+
+  @override
+  String get shiguang_guide_step_18_body =>
+      '期間とルールを確認しましょう。タスクと交換の期限が異なる場合はイベント告知に従ってください。';
+
+  @override
+  String get shiguang_guide_step_19_title => 'ログインとタスク';
+
+  @override
+  String get shiguang_guide_step_19_body =>
+      'イベントのログインやタスクを達成したら報酬を受け取りましょう。リセットと有効回数はイベントルールに従います。';
+
+  @override
+  String get shiguang_guide_step_20_title => 'イベント通貨とショップ';
+
+  @override
+  String get shiguang_guide_step_20_body =>
+      'イベント通貨は通常の花と異なる場合があります。ショップがある場合は交換価格と上限を確認しましょう。';
+
+  @override
+  String get shiguang_guide_step_21_title => '限定アイテムの交換';
+
+  @override
+  String get shiguang_guide_step_21_body =>
+      '残高、価格、交換上限、期限を確認してから交換してください。使い方はアイテムの種類によります。';
+
+  @override
+  String get shiguang_guide_step_22_title => 'キャラクター設定';
+
+  @override
+  String get shiguang_guide_step_22_body =>
+      '基本情報、性格、背景、物語の導入と最初のセリフを設定しましょう。明確な設定は一貫性に役立ちます。';
+
+  @override
+  String get shiguang_guide_step_23_title => '返信形式のカスタマイズ';
+
+  @override
+  String get shiguang_guide_step_23_body =>
+      '固定ステータス欄と表示条件を指定できます。複数人物の心の声は一人一行でも、独自の形式でも設定できます。';
+
+  @override
+  String get shiguang_guide_step_24_title => '公開前のテスト';
+
+  @override
+  String get shiguang_guide_step_24_body =>
+      '試しに会話してスタイルや設定を確認し、保存または公開しましょう。権利のあるオリジナル作品と素材のみ公開してください。';
+
+  @override
+  String get shiguang_guide_step_25_title => '世界のルールを作る';
+
+  @override
+  String get shiguang_guide_step_25_body =>
+      '時代、世界観のルール、物語の背景を設定します。公開紹介文と詳細設定の用途は異なります。';
+
+  @override
+  String get shiguang_guide_step_26_title => '人物とNPC';
+
+  @override
+  String get shiguang_guide_step_26_body =>
+      '人物タブで主人公やNPCを作り、名前、性格、関係を明確にして混同を防ぎましょう。';
+
+  @override
+  String get shiguang_guide_step_27_title => '物語・秘密・ステータス';
+
+  @override
+  String get shiguang_guide_step_27_body =>
+      '導入、最初のセリフ、ステータス欄、秘密の章を設定します。条件付きの秘密は公開紹介に含めず、公開前に内容と公開範囲を確認しましょう。';
+
+  @override
+  String get shiguang_guide_step_28_title => '装飾とコレクション';
+
+  @override
+  String get shiguang_guide_step_28_body =>
+      'プロフィールや設定で個人情報、テーマ、入手済み装飾を管理できます。チャット背景などは各機能から設定します。';
+
+  @override
+  String get shiguang_guide_step_29_title => 'ガイドを見直す';
+
+  @override
+  String get shiguang_guide_step_29_body => '設定 → 拾光ガイドからいつでも見直せます。完了記録は消えません。';
 }

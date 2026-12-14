@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'character_model.dart';
 import '../utils/image_utils.dart';
 import '../widgets/user_avatar_with_frame.dart';
+import '../widgets/social_avatar.dart';
 import '../widgets/social_author_badges.dart';
 
 class MomentDetailPage extends StatefulWidget {
@@ -194,7 +195,7 @@ class _MomentDetailPageState extends State<MomentDetailPage> {
     );
     final backgroundColor = Theme.of(context).colorScheme.primary.withValues(alpha: 0.08);
     if (playerUid.isEmpty) {
-      return CircleAvatar(
+      return SocialAvatar(
         radius: radius,
         backgroundImage: avatarImage,
         backgroundColor: backgroundColor,

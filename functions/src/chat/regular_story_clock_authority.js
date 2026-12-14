@@ -46,28 +46,10 @@ function editedHeader(message) {
 // A leading scene anchor is not a future appointment or a remembered event.
 // Do not scan the whole narrative for incidental times or quoted dialogue.
 function leadingSceneClock(text) {
-  const source=String(text||'').trimStart().replace(/^[（(]\s*/u,'');
-  const first=source.split(/\r?\n/u)[0].trim();
-  const header=first.match(HEADER);
-  if(header){
-    const date=parseDisplay(header[2]);
-    if(date)return parts(date);
-  }
-  const fullDate=first.match(/^(?:時間[：:]\s*)?(\d{4}[/.\-]\d{1,2}[/.\-]\d{1,2}\s*(?:凌晨|清晨|早上|上午|中午|下午|傍晚|黃昏|晚上|夜晚|深夜|半夜)?\s*\d{1,2}[:：][0-5]\d)(?=$|[，,。\s｜|）])/u);
-  if(fullDate){const date=parseDisplay(fullDate[1]);if(date)return parts(date);}
-  const head=header?header[2]:first;
-  const prefix=head.split(/[，,。；;！？!?]/u)[0];
-  if(/(?:回憶|回想|想起|曾經|當年|如果|假如|假設|預計|約定|打算|將會|明天|昨天|以前|之後|後才|嗎|是否)/u.test(prefix))return null;
-  const m=head.match(/^(凌晨|清晨|早晨|早上|上午|中午|午後|下午|傍晚|黃昏|晚上|夜晚|深夜|半夜)\s*(?:(\d{1,2}|[零一二兩三四五六七八九十]{1,3})(?:(?:[:：]([0-5]\d))|(?:點|時)(半|[零一二兩三四五六七八九十]{1,3}分)?))?(?=$|[，,。；;、\s）)])/u);
-  if(!m)return null;
-  const n=v=>{if(/^\d+$/u.test(v))return Number(v);const a='零一二三四五六七八九';v=v.replace(/兩/g,'二');if(v.includes('十')){const [l,r]=v.split('十');return (l?a.indexOf(l):1)*10+(r?a.indexOf(r):0);}return a.indexOf(v);};
-  const defaults={凌晨:3,清晨:6,早晨:7,早上:8,上午:10,中午:12,午後:14,下午:15,傍晚:18,黃昏:18,晚上:20,夜晚:21,深夜:23,半夜:0};
-  let hour=m[2]?n(m[2]):defaults[m[1]];
-  let minute=m[3]?Number(m[3]):m[4]==='半'?30:m[4]?n(m[4].slice(0,-1)):0;
-  if(m[2]&&/^(?:午後|下午|傍晚|黃昏|晚上|夜晚|深夜)$/u.test(m[1])&&hour<12)hour+=12;
-  if(m[2]&&/^(?:凌晨|清晨|早晨|早上|上午|半夜)$/u.test(m[1])&&hour===12)hour=0;
-  if(hour<0||hour>23||minute<0||minute>59)return null;
-  return {hour,minute,yearKnown:false,dateKnown:false};
+  const source=String(text||'').trimStart();
+  const header=source.split(/\r?\n/u)[0].match(HEADER);
+  const date=header?parseDisplay(header[2]):null;
+  return date?parts(date):require('../../open_world/universal_scene_time').openingSceneAnchor(source);
 }
 function recoverCommittedClock({roomTime,messages=[],clientTime,roomVerified=false}) {
   // A verified room is authoritative. An old client may hold a stale clock
@@ -92,9 +74,8 @@ function initialRegularClock({roomKey,worldSetting='',customOutputFormat='',scen
   const crypto=require('node:crypto');
   const digest=crypto.createHash('sha256').update('regular-story-clock-v1:'+String(roomKey||'')).digest();
   // Respect actual recent scene first; never take dates from historical quotes.
-  const candidates=[...sceneTexts,...creatorOpening];
-  const anchor=candidates.map(leadingSceneClock).find(Boolean);
-  const dateAnchor=candidates.map(leadingSceneClock).find(c=>c?.dateKnown);
+  const anchor=shared.chooseOpeningClock(sceneTexts,creatorOpening,{worldSetting,customOutputFormat});
+  const dateAnchor=anchor?.dateKnown?anchor:null;
   const configured=shared.creatorInitialCalendar({worldSetting,customOutputFormat});
   // A date/time in the actual opening wins; otherwise explicit creator
   // calendar settings win over a deterministic fictional per-room date.

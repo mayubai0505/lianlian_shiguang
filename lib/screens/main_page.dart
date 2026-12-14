@@ -28,10 +28,12 @@ import 'package:google_fonts/google_fonts.dart';
 
 class MainPage extends StatefulWidget {
   final int initialIndex;
+  final VoidCallback? onStartupReady;
 
   const MainPage({
     super.key,
     this.initialIndex = 0,
+    this.onStartupReady,
   });
 
   @override
@@ -93,7 +95,17 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
     );
 
     // 記住玩家上次停留的主分頁；沒有紀錄時維持 initialIndex（預設 0＝推薦）。
-    if (!_sharedWorkRequested) unawaited(_restoreLastMainTab());
+    final restore = _sharedWorkRequested
+        ? Future<void>.value()
+        : _restoreLastMainTab();
+    unawaited(restore.whenComplete(() {
+      if (!mounted || widget.onStartupReady == null) return;
+      // Wait until the restored tab has had a chance to mount and paint.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onStartupReady?.call();
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    }));
 
     // 1. 註冊監聽器
     WidgetsBinding.instance.addObserver(this);

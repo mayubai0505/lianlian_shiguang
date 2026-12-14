@@ -13,6 +13,7 @@ class CharacterNavigator {
         required String characterId,
         String? fallbackName,
         String? sessionId,
+        bool rootNavigator = false,
       }) async {
     final String trimmedId =
     characterId.trim();
@@ -31,40 +32,32 @@ class CharacterNavigator {
       trimmedId,
     );
 
-    bool loadingDialogShown = false;
+    final navigator = Navigator.of(context, rootNavigator: rootNavigator);
+    final dialogNavigator = Navigator.of(context, rootNavigator: true);
+    DialogRoute<void>? loadingRoute;
+    void closeLoading() {
+      final route = loadingRoute;
+      loadingRoute = null;
+      if (route != null && route.isActive && dialogNavigator.mounted) {
+        dialogNavigator.removeRoute(route);
+      }
+    }
 
-    // 沒有快取才顯示讀取圈
+    // Remove this exact dialog, never pop a different route in a nested navigator.
     if (!hasCachedCharacter) {
-      loadingDialogShown = true;
-
-      showDialog<void>(
-        context: context,
+      final route = DialogRoute<void>(context: context,
         barrierDismissible: false,
-        builder: (_) => const Center(
-          child: CircularProgressIndicator(),
-        ),
+        builder: (_) => const PopScope(canPop: false,
+          child: Center(child: CircularProgressIndicator())),
       );
+      loadingRoute = route;
+      dialogNavigator.push(route);
     }
 
     try {
-      final result =
-      await CharacterRepository.findById(
-        trimmedId,
-      );
-
-      if (!context.mounted) {
-        return;
-      }
-
-      // 有顯示讀取圈才關閉
-      if (loadingDialogShown) {
-        Navigator.of(
-          context,
-          rootNavigator: true,
-        ).pop();
-
-        loadingDialogShown = false;
-      }
+      final result = await CharacterRepository.findById(trimmedId);
+      closeLoading();
+      if (!context.mounted || !navigator.mounted) return;
 
       switch (result.status) {
         case CharacterLookupStatus
@@ -80,8 +73,7 @@ class CharacterNavigator {
             return;
           }
 
-          await Navigator.push(
-            context,
+          await navigator.push(
             MaterialPageRoute(
               builder: (_) =>
                   CharacterProfilePage(
@@ -106,8 +98,7 @@ class CharacterNavigator {
             return;
           }
 
-          await Navigator.push(
-            context,
+          await navigator.push(
             MaterialPageRoute(
               builder: (_) =>
                   PrivateCharacterProfilePage(
@@ -131,26 +122,15 @@ class CharacterNavigator {
       debugPrintStack(
         stackTrace: stackTrace,
       );
+      closeLoading();
 
       if (!context.mounted) {
         return;
       }
 
-      // 只有真的顯示過讀取圈才關閉
-      if (loadingDialogShown) {
-        final navigator = Navigator.of(
-          context,
-          rootNavigator: true,
-        );
-
-        if (navigator.canPop()) {
-          navigator.pop();
-        }
-
-        loadingDialogShown = false;
-      }
-
       _showErrorDialog(context);
+    } finally {
+      closeLoading();
     }
   }
 

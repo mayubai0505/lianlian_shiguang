@@ -2203,12 +2203,19 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
   );
 
   // NPC 頭像統一連到所屬世界觀介紹，不進入個別角色頁。
-  void _openCurrentWorldIntroduction() {
-    if (!mounted) return;
+  bool _openingWorldIntroduction = false;
+
+  Future<void> _openCurrentWorldIntroduction() async {
+    if (!mounted || _openingWorldIntroduction || _worldSelectionMode || _worldDeleteMode) return;
+    _openingWorldIntroduction = true;
     FocusManager.instance.primaryFocus?.unfocus();
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => WorldDiscoveryPage(worldId: widget.worldId),
-    ));
+    try {
+      await Navigator.of(context, rootNavigator: kIsWeb).push(MaterialPageRoute<void>(
+        builder: (_) => WorldDiscoveryPage(worldId: widget.worldId),
+      ));
+    } finally {
+      _openingWorldIntroduction = false;
+    }
   }
 
   Widget _segment(Map<String,dynamic> value,ThemeData theme, Map<String,dynamic> parent, int segmentIndex) {
@@ -2242,7 +2249,9 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
         onLongPress: () => _showWorldSegmentOptions(parent, segmentIndex, value),
         child:Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Row(
           crossAxisAlignment:CrossAxisAlignment.start,children:[
-          GestureDetector(
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _worldSelectionMode
                 ? () => _toggleWorldMessage(_worldSegmentKey((parent['id'] ?? '').toString(), segmentIndex))
@@ -2250,6 +2259,7 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
             child: CircleAvatar(radius:20,backgroundColor:theme.colorScheme.primaryContainer,
                 backgroundImage:_worldAvatarProvider(url),
                 child:_worldAvatarProvider(url)==null?const Icon(Icons.person_outline):null),
+            ),
           ),
           const SizedBox(width:10),
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -2901,6 +2911,8 @@ class _WorldChatPageState extends State<WorldChatPage> with WidgetsBindingObserv
     return Scaffold(
       appBar: WorldChatHeader(
         showBackButton: widget.showBackButton,
+        guideEnabled: !_loading && !_sending && _error.isEmpty,
+        guideRoomId: _sessionId,
         worldName: _name == '開放世界' ? AppLocalizations.of(context)!.world_chat_open_world1 : _name,
         flowerPoints: _flowerPoints,
         onFlowerTap: _openFlowerStore,

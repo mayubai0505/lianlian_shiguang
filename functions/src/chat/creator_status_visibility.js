@@ -3,7 +3,7 @@
 // a secret, scene event, or a missing value. Unknown predicates stay hidden.
 const norm=s=>String(s??'').normalize('NFKC').trim();
 const key=s=>norm(s).replace(/^[\s*#•▸►▶‣・-]+/u,'').replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0E\uFE0F\u200D\s]/gu,'').toLowerCase();
-const row=s=>{const m=String(s).trim().match(/^([^：:\n]{1,48})[：:]\s*(.*)$/u);return m?{key:key(m[1]),label:m[1],value:m[2]}:null;};
+const row=s=>{const m=String(s).trim().match(/^([^：:｜|\n]{1,48})[：:｜|]\s*(.*)$/u);return m?{key:key(m[1]),label:m[1],value:m[2]}:null;};
 const heading=s=>{const t=norm(s);const m=t.match(/^[-─━—=]{2,}\s*(.{1,90}?)\s*[-─━—=]{2,}$/u)||t.match(/^【([^】]{1,90})】$/u)||t.match(/^#{1,6}\s+(.{1,90})$/u);return m?key(m[1]):'';};
 const meta=s=>/^(?:[\s※＊*#【（(]*)(?:規則|強制|備註|注意|說明|範例|示例|顯示位置|輸出位置|格式|若|如果|僅當|僅在|只有)/u.test(String(s));
 const gated=s=>/(?:僅當|仅当|僅在|仅在|只有|唯有|當|当|若|如果|only\s+(?:when|if))[^\n]{1,500}/iu.test(s)&&/(?:區塊|区块|整段|整組|整组|section|block)/iu.test(s)&&/(?:顯示|显示|呈現|呈现|追加|輸出|输出|隱藏|隐藏|show|display|hide|omit)/iu.test(s);

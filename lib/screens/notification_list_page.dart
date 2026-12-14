@@ -1,3 +1,4 @@
+import '../widgets/feedback_attachment_gallery.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -148,6 +149,23 @@ class _NotificationListPageState extends State<NotificationListPage> {
     try {
       final result = await _rewardMailFunctions.httpsCallable('markAllMailboxReadUs', options: HttpsCallableOptions(timeout: const Duration(seconds: 120))).call({'expectedUid':uid});
       if (result.data is! Map || result.data['success'] != true) throw StateError('Read-all not confirmed');
+
+      debugPrint('[Mailbox] Read-all updated: ${result.data['updated']}');
+
+      try {
+        if (FirebaseAuth.instance.currentUser?.uid == uid) {
+          final remainingUnread = await FirebaseFirestore.instance
+              .collection('users')
+              .doc(uid)
+              .collection('mailbox')
+              .where('isRead', isEqualTo: false)
+              .get(const GetOptions(source: Source.server));
+
+          debugPrint('[Mailbox] Server unread remaining: ${remainingUnread.docs.length}');
+        }
+      } catch (e) {
+        debugPrint('[Mailbox] Diagnostic query failed: ${e.runtimeType}');
+      }
       if (mounted && FirebaseAuth.instance.currentUser?.uid == uid) ToastUtils.showCenterToast(context, _mailActionText(context, 2));
     } catch (e) {
       debugPrint('mail read-all failed: ${e is FirebaseFunctionsException ? e.code : e.runtimeType}');
@@ -375,7 +393,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
     String supportSubject = '';
     String supportContent = '';
     String supportReportedContent = '';
-    String supportImageUrl = '';
+    List<String> supportImageUrls = const [];
     String supportReply = '';
 
     if ((mailType == 'cs_received' || mailType == 'cs_reply') &&
@@ -403,8 +421,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
             reportData['content']?.toString().trim() ?? '';
         supportReportedContent =
             reportData['reportedContent']?.toString().trim() ?? '';
-        supportImageUrl =
-            reportData['imageUrl']?.toString().trim() ?? '';
+        supportImageUrls = feedbackAttachmentUrls(reportData);
 
         final storedReply =
             reportData['adminReply']?.toString().trim() ?? '';
@@ -442,7 +459,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
           supportSubject: supportSubject,
           supportContent: supportContent,
           supportReportedContent: supportReportedContent,
-          supportImageUrl: supportImageUrl,
+          supportImageUrls: supportImageUrls,
           supportReply: supportReply,
           legacyMailboxReplies: supportGroup.reversed.where((doc) => (doc.data() as Map<String, dynamic>)['type'] == 'cs_reply').map((doc) {
             final data = doc.data() as Map<String, dynamic>;
@@ -1732,7 +1749,7 @@ class _MailDetailPage extends StatefulWidget {
   final String supportSubject;
   final String supportContent;
   final String supportReportedContent;
-  final String supportImageUrl;
+  final List<String> supportImageUrls;
   final String supportReply;
   final List<Map<String, dynamic>> legacyMailboxReplies;
 
@@ -1755,7 +1772,7 @@ class _MailDetailPage extends StatefulWidget {
     this.supportSubject = '',
     this.supportContent = '',
     this.supportReportedContent = '',
-    this.supportImageUrl = '',
+    this.supportImageUrls = const [],
     this.supportReply = '',
     this.legacyMailboxReplies = const [],
   });
@@ -2413,7 +2430,7 @@ class _MailDetailPageState extends State<_MailDetailPage> {
                 ),
               ],
 
-              if (widget.supportImageUrl.trim().isNotEmpty) ...[
+              if (widget.supportImageUrls.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Text(
                   appL10n.notification_message_player,
@@ -2424,27 +2441,7 @@ class _MailDetailPageState extends State<_MailDetailPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: CachedNetworkImage(
-                    imageUrl: widget.supportImageUrl,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(
-                      height: 180,
-                      alignment: Alignment.center,
-                      color: theme.colorScheme.primary
-                          .withValues(alpha: 0.04),
-                      child: const CircularProgressIndicator(),
-                    ),
-                    errorWidget: (_, __, ___) => Container(
-                      height: 120,
-                      alignment: Alignment.center,
-                      color: theme.colorScheme.primary
-                          .withValues(alpha: 0.04),
-                    ),
-                  ),
-                ),
+                FeedbackAttachmentGallery(urls: widget.supportImageUrls),
               ],
 
               if (widget.reportId.trim().isNotEmpty) ...[

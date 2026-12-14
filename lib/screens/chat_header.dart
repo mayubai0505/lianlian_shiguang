@@ -1,3 +1,4 @@
+import '../widgets/shiguang_guide.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:showcaseview/showcaseview.dart';
@@ -33,6 +34,9 @@ class ChatHeader extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onCall;
   final GlobalKey? menuShowcaseKey;
   final String? menuShowcaseDescription;
+  final bool guideEnabled;
+  final String? guideRoomId;
+  final Map<int, GlobalKey> guideStepAnchors;
 
   const ChatHeader({
     super.key,
@@ -52,6 +56,9 @@ class ChatHeader extends StatelessWidget implements PreferredSizeWidget {
     required this.onCall,
     this.menuShowcaseKey,
     this.menuShowcaseDescription,
+    this.guideEnabled = false,
+    this.guideRoomId,
+    this.guideStepAnchors = const {},
   });
 
   @override
@@ -217,7 +224,7 @@ class ChatHeader extends StatelessWidget implements PreferredSizeWidget {
 
                     // 回覆模型：花花右側顯示目前模式；
                     // 展開後保留模式圖片，並把通話放在最下方。
-                    PopupMenuButton<String>(
+                    GuideAnchor(topic: GuideTopic.chat, enabled: guideEnabled, roomId: guideRoomId, stepAnchors: guideStepAnchors, child: PopupMenuButton<String>(
                       tooltip: l10n.reply_selection,                      initialValue: currentModeId,
                       onSelected: (value) {
                         if (value == '__call__') {
@@ -357,7 +364,7 @@ class ChatHeader extends StatelessWidget implements PreferredSizeWidget {
                           ),
                         ),
                       ),
-                    ),
+                    )),
                   ],
                 ),
               ),

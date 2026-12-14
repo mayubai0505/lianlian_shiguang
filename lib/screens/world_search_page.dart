@@ -1,3 +1,5 @@
+import '../widgets/web_catalog_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -108,6 +110,7 @@ class _WorldSearchPageState extends State<WorldSearchPage> {
         Expanded(child: recommendations.isEmpty
             ? Center(child: Text(AppLocalizations.of(context)!.worldSearchEmpty1))
             : ListView.builder(
+          cacheExtent: kIsWeb ? 650 : null,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
           itemCount: recommendations.length + 1,
           itemBuilder: (context, i) {
@@ -131,10 +134,12 @@ class _WorldSearchPageState extends State<WorldSearchPage> {
                   ClipRRect(borderRadius: BorderRadius.circular(10), child: SizedBox(
                     width: 94, height: 110,
                     child: Stack(fit: StackFit.expand, children: [
-                      cover.isNotEmpty ? CachedNetworkImage(
+                      cover.isNotEmpty ? (kIsWeb
+                        ? WebCatalogImage(url: cover, fit: BoxFit.cover)
+                        : CachedNetworkImage(
                         imageUrl: cover, fit: BoxFit.cover, memCacheWidth: 320,
                         errorWidget: (_,__,___) => const Icon(Icons.public),
-                      ) : const Icon(Icons.public),
+                      )) : const Icon(Icons.public),
                       _worldPlayBadge(w['playCount']),
                     ]),
                   )),

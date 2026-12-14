@@ -1,7 +1,8 @@
 'use strict';
 const {eventCollection,assertEventAccess}=require('./event_access');
+const {taipeiTaskDay}=require('./task_utils');
 
-function createEventDailyCheckInHandler({db, APP_ID, FieldValue, HttpsError, reusableEventIsRunning}) {
+function createEventDailyCheckInHandler({db, APP_ID, FieldValue, HttpsError, reusableEventEarningIsOpen}) {
   return async (request) => {
     const userId = request.auth?.uid;
     if (!userId) throw new HttpsError('unauthenticated', '請先登入');
@@ -17,7 +18,7 @@ function createEventDailyCheckInHandler({db, APP_ID, FieldValue, HttpsError, reu
       .collection('event_progress').doc(userId).collection('events').doc(eventId);
     const userRef = db.collection('users').doc(userId);
     // Server-side Taiwan calendar date; never trust the player's device clock.
-    const dayKey = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    const dayKey = taipeiTaskDay();
     const claimRef = progressRef.collection('daily_checkins').doc(dayKey);
     const flowerLogRef = userRef.collection('flower_logs').doc(`event_checkin_${eventId}_${dayKey}`);
 
@@ -28,7 +29,8 @@ function createEventDailyCheckInHandler({db, APP_ID, FieldValue, HttpsError, reu
       ]);
       if (!eventSnap.exists) throw new HttpsError('not-found', '找不到活動');
       const event = eventSnap.data() || {};
-      if (!reusableEventIsRunning(event, new Date())) {
+      const claimNow = new Date();
+      if (taipeiTaskDay(claimNow) !== dayKey || !reusableEventEarningIsOpen(event, claimNow)) {
         throw new HttpsError('failed-precondition', '活動目前未開放');
       }
       const checkIn = event.dailyCheckIn && typeof event.dailyCheckIn === 'object'

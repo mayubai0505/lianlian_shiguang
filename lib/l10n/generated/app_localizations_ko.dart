@@ -14026,4 +14026,306 @@ class AppLocalizationsKo extends AppLocalizations {
   String worldScreenshotShareFailed(String error) {
     return '스크린샷을 공유하지 못했습니다: $error';
   }
+
+  @override
+  String get creator_unique_players_v1 => '순 플레이어 수';
+
+  @override
+  String get creator_unique_players_scope_v1 =>
+      '집계 시작 후 채팅에 성공한 고유 계정을 집계합니다. 창작자 본인과 이전 기록은 제외됩니다.';
+
+  @override
+  String get creator_scene_background_label => '이야기 배경 설정 (선택)';
+
+  @override
+  String get creator_scene_background_hint =>
+      '이 장면의 세계선, 이전 이야기, 사건, 인물 관계 및 복선을 입력하세요.';
+
+  @override
+  String get creator_scene_background_note =>
+      '창작자가 편집하고 AI가 활용하며 플레이어에게 직접 표시되지 않습니다. 이야기에서 공개될 수 있으니 실제 개인정보나 기밀을 입력하지 마세요.';
+
+  @override
+  String get creator_scene_background_retry => '배경을 불러오지 못했습니다. 다시 시도';
+
+  @override
+  String get creator_scene_background_too_long => '배경 설정은 최대 6,000자입니다.';
+
+  @override
+  String get shiguang_guide_title => '습광 가이드';
+
+  @override
+  String get shiguang_guide_view => '가이드 보기';
+
+  @override
+  String get shiguang_guide_skip => '건너뛰기';
+
+  @override
+  String get shiguang_guide_back => '이전';
+
+  @override
+  String get shiguang_guide_next => '다음';
+
+  @override
+  String get shiguang_guide_done => '완료';
+
+  @override
+  String get shiguang_guide_library_intro =>
+      '궁금한 기능을 선택해 가이드를 다시 볼 수 있어요. 진행 기록은 유지됩니다.';
+
+  @override
+  String shiguang_guide_step_count(int count) {
+    return '$count단계';
+  }
+
+  @override
+  String get shiguang_guide_notice_title => '습광 가이드가 나왔어요!';
+
+  @override
+  String get shiguang_guide_notice_body => '설정에서 언제든 기능별 가이드를 확인할 수 있어요.';
+
+  @override
+  String get shiguang_guide_notice_dismiss => '알겠어요';
+
+  @override
+  String get shiguang_guide_notice_open => '가이드 열기';
+
+  @override
+  String get shiguang_guide_topic_home => '홈 및 탐색';
+
+  @override
+  String get shiguang_guide_topic_chat => '캐릭터 채팅';
+
+  @override
+  String get shiguang_guide_topic_chatSettings => '채팅 설정 및 기억';
+
+  @override
+  String get shiguang_guide_topic_world => '오픈 월드';
+
+  @override
+  String get shiguang_guide_topic_agreement => '습광 약속';
+
+  @override
+  String get shiguang_guide_topic_affection => '호감도';
+
+  @override
+  String get shiguang_guide_topic_moments => '습광 피드';
+
+  @override
+  String get shiguang_guide_topic_event => '이벤트';
+
+  @override
+  String get shiguang_guide_topic_shop => '이벤트 상점';
+
+  @override
+  String get shiguang_guide_topic_character => '캐릭터 제작';
+
+  @override
+  String get shiguang_guide_topic_worldCreate => '월드 제작';
+
+  @override
+  String get shiguang_guide_topic_profile => '프로필 및 컬렉션';
+
+  @override
+  String get shiguang_guide_step_1_title => '마음에 드는 캐릭터 찾기';
+
+  @override
+  String get shiguang_guide_step_1_body =>
+      '추천과 만남에서 캐릭터를 탐색하고 검색하거나 저장할 수 있어요. 오픈 월드에는 고유한 세계관과 여러 인물이 있어요.';
+
+  @override
+  String get shiguang_guide_step_2_title => '매일의 꽃과 알림';
+
+  @override
+  String get shiguang_guide_step_2_body =>
+      '일일 미션, 로그인 보상, 우편함을 확인하세요. 이벤트와 공지에는 기간 한정 소식이 있을 수 있어요.';
+
+  @override
+  String get shiguang_guide_step_3_title => '채팅 모드 변경';
+
+  @override
+  String get shiguang_guide_step_3_body =>
+      '상단 모드 옆 화살표로 잡담, 스토리, 몰입, 공명을 전환하세요. 소모되는 꽃은 메뉴에서 확인할 수 있어요.';
+
+  @override
+  String get shiguang_guide_step_4_title => '재생성과 이어가기';
+
+  @override
+  String get shiguang_guide_step_4_body =>
+      '재생성은 직전 AI 답변을 다시 작성하고, 이어가기는 이야기를 진행해요. 비용과 무료 이용 횟수를 먼저 확인하세요.';
+
+  @override
+  String get shiguang_guide_step_5_title => '메시지 관리';
+
+  @override
+  String get shiguang_guide_step_5_body =>
+      '메시지를 길게 누르거나 웹 메뉴를 열어 편집, 삭제, 공유 등의 기능을 확인하세요. 삭제는 이야기에 영향을 줄 수 있어요.';
+
+  @override
+  String get shiguang_guide_step_6_title => '더 많은 채팅 도구';
+
+  @override
+  String get shiguang_guide_step_6_body =>
+      '우측 상단 메뉴와 입력창 도구에서 기록, 기억, 습광 프로필, 상태창 등을 사용할 수 있어요. 설정에서 가이드를 다시 볼 수 있어요.';
+
+  @override
+  String get shiguang_guide_step_7_title => '습광 프로필';
+
+  @override
+  String get shiguang_guide_step_7_body =>
+      '채팅 도구에서 이름, 신분, 설정을 지정하세요. 채팅방마다 다르게 설정할 수 있어요.';
+
+  @override
+  String get shiguang_guide_step_8_title => '상태창과 기억';
+
+  @override
+  String get shiguang_guide_step_8_body =>
+      '원하는 플레이어 상태 항목을 켜세요. 제작자 상태창은 작품에 따라 달라요. 기억과 요약은 이야기의 연속성을 돕지만 생성에 오류가 있을 수 있어요.';
+
+  @override
+  String get shiguang_guide_step_9_title => '월드의 네 가지 모드';
+
+  @override
+  String get shiguang_guide_step_9_body =>
+      '상단 화살표로 스토리, 몰입, 공명, 상호작용을 전환하세요. 비용은 메뉴에서 확인하세요.';
+
+  @override
+  String get shiguang_guide_step_10_title => '등장인물과 상호작용';
+
+  @override
+  String get shiguang_guide_step_10_body =>
+      '세계 규칙에 따라 주인공과 NPC를 만나세요. 누구에게 말하는지, 어디로 이동하는지 명확히 쓰면 이야기가 잘 이어져요.';
+
+  @override
+  String get shiguang_guide_step_11_title => '이야기 시간과 상태창';
+
+  @override
+  String get shiguang_guide_step_11_body =>
+      '다음 날 아침처럼 명확한 시간 표현을 사용하세요. 제작자가 상태창을 지정할 수 있어요. 불일치는 문맥과 함께 신고해 주세요.';
+
+  @override
+  String get shiguang_guide_step_12_title => '월드의 기억과 대화';
+
+  @override
+  String get shiguang_guide_step_12_body =>
+      '우측 상단 메뉴에서 요약, 인물 관계, 기억과 기록을 확인하세요. 재생성과 이어가기는 입력창 근처에 있어요.';
+
+  @override
+  String get shiguang_guide_step_13_title => '습광 약속';
+
+  @override
+  String get shiguang_guide_step_13_body =>
+      '지원되는 캐릭터와 모드에서 전화나 생활 부탁을 예약할 수 있어요. 화면에서 시간과 내용을 확인하세요.';
+
+  @override
+  String get shiguang_guide_step_14_title => '전화와 알림';
+
+  @override
+  String get shiguang_guide_step_14_body =>
+      '알림 및 통화 권한을 확인하세요. 지원 여부는 기기, 시스템, 캐릭터 설정에 따라 달라요. 부재중 전화는 기록을 확인하세요.';
+
+  @override
+  String get shiguang_guide_step_15_title => '호감도와 특별 보상';
+
+  @override
+  String get shiguang_guide_step_15_body =>
+      '채팅 상단에서 호감도를 확인하세요. 상호작용과 작품 설정에 따라 특별 이미지가 해제되며 캐릭터 메뉴에서 볼 수 있어요.';
+
+  @override
+  String get shiguang_guide_step_16_title => '습광 피드';
+
+  @override
+  String get shiguang_guide_step_16_body =>
+      '공개 대화와 캐릭터 게시물을 탐색하고 검색, 저장, 상호작용할 수 있어요.';
+
+  @override
+  String get shiguang_guide_step_17_title => '공유 전 확인';
+
+  @override
+  String get shiguang_guide_step_17_body =>
+      '게시 전 선택한 메시지와 공개 범위를 확인하세요. 개인정보나 비공개 메시지가 포함되지 않도록 주의하세요.';
+
+  @override
+  String get shiguang_guide_step_18_title => '이벤트 기간';
+
+  @override
+  String get shiguang_guide_step_18_body =>
+      '이벤트 기간과 규칙을 확인하세요. 미션 마감과 교환 마감이 다를 수 있으니 공지를 따르세요.';
+
+  @override
+  String get shiguang_guide_step_19_title => '출석과 미션';
+
+  @override
+  String get shiguang_guide_step_19_body =>
+      '출석이나 미션을 완료한 뒤 보상을 받으세요. 초기화와 인정 횟수는 이벤트 규칙을 따릅니다.';
+
+  @override
+  String get shiguang_guide_step_20_title => '이벤트 재화와 상점';
+
+  @override
+  String get shiguang_guide_step_20_body =>
+      '이벤트 재화는 일반 꽃과 다를 수 있어요. 상점이 있다면 가격과 교환 한도를 확인하세요.';
+
+  @override
+  String get shiguang_guide_step_21_title => '한정 아이템 교환';
+
+  @override
+  String get shiguang_guide_step_21_body =>
+      '잔액, 가격, 교환 한도와 마감일을 확인하세요. 아이템 사용 방법은 종류에 따라 달라요.';
+
+  @override
+  String get shiguang_guide_step_22_title => '캐릭터 설정 만들기';
+
+  @override
+  String get shiguang_guide_step_22_body =>
+      '기본 정보, 성격, 배경, 이야기 도입과 첫 대사를 설정하세요. 명확한 설정은 일관성을 높여요.';
+
+  @override
+  String get shiguang_guide_step_23_title => '응답 형식 설정';
+
+  @override
+  String get shiguang_guide_step_23_body =>
+      '고정 상태창과 표시 조건을 지정하세요. 여러 인물의 속마음은 한 사람당 한 줄 또는 원하는 형식으로 만들 수 있어요.';
+
+  @override
+  String get shiguang_guide_step_24_title => '공개 전 테스트';
+
+  @override
+  String get shiguang_guide_step_24_body =>
+      '테스트 채팅으로 말투와 설정을 확인한 후 저장하거나 공개하세요. 권리가 있는 창작물과 자료만 공개하세요.';
+
+  @override
+  String get shiguang_guide_step_25_title => '세계 규칙 만들기';
+
+  @override
+  String get shiguang_guide_step_25_body =>
+      '시대, 세계관의 규칙과 배경을 설정하세요. 공개 소개와 상세 설정의 용도는 달라요.';
+
+  @override
+  String get shiguang_guide_step_26_title => '인물과 NPC';
+
+  @override
+  String get shiguang_guide_step_26_body =>
+      '인물 탭에서 주인공과 NPC를 만들고 이름, 성격, 관계를 명확히 설정하세요.';
+
+  @override
+  String get shiguang_guide_step_27_title => '이야기, 비밀, 상태창';
+
+  @override
+  String get shiguang_guide_step_27_body =>
+      '도입, 첫 대사, 상태창과 비밀 챕터를 설정하세요. 조건부 비밀은 공개 소개에 넣지 말고 공개 범위를 확인하세요.';
+
+  @override
+  String get shiguang_guide_step_28_title => '장식과 컬렉션';
+
+  @override
+  String get shiguang_guide_step_28_body =>
+      '프로필과 설정에서 개인정보, 테마, 보유 장식을 관리하세요. 채팅 배경과 컬렉션은 각 메뉴에서 설정할 수 있어요.';
+
+  @override
+  String get shiguang_guide_step_29_title => '가이드 다시 보기';
+
+  @override
+  String get shiguang_guide_step_29_body =>
+      '설정 → 습광 가이드에서 언제든 다시 볼 수 있어요. 완료 기록은 삭제되지 않아요.';
 }

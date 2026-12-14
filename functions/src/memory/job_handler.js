@@ -23,6 +23,32 @@ function createMemoryJobHandler({FieldValue, db, savePlayerMemoryIfNeeded}) {
         const jobId =
             event.params.jobId;
 
+        // LLSG_MEMORY_FILTER_TERMINAL_V1: provider safety refusals are terminal.
+        async function skipFilteredMemoryJob() {
+            await jobRef.set({
+                status: 'skipped',
+                errorCode: 'AI_CONTENT_FILTERED',
+                errorMessage: '模型內容安全審查未通過，本輪略過記憶提取。',
+                memoryCreated: false,
+                memoryId: null,
+                memoryIds: [],
+                savedCount: 0,
+                failedAt: FieldValue.delete(),
+                completedAt: FieldValue.serverTimestamp(),
+            }, {merge: true});
+            console.warn('🛡️ 小戀記憶除錯V1｜內容安全審查拒絕，略過本輪記憶，不再重試', {
+                jobId, errorCode: 'AI_CONTENT_FILTERED', retry: false,
+            });
+        }
+
+        // A redelivered pre-patch failure need not call the model again.
+        if (jobData.status === 'error' &&
+            (jobData.errorCode === 'AI_CONTENT_FILTERED' ||
+             (jobData.errorCode === 'MEMORY_PROCESS_FAILED' && jobData.errorMessage === 'AI_CONTENT_FILTERED'))) {
+            await skipFilteredMemoryJob();
+            return;
+        }
+
         const userId =
             String(jobData.userId || "").trim();
 
@@ -168,6 +194,8 @@ function createMemoryJobHandler({FieldValue, db, savePlayerMemoryIfNeeded}) {
                 let pairEdited=Boolean(data.editedAt);
                 sourceTimestamp = data.timestamp || sourceTimestamp;
                 sourceHashes.assistant = require('crypto').createHash('sha256').update(assistantMessage).digest('hex');
+                // Keep the source hash of the full stored reply, but do not treat a display-only carried footer as new story evidence.
+                assistantMessage = require('../chat/status_presence_recovery').memoryBodyWithoutCarriedStatus(data);
                 if (userMessageId) {
                     const userSource = await sessionRef.collection('messages').doc(userMessageId).get();
                     if (!userSource.exists) {
@@ -183,6 +211,8 @@ function createMemoryJobHandler({FieldValue, db, savePlayerMemoryIfNeeded}) {
                     return;
                 }
             }
+            // LLSG_PROFILE_BINDING_CONSISTENCY_V1: record a pre-extraction scope skip.
+            let scopeSkipCode = null;
             const savedMemory =
                 await savePlayerMemoryIfNeeded({
                     appId,
@@ -198,12 +228,23 @@ function createMemoryJobHandler({FieldValue, db, savePlayerMemoryIfNeeded}) {
                     recentHistory: jobData.recentHistory || [],
                     personContext: jobData.personContext || {},
                     sourceMessageId, userMessageId, sourceTimestamp, sourceHashes, storyRollbackRevision:rollback.revision(jobData),
+                    onScopeSkip: code => { scopeSkipCode = code; },
                     abortController: null,
                 });
 
             // ======================================
             // 3. 完成
             // ======================================
+            if (savedMemory == null && scopeSkipCode === 'MEMORY_PROFILE_BINDING_UNRESOLVED') {
+                await jobRef.set({
+                    status: 'skipped', errorCode: scopeSkipCode,
+                    errorMessage: 'Profile binding could not be verified before extraction.',
+                    memoryCreated: false, memoryId: null, memoryIds: [], savedCount: 0,
+                    failedAt: FieldValue.delete(), completedAt: FieldValue.serverTimestamp(),
+                }, {merge: true});
+                return;
+            }
+
             await jobRef.set(
                 {
                     status: "completed",
@@ -243,6 +284,10 @@ function createMemoryJobHandler({FieldValue, db, savePlayerMemoryIfNeeded}) {
                 }
             );
         } catch (error) {
+            if (error?.code === 'AI_CONTENT_FILTERED') {
+                await skipFilteredMemoryJob();
+                return;
+            }
             console.error(
                 "❌ 長期記憶背景工作失敗：",
                 {

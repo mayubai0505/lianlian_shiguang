@@ -1,3 +1,5 @@
+import '../widgets/web_catalog_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 // SHARED_WORK_LINKS_V2
 import 'package:lianlian_shiguang/l10n/app_l10n.dart';
 import 'dart:async';
@@ -408,6 +410,8 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
   Widget _image(String url, {BoxFit fit = BoxFit.cover}) => url.isEmpty
       ? ColoredBox(color:Theme.of(context).colorScheme.surfaceContainerHighest,
       child:const Center(child:Icon(Icons.image_outlined,size:36)))
+      : kIsWeb && !widget.creatorPreview
+      ? WebCatalogImage(url: url, fit: fit)
       : CachedNetworkImage(imageUrl:url,fit:fit,
       placeholder:(_,__) => ColoredBox(color:Theme.of(context).colorScheme.surfaceContainerHighest),
       errorWidget:(_,__,___)=>const Center(child:Icon(Icons.broken_image_outlined)));
@@ -660,10 +664,6 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
     }
     return Scaffold(
       appBar:AppBar(
-        title: Text(_s(d, 'name').trim().isNotEmpty
-            ? _s(d, 'name').trim()
-            : AppLocalizations.of(context)!.world_discovery_open_world1,
-            maxLines: 2, overflow: TextOverflow.ellipsis),
         actions: [
           if (_canReact(d)) IconButton(
             tooltip: (_pendingBookmark ?? _bookmarked)
@@ -688,50 +688,142 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
         final gallery = PageView(children:[
           for(final url in images) ColoredBox(
               color:theme.colorScheme.surfaceContainerHighest,
-              child:_image(url,fit:BoxFit.cover)),
+              child:_image(url,fit:BoxFit.contain)),
           if(images.isEmpty) _image(''),
         ]);
-        final intro = <Widget>[
-          if(_s(d,'shortPitch').trim().isNotEmpty) Padding(
-              padding:const EdgeInsets.fromLTRB(18,12,18,12),
-              child:Text(_s(d,'shortPitch'),maxLines:landscape ? 2 : 3,
-                  overflow:TextOverflow.ellipsis,
-                  style:GoogleFonts.notoSerifTc(fontSize:15.5,height:1.5,fontWeight:FontWeight.w500))),
-          TabBar(controller:_tabs,labelColor:theme.colorScheme.primary,
-              indicatorColor:theme.colorScheme.primary,
-              isScrollable:landscape,labelPadding:landscape
-                  ? const EdgeInsets.symmetric(horizontal: 14) : EdgeInsets.zero,
-              labelStyle:const TextStyle(fontSize:12,fontWeight:FontWeight.w600),
-              unselectedLabelStyle:const TextStyle(fontSize:12),
-              tabs:[Tab(text:AppLocalizations.of(context)!.world_discovery_story_open1),Tab(text:AppLocalizations.of(context)!.world_discovery_world_background1),
-                Tab(text:AppLocalizations.of(context)!.world_discovery_people_intro1),Tab(text:AppLocalizations.of(context)!.world_discovery_creator1)]),
-          Expanded(child:TabBarView(controller:_tabs,children:[
-            _storyTab(d),_backgroundTab(d),_peopleTab(d),_creatorTab(d),
-          ])),
-          SafeArea(top:false,child:Padding(
-            padding:const EdgeInsets.fromLTRB(16,8,16,12),
-            child:SizedBox(width:double.infinity,child:FilledButton(
-              onPressed: _creatingRoom ? null : () => _startSharedWorldStory(canEnter),child: _creatingRoom ? const SizedBox(height: 20, width: 20,
-                child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(AppLocalizations.of(context)!.world_discovery_enter1),
-            )),
-          )),
-        ];
+        final shortPitch = _s(d,'shortPitch').trim().isNotEmpty
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(18,12,18,12),
+                child: Text(
+                  _s(d,'shortPitch'),
+                  maxLines: landscape ? 2 : 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.notoSerifTc(
+                    fontSize: 15.5,
+                    height: 1.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              )
+            : null;
+
+        final tabBar = TabBar(
+          controller: _tabs,
+          labelColor: theme.colorScheme.primary,
+          indicatorColor: theme.colorScheme.primary,
+          isScrollable: landscape,
+          labelPadding: landscape
+              ? const EdgeInsets.symmetric(horizontal: 14)
+              : EdgeInsets.zero,
+          labelStyle: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+          unselectedLabelStyle: const TextStyle(fontSize: 12),
+          tabs: [
+            Tab(text: AppLocalizations.of(context)!.world_discovery_story_open1),
+            Tab(text: AppLocalizations.of(context)!.world_discovery_world_background1),
+            Tab(text: AppLocalizations.of(context)!.world_discovery_people_intro1),
+            Tab(text: AppLocalizations.of(context)!.world_discovery_creator1),
+          ],
+        );
+
+        final tabViews = TabBarView(
+          controller: _tabs,
+          children: [
+            _storyTab(d),
+            _backgroundTab(d),
+            _peopleTab(d),
+            _creatorTab(d),
+          ],
+        );
+
+        final enterButton = SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16,8,16,12),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _creatingRoom
+                    ? null
+                    : () => _startSharedWorldStory(canEnter),
+                child: _creatingRoom
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(AppLocalizations.of(context)!.world_discovery_enter1),
+              ),
+            ),
+          ),
+        );
+
+        // Landscape: preserve the existing two-column layout.
         if (landscape) {
-          final galleryWidth = (constraints.maxWidth * 0.36).clamp(180.0, 420.0).toDouble();
-          return Row(children: [
-            SizedBox(width: galleryWidth, height: constraints.maxHeight,
-                child: gallery),
-            const VerticalDivider(width: 1),
-            Expanded(child: Column(children: intro)),
-          ]);
+          final galleryWidth = (constraints.maxWidth * 0.36)
+              .clamp(180.0, 420.0).toDouble();
+
+          return Row(
+            children: [
+              SizedBox(
+                width: galleryWidth,
+                height: constraints.maxHeight,
+                child: gallery,
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: Column(
+                  children: [
+                    if (shortPitch != null) shortPitch,
+                    tabBar,
+                    Expanded(child: tabViews),
+                    enterButton,
+                  ],
+                ),
+              ),
+            ],
+          );
         }
+
+        // Portrait: the gallery and introduction scroll with tab content.
         final galleryHeight = (constraints.maxHeight * 0.34)
             .clamp(100.0, constraints.maxWidth * 0.75).toDouble();
-        return Column(children: [
-          SizedBox(height: galleryHeight, width: double.infinity, child: gallery),
-          ...intro,
-        ]);
+
+        return Column(
+          children: [
+            Expanded(
+              child: NestedScrollView(
+                headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: galleryHeight,
+                      width: double.infinity,
+                      child: gallery,
+                    ),
+                  ),
+                  if (shortPitch != null)
+                    SliverToBoxAdapter(child: shortPitch),
+                  SliverAppBar(
+                    pinned: true,
+                    floating: false,
+                    primary: false,
+                    automaticallyImplyLeading: false,
+                    toolbarHeight: 0,
+                    elevation: 0,
+                    scrolledUnderElevation: 0,
+                    surfaceTintColor: Colors.transparent,
+                    backgroundColor: theme.scaffoldBackgroundColor,
+                    bottom: tabBar,
+                  ),
+                ],
+                body: tabViews,
+              ),
+            ),
+            enterButton,
+          ],
+        );
       }),
     );
   },

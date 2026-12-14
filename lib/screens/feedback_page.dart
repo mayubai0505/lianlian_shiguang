@@ -75,8 +75,10 @@ class _FeedbackPageState
   final ImagePicker _imagePicker =
   ImagePicker();
 
-  XFile? _selectedImage;
-  Uint8List? _selectedImageBytes;
+  static const int _maxFeedbackImages = 3;
+  final List<XFile> _selectedImages = [];
+  final List<Uint8List> _selectedImageBytes = [];
+  int _uploadedImageCount = 0;
 
   bool _isPickingImage = false;
   bool _isSubmitting = false;
@@ -100,8 +102,8 @@ class _FeedbackPageState
 
   Future<void> _pickImage() async {
     final l10n = AppLocalizations.of(context)!;
-    if (_isPickingImage ||
-        _isSubmitting) {
+    if (_isPickingImage || _isSubmitting ||
+        _selectedImages.length >= _maxFeedbackImages) {
       return;
     }
 
@@ -141,8 +143,10 @@ class _FeedbackPageState
       if (!mounted) return;
 
       setState(() {
-        _selectedImage = image;
-        _selectedImageBytes = bytes;
+        if (_selectedImages.length < _maxFeedbackImages) {
+          _selectedImages.add(image);
+          _selectedImageBytes.add(bytes);
+        }
       });
     } catch (error, stackTrace) {
       debugPrint(
@@ -168,12 +172,11 @@ class _FeedbackPageState
     }
   }
 
-  void _removeSelectedImage() {
-    if (_isSubmitting) return;
-
+  void _removeSelectedImage(int index) {
+    if (_isSubmitting || _isPickingImage) return;
     setState(() {
-      _selectedImage = null;
-      _selectedImageBytes = null;
+      _selectedImages.removeAt(index);
+      _selectedImageBytes.removeAt(index);
     });
   }
 
@@ -218,53 +221,32 @@ class _FeedbackPageState
     }
   }
 
-  Future<String?> _uploadImage({
+  Future<List<String>> _uploadImages({
     required String reportId,
     required String userId,
+    required List<Reference> uploadedRefs,
   }) async {
-    final XFile? image =
-        _selectedImage;
-
-    final Uint8List? bytes =
-        _selectedImageBytes;
-
-    if (image == null ||
-        bytes == null) {
-      return null;
+    final urls = <String>[];
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    for (var i = 0; i < _selectedImages.length; i++) {
+      if (FirebaseAuth.instance.currentUser?.uid != userId) {
+        throw StateError('Feedback account changed');
+      }
+      final image = _selectedImages[i];
+      final extension = _getFileExtension(image.name);
+      final imageRef = FirebaseStorage.instance.ref()
+          .child('feedback_images').child(userId)
+          .child('${reportId}_${stamp + i}.$extension');
+      await imageRef.putData(_selectedImageBytes[i], SettableMetadata(
+        contentType: _getContentType(extension),
+        customMetadata: {'reportId': reportId, 'userId': userId,
+          'originalFileName': image.name},
+      ));
+      uploadedRefs.add(imageRef);
+      urls.add(await imageRef.getDownloadURL());
+      if (mounted) setState(() => _uploadedImageCount = urls.length);
     }
-
-    final String extension =
-    _getFileExtension(image.name);
-
-    final Reference imageRef =
-    FirebaseStorage.instance
-        .ref()
-        .child('feedback_images')
-        .child(userId)
-        .child(
-      '${reportId}_'
-          '${DateTime.now().millisecondsSinceEpoch}'
-          '.$extension',
-    );
-
-    final SettableMetadata metadata =
-    SettableMetadata(
-      contentType:
-      _getContentType(extension),
-      customMetadata: {
-        'reportId': reportId,
-        'userId': userId,
-        'originalFileName':
-        image.name,
-      },
-    );
-
-    await imageRef.putData(
-      bytes,
-      metadata,
-    );
-
-    return imageRef.getDownloadURL();
+    return urls;
   }
 
   String _categoryLabel(
@@ -308,6 +290,7 @@ class _FeedbackPageState
   }
 
   Future<void> _submitFeedback() async {
+    if (_isSubmitting || _isPickingImage) return;
     final l10n =
     AppLocalizations.of(context)!;
 
@@ -324,7 +307,7 @@ class _FeedbackPageState
     }
 
     if (_requiresScreenshot &&
-        _selectedImage == null) {
+        _selectedImages.isEmpty) {
       ToastUtils.showCenterToast(
         context,
         l10n.feedback_screenshot_required_error,
@@ -349,9 +332,11 @@ class _FeedbackPageState
 
     setState(() {
       _isSubmitting = true;
+      _uploadedImageCount = 0;
     });
 
-    String? uploadedImageUrl;
+    final uploadedRefs = <Reference>[];
+    var commitAttempted = false;
 
     try {
       final db =
@@ -387,11 +372,14 @@ class _FeedbackPageState
       // ==========================================
       // 3. 有圖片的話先上傳
       // ==========================================
-      uploadedImageUrl =
-      await _uploadImage(
+      final uploadedImageUrls = await _uploadImages(
         reportId: reportRef.id,
         userId: user.uid,
+        uploadedRefs: uploadedRefs,
       );
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != user.uid) {
+        throw StateError('Feedback page or account changed');
+      }
 
       // ==========================================
       // 4. 取得玩家資料
@@ -508,11 +496,9 @@ class _FeedbackPageState
           user.email ?? '',
 
           // 圖片
-          'imageUrl':
-          uploadedImageUrl ?? '',
-
-          'hasImage':
-          uploadedImageUrl != null,
+          'imageUrls': uploadedImageUrls,
+          'imageUrl': uploadedImageUrls.isEmpty ? '' : uploadedImageUrls.first,
+          'hasImage': uploadedImageUrls.isNotEmpty,
 
           // 時間
           'createdAt':
@@ -574,6 +560,10 @@ class _FeedbackPageState
       // ==========================================
       // 8. 一次送出
       // ==========================================
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != user.uid) {
+        throw StateError('Feedback page or account changed');
+      }
+      commitAttempted = true;
       await batch.commit();
 
       if (!mounted) return;
@@ -584,8 +574,9 @@ class _FeedbackPageState
       _feedbackController.clear();
 
       setState(() {
-        _selectedImage = null;
-        _selectedImageBytes = null;
+        _selectedImages.clear();
+        _selectedImageBytes.clear();
+        _uploadedImageCount = 0;
       });
 
       // ==========================================
@@ -606,6 +597,13 @@ class _FeedbackPageState
         l10n.feedback_submit_success,
       );
     } catch (error, stackTrace) {
+      // Only clean uploads before a commit attempt. A network error after
+      // commit may mean the report already exists; do not delete its images.
+      if (!commitAttempted) {
+        for (final ref in uploadedRefs) {
+          try { await ref.delete(); } catch (_) { /* best effort */ }
+        }
+      }
       debugPrint(
         '送出玩家回報失敗：$error',
       );
@@ -996,10 +994,16 @@ class _FeedbackPageState
                             ),
                           ),
                           const SizedBox(height: 14),
-                          if (_selectedImageBytes == null)
-                            _buildContactUploadArea(theme)
-                          else
+                          if (_selectedImages.isNotEmpty)
                             _buildSelectedImagePreview(theme),
+                          if (_selectedImages.length < _maxFeedbackImages) ...[
+                            if (_selectedImages.isNotEmpty) const SizedBox(height: 10),
+                            _buildContactUploadArea(theme),
+                          ],
+                          Text('${_selectedImages.length}/$_maxFeedbackImages',
+                            textAlign: TextAlign.end),
+                          if (_isSubmitting && _selectedImages.isNotEmpty)
+                            LinearProgressIndicator(value: _uploadedImageCount / _selectedImages.length),
                           const SizedBox(height: 28),
                           _buildContactSubmitButton(theme),
                           const SizedBox(height: 16),
@@ -1233,7 +1237,7 @@ class _FeedbackPageState
       child: Opacity(
         opacity: _isSubmitting ? 0.65 : 1,
         child: InkWell(
-          onTap: _isSubmitting ? null : _submitFeedback,
+          onTap: _isSubmitting || _isPickingImage ? null : _submitFeedback,
           borderRadius: BorderRadius.circular(27),
           child: Container(
             width: double.infinity,
@@ -1362,106 +1366,32 @@ class _FeedbackPageState
     );
   }
 
-  Widget _buildSelectedImagePreview(
-      ThemeData theme,
-      ) {
+  Widget _buildSelectedImagePreview(ThemeData theme) {
     final l10n = AppLocalizations.of(context)!;
-
-    final Uint8List? imageBytes =
-        _selectedImageBytes;
-
-    if (imageBytes == null) {
-      return const SizedBox.shrink();
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.cardColor
-            .withValues(alpha: 0.65),
-        borderRadius:
-        BorderRadius.circular(14),
-        border: Border.all(
-          color: theme.colorScheme.outline
-              .withValues(alpha: 0.18),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          Stack(
-            children: [
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Image.memory(
-                  imageBytes,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Material(
-                  color: Colors.black
-                      .withValues(
-                    alpha: 0.55,
-                  ),
-                  shape:
-                  const CircleBorder(),
-                  child: IconButton(
-                    tooltip: l10n.feedback_remove_image,
-                    onPressed:
-                    _isSubmitting
-                        ? null
-                        : _removeSelectedImage,
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding:
-            const EdgeInsets.fromLTRB(
-              12,
-              10,
-              12,
-              12,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _selectedImage?.name ??
-                        l10n.feedback_selected_image,
-                    maxLines: 1,
-                    overflow:
-                    TextOverflow.ellipsis,
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed:
-                  _isPickingImage ||
-                      _isSubmitting
-                      ? null
-                      : _pickImage,
-                  icon: const Icon(
-                    Icons.swap_horiz_rounded,
-                    size: 18,
-                  ),
-                  label:
-                  Text(l10n.feedback_change_image),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    return Wrap(spacing: 8, runSpacing: 8, children: [
+      for (var i = 0; i < _selectedImageBytes.length; i++)
+        SizedBox(width: 104, child: Column(children: [
+          Stack(children: [
+            InkWell(onTap: () {
+              final bytes = _selectedImageBytes[i];
+              showDialog<void>(context: context, builder: (_) => Dialog(
+                child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain)),
+              ));
+            }, child: ClipRRect(borderRadius: BorderRadius.circular(12),
+              child: Image.memory(_selectedImageBytes[i], width: 104, height: 104, fit: BoxFit.cover))),
+            Positioned(top: 0, right: 0, child: Material(
+              color: Colors.black54, shape: const CircleBorder(),
+              child: IconButton(tooltip: l10n.feedback_remove_image,
+                onPressed: _isSubmitting || _isPickingImage ? null : () => _removeSelectedImage(i),
+                icon: const Icon(Icons.close, color: Colors.white, size: 18)),
+            )),
+          ]),
+          Text(_selectedImages[i].name, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall),
+        ])),
+    ]);
   }
+
 }
 
 class _ContactDashedBorderPainter extends CustomPainter {

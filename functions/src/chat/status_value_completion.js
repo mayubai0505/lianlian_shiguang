@@ -11,7 +11,7 @@ function isMissingStatusValue(value) {
 function blocks(status) {
   const result = [];
   for (const line of String(status || '').split('\n')) {
-    const match = line.match(/^([^：:\n]+[：:][ \t]*)(.*)$/u);
+    const match = line.match(/^([^：:｜|\n]+[：:｜|][ \t]*)(.*)$/u);
     if (match && !/^[（(]/u.test(line.trim())) result.push({prefix:match[1], value:match[2], lines:[line]});
     else if (result.length) result[result.length - 1].lines.push(line);
   }
@@ -19,7 +19,7 @@ function blocks(status) {
 }
 function statusLabel(prefix) {
   return prefix.replace(/^[\s\-*•\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F]+/u, '')
-    .replace(/[：:\s]/gu, '');
+    .replace(/[：:｜|\s]/gu, '');
 }
 
 function percentage(value) {
@@ -68,14 +68,14 @@ function mergeMissingStatus(status, repaired, template = '') {
   let skip = false;
   const output = [];
   for (const line of String(status).split('\n')) {
-    const row = line.match(/^([^：:\n]+[：:][ \t]*)(.*)$/u);
+    const row = line.match(/^([^：:｜|\n]+[：:｜|][ \t]*)(.*)$/u);
     if (row && !/^[（(]/u.test(line.trim())) {
       let replacement = pending.has(line) && candidates.get(statusLabel(row[1]));
-      if (replacement) replacement = row[1] + replacement.slice(replacement.indexOf(replacement.match(/[：:]/u)[0]) + 1).trimStart();
+      if (replacement) replacement = row[1] + replacement.slice(replacement.indexOf(replacement.match(/[：:｜|]/u)[0]) + 1).trimStart();
       // A description repair must preserve a percentage already shown this turn.
       const currentPercentage = percentage(row[2]);
       if (replacement && currentPercentage !== null) {
-        replacement = replacement.replace(/([：:][ \t]*)\d+(?:\.\d+)?\s*[%％]/u,
+        replacement = replacement.replace(/([：:｜|][ \t]*)\d+(?:\.\d+)?\s*[%％]/u,
           '$1' + currentPercentage + '%');
       }
       skip = Boolean(replacement);
@@ -86,7 +86,7 @@ function mergeMissingStatus(status, repaired, template = '') {
 }
 function markUnresolvedStatus(status) {
   return String(status).split('\n').map(line => {
-    const row = line.match(/^([^：:\n]+[：:][ \t]*)(.*)$/u);
+    const row = line.match(/^([^：:｜|\n]+[：:｜|][ \t]*)(.*)$/u);
     return row && !/^[（(]/u.test(line.trim()) && isMissingStatusValue(row[2])
       ? row[1] + '本輪狀態未能確認' : line;
   }).join('\n');

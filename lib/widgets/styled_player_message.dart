@@ -17,13 +17,17 @@ Widget buildStyledPlayerMessage(
   bool? darkOverride,
 }) {
   final dark = darkOverride ?? (theme.brightness == Brightness.dark);
+
   final dialogueStyle = baseStyle.copyWith(
     color: dark ? Colors.white : Colors.black,
   );
+
   final actionStyle = baseStyle.copyWith(
-    color: dark ? Colors.white : theme.colorScheme.primary,
+    color: dark
+        ? const Color(0xFFAD92CF)
+        : theme.colorScheme.primary,
   );
-  if (dark || message.isEmpty) return Text(message, style: dialogueStyle);
+  if (message.isEmpty) return Text(message, style: dialogueStyle);
 
   final matches = _playerMessageTokens.allMatches(message).toList();
   if (matches.isEmpty) return Text(message, style: dialogueStyle);

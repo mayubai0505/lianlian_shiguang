@@ -1,3 +1,5 @@
+import '../widgets/shiguang_guide.dart';
+import '../widgets/creation_image_size_hint.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
@@ -3641,6 +3643,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                 onPressed: _handleExitPressed,
               ),
               actions: [
+                GuideButton(topic: GuideTopic.character, automatic: !isEditing && widget.draftDoc == null),
                 TextButton.icon(
                   onPressed: _openTestChat,
                   icon: Icon(
@@ -4419,11 +4422,12 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
         .toList();
 
     String? selectedCharId;
-    final thoughtsController = TextEditingController();
+    String thoughts = '';
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: theme.colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -4440,11 +4444,16 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                   20,
                   18 + MediaQuery.of(context).viewInsets.bottom,
                 ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                       Center(
                         child: Container(
                           width: 38,
@@ -4549,7 +4558,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                       ),
                       const SizedBox(height: 14),
                       TextField(
-                        controller: thoughtsController,
+                        onChanged: (value) => setSheetState(() => thoughts = value),
                         minLines: 3,
                         maxLines: 5,
                         decoration: _cleanInputDecoration(
@@ -4560,6 +4569,10 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                           alignLabelWithHint: true,
                         ),
                       ),
+                          ],
+                        ),
+                      ),
+                    ),
                       const SizedBox(height: 18),
                       Row(
                         children: [
@@ -4573,12 +4586,12 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                           Expanded(
                             child: ElevatedButton(
                               onPressed: selectedCharId == null ||
-                                  thoughtsController.text.trim().isEmpty
+                                  thoughts.trim().isEmpty
                                   ? null
                                   : () {
                                 setState(() {
                                   _relationships[selectedCharId!] =
-                                      thoughtsController.text.trim();
+                                      thoughts.trim();
                                 });
                                 Navigator.pop(sheetContext);
                               },
@@ -4587,8 +4600,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
             );
@@ -4683,6 +4695,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
             ),
           ],
         ),
+        const CreationImageSizeHint(ratio: '16:9', pixels: '1920 × 1080'),
         const SizedBox(height: 8),
         AspectRatio(
           aspectRatio: 16 / 9,
@@ -4922,6 +4935,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
             color: theme.colorScheme.onSurface.withValues(alpha: 0.48),
           ),
         ),
+        const CreationImageSizeHint(ratio: '1:1', pixels: '1080 × 1080'),
         const SizedBox(height: 10),
         if (mainProvider == null && _galleryPhotos.isNotEmpty)
           Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_galleryNeedsMain,
@@ -5016,6 +5030,7 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
             fontWeight: FontWeight.w700,
           ),
         ),
+        const CreationImageSizeHint(ratio: '3:4', pixels: '1200 × 1600'),
         const SizedBox(height: 9),
 
         SizedBox(

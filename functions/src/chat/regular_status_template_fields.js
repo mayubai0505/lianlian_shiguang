@@ -1,7 +1,7 @@
 'use strict';
 // General-character validation only. Keep the original creator prompt intact.
 // Recognize high-confidence rule rows, not arbitrary colon-containing prose.
-const FIELD = /^\s*([^\r\n：:]{1,48})\s*[：:]\s*(.*)$/u;
+const FIELD = /^\s*([^\r\n：:｜|]{1,48})\s*[：:｜|]\s*(.*)$/u;
 const EMOJI = /^(\p{Extended_Pictographic}(?:[\uFE0E\uFE0F]|\u200D\p{Extended_Pictographic})*)\s*(.*)$/u;
 const key = s => String(s || '').normalize('NFKC').replace(/[\uFE0E\uFE0F\u200B-\u200D]/gu,'').replace(/\s+/gu,'').trim();
 const metaKey = s => key(s).replace(/^[#※＊*•▸\-【\[(]+|[】\])]+$/gu,'');
@@ -58,13 +58,13 @@ function classifyRegularStatusTemplate(template) {
       ignored++; ruleLabels.add(key(row[1]));
       // Non-field directive preserves text for the guard's group-count rules,
       // while the old parser skips the directive heading. The model sees source.
-      return `#狀態欄規則 ${line.replace(/[：:]/gu, "，")}`;
+      return `#狀態欄規則 ${line.replace(/[：:｜|]/gu, "，")}`;
     }
     // Explicit local conditional prose with a colon must not become a field.
     // Keep it on the same line, with a non-field separator, so the previous
     // field's existing optional-condition parser can see it.
     if (/^(?:若|如果|當|僅在|只有)[^\n]{0,100}(?:此欄|該欄|本欄)/u.test(line) && /隱藏|不顯示|不輸出|才顯示|才輸出|省略/u.test(line)) {
-      ignored++; ruleLabels.add(key(row[1])); return line.replace(/[：:]/gu,'，');
+      ignored++; ruleLabels.add(key(row[1])); return line.replace(/[：:｜|]/gu,'，');
     }
     return raw;
   });

@@ -1,3 +1,4 @@
+import '../widgets/web_catalog_image.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -75,10 +76,16 @@ class _EncounterImageState extends State<_EncounterImage> {
   void _rememberPaintedFrame(ImageProvider provider) {
     if (_retentionScheduledFor == provider) return;
     _retentionScheduledFor = provider;
+    final uid = kIsWeb ? FirebaseAuth.instance.currentUser?.uid : null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_hasFrame || _paintedProvider != provider) return;
-      final owner = context.findAncestorStateOfType<_LatestTabState>();
-      owner?._rememberDecodedImage(provider, createLocalImageConfiguration(context));
+      if (!mounted || !_hasFrame || _paintedProvider != provider ||
+          (kIsWeb && FirebaseAuth.instance.currentUser?.uid != uid)) return;
+      if (kIsWeb) {
+        WebCatalogImageCache.retain(provider, createLocalImageConfiguration(context));
+      } else {
+        final owner = context.findAncestorStateOfType<_LatestTabState>();
+        owner?._rememberDecodedImage(provider, createLocalImageConfiguration(context));
+      }
     });
   }
 
@@ -149,7 +156,7 @@ class _EncounterImageState extends State<_EncounterImage> {
     }
     final ImageProvider provider;
     if (kIsWeb) {
-      provider = NetworkImage(url);
+      provider = WebCatalogImageCache.provider(url);
     } else {
       provider = ResizeImage(
         CachedNetworkImageProvider(url),
@@ -170,7 +177,9 @@ class _EncounterImageState extends State<_EncounterImage> {
           _rememberPaintedFrame(provider);
           return child;
         }
-        return widget.placeholder ?? fallback;
+        return widget.placeholder ?? (kIsWeb
+            ? ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest)
+            : fallback);
       },
       errorBuilder: (_, error, __) {
         _hasFrame = false;
@@ -190,7 +199,9 @@ class _EncounterImageState extends State<_EncounterImage> {
     if (_storageUrl == null) return _image(widget.imageUrl, fallback);
     return FutureBuilder<String>(future: _storageUrl, builder: (_, snapshot) {
       if (snapshot.hasError) return fallback;
-      if (!snapshot.hasData) return widget.placeholder ?? fallback;
+      if (!snapshot.hasData) return widget.placeholder ?? (kIsWeb
+          ? ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest)
+          : fallback);
       return _image(snapshot.data!, fallback);
     });
   }
@@ -1264,7 +1275,8 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
           fit: StackFit.expand, children: [
           _buildEncounterCachedImage(context, imageUrl:world.cover,
               fit:BoxFit.cover, alignment:Alignment.topCenter,
-              cacheWidth:isDesktop ? 900 : _mobileCardDecodeWidth(context)),
+              cacheWidth:isDesktop ? 900 : _mobileCardDecodeWidth(context),
+              placeholder: kIsWeb ? ColoredBox(color: theme.colorScheme.surfaceContainerHighest) : null),
           const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(
               begin:Alignment.topCenter,end:Alignment.bottomCenter,
               colors:[Colors.transparent,Colors.black87], stops:[0.4,1]))),
@@ -1413,7 +1425,7 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
             physics: const AlwaysScrollableScrollPhysics(),
             // Keep a small area above and below the viewport prepared, without
             // eagerly building/downloading the whole character catalog.
-            cacheExtent: 480,
+            cacheExtent: kIsWeb ? 850 : 480,
             slivers: [
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(pageHorizontalPadding,
@@ -1728,6 +1740,7 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
       height: useDesktopLayout ? 245 : 205,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
+        cacheExtent: kIsWeb ? 420 : null,
         itemCount: visibleCharacters.length,
         separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
@@ -2118,7 +2131,7 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
       alignment: const Alignment(0, -0.18),
       cacheWidth: 720,
       placeholder: Container(
-        color: Colors.black12,
+        color: kIsWeb ? Theme.of(context).colorScheme.surfaceContainerHighest : Colors.black12,
       ),
     );
   }

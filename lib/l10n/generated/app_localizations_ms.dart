@@ -14705,4 +14705,309 @@ class AppLocalizationsMs extends AppLocalizations {
   String worldScreenshotShareFailed(String error) {
     return 'Gagal berkongsi tangkapan skrin: $error';
   }
+
+  @override
+  String get creator_unique_players_v1 => 'Pemain unik';
+
+  @override
+  String get creator_unique_players_scope_v1 =>
+      'Mengira akaun berbeza dengan sembang berjaya sejak penjejakan bermula, tidak termasuk pencipta dan data terdahulu.';
+
+  @override
+  String get creator_scene_background_label => 'Latar cerita (pilihan)';
+
+  @override
+  String get creator_scene_background_hint =>
+      'Huraikan garis masa, kisah terdahulu, peristiwa, hubungan dan petunjuk adegan ini.';
+
+  @override
+  String get creator_scene_background_note =>
+      'Disunting pencipta dan digunakan AI, tidak dipaparkan terus kepada pemain. Cerita mungkin mendedahkan butiran; jangan masukkan maklumat peribadi sebenar atau sulit.';
+
+  @override
+  String get creator_scene_background_retry =>
+      'Gagal memuatkan latar. Cuba lagi.';
+
+  @override
+  String get creator_scene_background_too_long => 'Maksimum 6,000 aksara.';
+
+  @override
+  String get shiguang_guide_title => 'Panduan Shiguang';
+
+  @override
+  String get shiguang_guide_view => 'Lihat panduan';
+
+  @override
+  String get shiguang_guide_skip => 'Langkau';
+
+  @override
+  String get shiguang_guide_back => 'Kembali';
+
+  @override
+  String get shiguang_guide_next => 'Seterusnya';
+
+  @override
+  String get shiguang_guide_done => 'Selesai';
+
+  @override
+  String get shiguang_guide_library_intro =>
+      'Pilih ciri untuk melihat semula panduannya tanpa memadam kemajuan.';
+
+  @override
+  String shiguang_guide_step_count(int count) {
+    return '$count langkah';
+  }
+
+  @override
+  String get shiguang_guide_notice_title => 'Panduan Shiguang kini tersedia!';
+
+  @override
+  String get shiguang_guide_notice_body =>
+      'Lihat panduan setiap ciri pada bila-bila masa melalui Tetapan.';
+
+  @override
+  String get shiguang_guide_notice_dismiss => 'Faham';
+
+  @override
+  String get shiguang_guide_notice_open => 'Buka panduan';
+
+  @override
+  String get shiguang_guide_topic_home => 'Laman utama dan penerokaan';
+
+  @override
+  String get shiguang_guide_topic_chat => 'Sembang watak';
+
+  @override
+  String get shiguang_guide_topic_chatSettings => 'Tetapan sembang dan memori';
+
+  @override
+  String get shiguang_guide_topic_world => 'Dunia terbuka';
+
+  @override
+  String get shiguang_guide_topic_agreement => 'Janji Shiguang';
+
+  @override
+  String get shiguang_guide_topic_affection => 'Kasih sayang';
+
+  @override
+  String get shiguang_guide_topic_moments => 'Dinding momen';
+
+  @override
+  String get shiguang_guide_topic_event => 'Acara';
+
+  @override
+  String get shiguang_guide_topic_shop => 'Kedai acara';
+
+  @override
+  String get shiguang_guide_topic_character => 'Penciptaan watak';
+
+  @override
+  String get shiguang_guide_topic_worldCreate => 'Penciptaan dunia';
+
+  @override
+  String get shiguang_guide_topic_profile => 'Profil dan koleksi';
+
+  @override
+  String get shiguang_guide_step_1_title => 'Cari watak kegemaran';
+
+  @override
+  String get shiguang_guide_step_1_body =>
+      'Terokai Cadangan dan Pertemuan, cari atau simpan karya. Dunia terbuka mempunyai latar dan wataknya sendiri.';
+
+  @override
+  String get shiguang_guide_step_2_title => 'Bunga harian dan notis';
+
+  @override
+  String get shiguang_guide_step_2_body =>
+      'Semak tugasan harian, ganjaran log masuk dan peti mel. Acara dan pengumuman mungkin mempunyai berita masa terhad.';
+
+  @override
+  String get shiguang_guide_step_3_title => 'Tukar mod sembang';
+
+  @override
+  String get shiguang_guide_step_3_body =>
+      'Ketik anak panah di sebelah mod untuk bertukar antara Sembang, Plot, Imersif dan Resonans. Semak kos bunga dalam menu.';
+
+  @override
+  String get shiguang_guide_step_4_title => 'Jana semula atau teruskan';
+
+  @override
+  String get shiguang_guide_step_4_body =>
+      'Jana semula menulis semula respons AI terakhir; Teruskan memajukan cerita. Semak kos dan penggunaan percuma dahulu.';
+
+  @override
+  String get shiguang_guide_step_5_title => 'Urus mesej';
+
+  @override
+  String get shiguang_guide_step_5_body =>
+      'Tekan lama mesej atau buka menu web untuk menyunting, memadam atau berkongsi. Pemadaman boleh menjejaskan cerita.';
+
+  @override
+  String get shiguang_guide_step_6_title => 'Alat sembang lain';
+
+  @override
+  String get shiguang_guide_step_6_body =>
+      'Menu kanan atas dan kotak alat input mengandungi sejarah, memori, persona dan status. Lihat semula panduan melalui Tetapan.';
+
+  @override
+  String get shiguang_guide_step_7_title => 'Persona anda';
+
+  @override
+  String get shiguang_guide_step_7_body =>
+      'Pilih persona dalam alat sembang untuk menetapkan nama, identiti dan butiran. Setiap bilik boleh menggunakan tetapan berbeza.';
+
+  @override
+  String get shiguang_guide_step_8_title => 'Status dan memori';
+
+  @override
+  String get shiguang_guide_step_8_body =>
+      'Aktifkan medan status pemain yang dikehendaki. Status pencipta bergantung pada karya. Memori dan ringkasan membantu kesinambungan, tetapi AI masih boleh tersilap.';
+
+  @override
+  String get shiguang_guide_step_9_title => 'Empat mod dunia';
+
+  @override
+  String get shiguang_guide_step_9_body =>
+      'Gunakan anak panah atas untuk memilih Cerita, Imersif, Resonans atau Interaksi. Semak kos dalam menu.';
+
+  @override
+  String get shiguang_guide_step_10_title => 'Berinteraksi dengan watak';
+
+  @override
+  String get shiguang_guide_step_10_body =>
+      'Berinteraksi dengan watak utama dan NPC mengikut peraturan dunia. Nyatakan siapa yang diajak bercakap dan ke mana anda pergi.';
+
+  @override
+  String get shiguang_guide_step_11_title => 'Masa cerita dan status';
+
+  @override
+  String get shiguang_guide_step_11_body =>
+      'Gunakan masa yang jelas seperti “keesokan paginya”. Pencipta boleh menetapkan status; laporkan ketidakselarasan berserta konteks.';
+
+  @override
+  String get shiguang_guide_step_12_title => 'Memori dan sembang dunia';
+
+  @override
+  String get shiguang_guide_step_12_body =>
+      'Menu kanan atas mengandungi ringkasan, hubungan, memori dan sejarah. Jana semula dan Teruskan berada dekat input.';
+
+  @override
+  String get shiguang_guide_step_13_title => 'Janji Shiguang';
+
+  @override
+  String get shiguang_guide_step_13_body =>
+      'Watak dan mod yang disokong membolehkan panggilan atau permintaan harian dijadualkan. Sahkan masa dan butiran pada skrin.';
+
+  @override
+  String get shiguang_guide_step_14_title => 'Panggilan dan notifikasi';
+
+  @override
+  String get shiguang_guide_step_14_body =>
+      'Semak kebenaran notifikasi dan panggilan. Ketersediaan bergantung pada peranti, sistem dan watak. Semak rekod panggilan terlepas.';
+
+  @override
+  String get shiguang_guide_step_15_title =>
+      'Kasih sayang dan ganjaran eksklusif';
+
+  @override
+  String get shiguang_guide_step_15_body =>
+      'Lihat kasih sayang di bahagian atas sembang. Interaksi dan tetapan karya boleh membuka imej eksklusif melalui menu watak.';
+
+  @override
+  String get shiguang_guide_step_16_title => 'Dinding momen';
+
+  @override
+  String get shiguang_guide_step_16_body =>
+      'Terokai perbualan awam dan siaran watak, cari, simpan dan berinteraksi menggunakan pilihan tersedia.';
+
+  @override
+  String get shiguang_guide_step_17_title => 'Semak sebelum berkongsi';
+
+  @override
+  String get shiguang_guide_step_17_body =>
+      'Semak mesej pilihan dan keterlihatan sebelum menyiarkan. Elakkan berkongsi data peribadi atau mesej sulit.';
+
+  @override
+  String get shiguang_guide_step_18_title => 'Tempoh acara';
+
+  @override
+  String get shiguang_guide_step_18_body =>
+      'Semak tempoh dan peraturan. Tarikh akhir tugasan dan penebusan mungkin berbeza; ikuti pengumuman acara.';
+
+  @override
+  String get shiguang_guide_step_19_title => 'Daftar masuk dan tugasan';
+
+  @override
+  String get shiguang_guide_step_19_body =>
+      'Jika daftar masuk atau tugasan tersedia, penuhi syarat dan tuntut ganjaran. Tetapan semula dan tindakan sah mengikut peraturan acara.';
+
+  @override
+  String get shiguang_guide_step_20_title => 'Mata wang dan kedai acara';
+
+  @override
+  String get shiguang_guide_step_20_body =>
+      'Mata wang acara mungkin berbeza daripada bunga biasa. Jika kedai tersedia, semak harga dan had penebusan.';
+
+  @override
+  String get shiguang_guide_step_21_title => 'Tebus item eksklusif';
+
+  @override
+  String get shiguang_guide_step_21_body =>
+      'Semak baki, harga, had dan tarikh akhir sebelum mengesahkan. Cara penggunaan bergantung pada jenis item.';
+
+  @override
+  String get shiguang_guide_step_22_title => 'Cipta watak';
+
+  @override
+  String get shiguang_guide_step_22_body =>
+      'Tetapkan profil, personaliti, latar belakang, pembukaan dan ayat pertama. Butiran jelas membantu konsistensi.';
+
+  @override
+  String get shiguang_guide_step_23_title => 'Format respons tersuai';
+
+  @override
+  String get shiguang_guide_step_23_body =>
+      'Tetapkan medan status tetap dan syarat paparan. Fikiran beberapa watak boleh ditulis satu baris setiap watak atau dalam format sendiri.';
+
+  @override
+  String get shiguang_guide_step_24_title => 'Uji sebelum menerbitkan';
+
+  @override
+  String get shiguang_guide_step_24_body =>
+      'Uji sembang untuk menyemak gaya dan tetapan, kemudian simpan atau terbitkan. Terbitkan karya asli dan aset yang anda berhak gunakan sahaja.';
+
+  @override
+  String get shiguang_guide_step_25_title => 'Tetapkan peraturan dunia';
+
+  @override
+  String get shiguang_guide_step_25_body =>
+      'Terangkan zaman, peraturan dan latar cerita. Pengenalan awam dan tetapan lengkap mempunyai tujuan berbeza.';
+
+  @override
+  String get shiguang_guide_step_26_title => 'Watak dan NPC';
+
+  @override
+  String get shiguang_guide_step_26_body =>
+      'Cipta watak utama dan NPC dalam tab watak. Nyatakan nama, personaliti dan hubungan untuk mengelakkan kekeliruan.';
+
+  @override
+  String get shiguang_guide_step_27_title => 'Cerita, rahsia dan status';
+
+  @override
+  String get shiguang_guide_step_27_body =>
+      'Tetapkan pembukaan, ayat pertama, status dan bab rahsia. Jangan letakkan rahsia bersyarat dalam penerangan awam. Semak kandungan dan keterlihatan.';
+
+  @override
+  String get shiguang_guide_step_28_title => 'Hiasan dan koleksi';
+
+  @override
+  String get shiguang_guide_step_28_body =>
+      'Urus profil, tema dan hiasan yang diperoleh melalui profil dan tetapan. Latar sembang dan koleksi mempunyai laluan tersendiri.';
+
+  @override
+  String get shiguang_guide_step_29_title => 'Lihat semula panduan';
+
+  @override
+  String get shiguang_guide_step_29_body =>
+      'Tetapan → Panduan Shiguang membolehkan anda melihat semula panduan tanpa memadam kemajuan.';
 }

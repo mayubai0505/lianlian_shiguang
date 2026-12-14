@@ -326,6 +326,7 @@ class _MomentSearchPageState extends State<MomentSearchPage> {
         final Moment moment = _results[index];
 
         return MomentCard(
+          key: ValueKey(moment.id),
           moment: moment,
           currentUserId: widget.currentUserId,
           onLikeTapped: () => widget.onLikeTapped(moment),

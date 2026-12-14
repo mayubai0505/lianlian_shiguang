@@ -175,7 +175,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   final GlobalKey _replyModelMenuShowcaseKey = GlobalKey();
   final GlobalKey _regenerateBottomShowcaseKey = GlobalKey();
   final GlobalKey _continueBottomShowcaseKey = GlobalKey();
-  bool _hasScheduledChatFeatureTips = false;
 
   // 在 _ChatPageState 的變數宣告區加上這行：
   final Map<String, String> _imageDownloadUrlCache = {};
@@ -1830,9 +1829,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
           ? Map<String, dynamic>.from(rawRoomProfiles)
           : <String, dynamic>{};
 
-      final String draftKey = 'draft_$characterId';
+      // An explicit existing room ID must never inherit another room's draft.
       final String candidateId =
-          (roomProfiles[roomId] ?? roomProfiles[draftKey])
+          roomProfiles[roomId]
               ?.toString()
               .trim() ??
               '';
@@ -2380,52 +2379,56 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
           .collection('chat_sessions')
           .doc();
 
-      final String resolvedProfileId =
-      await _resolvePlayerProfileIdForRoom(
-        roomId: newSessionRef.id,
-        characterId: _currentCharacter.id,
-      );
-
-      // ✨ 2. 開啟批次作業 (Batch)，確保所有動作同進同退
-      final batch = db.batch();
-
-      // 準備房間資料
-      final newSessionData = {
-        'userId': user.uid,
-        'characterId': _currentCharacter.id,
-        'characterName': _currentCharacter.name,
-        'characterAvatarPath': _currentCharacter.avatarPath,
-        'friendshipScore': 0,
-        'createdAt': FieldValue.serverTimestamp(),
-        'lastMessage': l10n.chat_new_room_created,
-        'lastActivity': FieldValue.serverTimestamp(),
-        'chatMode': chatMode,
-        'playerProfileId': resolvedProfileId,
-        'unreadCount': 0,
-      };
-      // 將建立房間的動作加入 batch
-      batch.set(newSessionRef, newSessionData);
-
-      // 3. 開場訊息不分模式：背景故事 + 角色第一句話都必須保留。
-      //    先建立房間，再於 commit 後透過共用 helper 補入，避免閒聊模式被漏掉。
-      // ✨✨✨ 4. 關鍵煞車：等待全部寫入成功！ ✨✨✨
-      await batch.commit();
-
+      // LLSG_PROFILE_BINDING_CONSISTENCY_V1: consume the current draft atomically.
+      final roomCharacterId = _currentCharacter.id;
+      final roomCharacterName = _currentCharacter.name;
+      final roomCharacterAvatar = _currentCharacter.avatarPath;
+      final userRef = db.collection('users').doc(user.uid);
+      final draftKey = 'draft_$roomCharacterId';
+      final resolvedProfileId = await db.runTransaction<String>((tx) async {
+        final owner = await tx.get(userRef);
+        if (!owner.exists || FirebaseAuth.instance.currentUser?.uid != user.uid) {
+          throw StateError('Account changed or unavailable');
+        }
+        final data = owner.data() ?? <String, dynamic>{};
+        final rawRooms = data['roomProfiles'];
+        if (rawRooms != null && rawRooms is! Map) {
+          throw StateError('Invalid room profile bindings');
+        }
+        final rooms = rawRooms is Map ? rawRooms : <String, dynamic>{};
+        final draft = (rooms[draftKey] ?? '').toString().trim();
+        final existing = (rooms[newSessionRef.id] ?? '').toString().trim();
+        if (existing.isNotEmpty) throw StateError('New chat ID already bound');
+        final selected = draft.isEmpty ? 'default' : draft;
+        final profiles = data['profiles'];
+        if (selected != 'default' && (profiles is! List || !profiles.any(
+            (p) => p is Map && (p['id'] ?? '').toString().trim() == selected &&
+                (p['name'] ?? '').toString().trim().isNotEmpty))) {
+          throw StateError('Selected profile is no longer available');
+        }
+        tx.set(newSessionRef, {
+          'userId': user.uid,
+          'characterId': roomCharacterId,
+          'characterName': roomCharacterName,
+          'characterAvatarPath': roomCharacterAvatar,
+          'friendshipScore': 0,
+          'createdAt': FieldValue.serverTimestamp(),
+          'lastMessage': l10n.chat_new_room_created,
+          'lastActivity': FieldValue.serverTimestamp(),
+          'chatMode': chatMode,
+          'playerProfileId': selected,
+          'unreadCount': 0,
+        });
+        tx.update(userRef, {
+          'roomProfiles.${newSessionRef.id}': selected,
+          if (rooms.containsKey(draftKey)) 'roomProfiles.$draftKey': FieldValue.delete(),
+        });
+        return selected;
+      });
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != user.uid) return;
       _activePlayerProfileId = resolvedProfileId;
       await _seedCharacterOpeningMessagesIfEmpty(newSessionRef);
-
-      // 新房建立成功後，把建立前使用的 draft 身分綁定搬到正式 sessionId。
-      if (resolvedProfileId != 'default') {
-        final userRef = db.collection('users').doc(user.uid);
-        unawaited(
-          userRef.update({
-            'roomProfiles.${newSessionRef.id}': resolvedProfileId,
-            'roomProfiles.draft_${_currentCharacter.id}': FieldValue.delete(),
-          }).catchError((error) {
-            debugPrint('⚠️ 搬移聊天室玩家檔案綁定失敗：$error');
-          }),
-        );
-      }
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != user.uid) return;
 
       // 5. 確保資料庫真的寫入成功後，才切換畫面狀態
       if (mounted) {
@@ -2469,17 +2472,27 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   }
 
   // ✨ 總裁專屬：聊天室跳轉角色檔案 (已對齊 widget.character 結構)
+  bool _openingChatCharacterProfile = false;
+
   Future<void> _navigateToProfileFromChat(
       String charId,
       String charName,
       String avatarUrl,
       ) async {
-    await CharacterNavigator.open(
-      context,
-      characterId: charId,
-      fallbackName: charName,
-      sessionId: _sessionId,
-    );
+    if (!mounted || _openingChatCharacterProfile || _isScreenshotMode || _isMultiSelectMode) return;
+    _openingChatCharacterProfile = true;
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      await CharacterNavigator.open(
+        context,
+        characterId: charId,
+        fallbackName: charName,
+        sessionId: _sessionId,
+        rootNavigator: kIsWeb,
+      );
+    } finally {
+      _openingChatCharacterProfile = false;
+    }
   }
 
   // 🔒 這是那個神祕的「檔案已封存」彈窗
@@ -12559,35 +12572,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _showChatFeatureTipsOnce(
-      BuildContext showcaseContext,
-      ) async {
-    if (_hasScheduledChatFeatureTips || widget.isTestMode) return;
-    _hasScheduledChatFeatureTips = true;
-
-    final userId = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
-    final prefs = await SharedPreferences.getInstance();
-
-    final bottomPrefKey = 'chat_bottom_actions_tip_shown_$userId';
-
-    final bool bottomTipShown = prefs.getBool(bottomPrefKey) == true;
-
-    final List<GlobalKey> tipsToShow = <GlobalKey>[];
-
-    if (!bottomTipShown) {
-      tipsToShow.add(_regenerateBottomShowcaseKey);
-      tipsToShow.add(_continueBottomShowcaseKey);
-      await prefs.setBool(bottomPrefKey, true);
-    }
-
-    if (!mounted || tipsToShow.isEmpty) return;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ShowCaseWidget.of(showcaseContext).startShowCase(tipsToShow);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -12606,13 +12590,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     // 背景更新時只重建背景殼，不重建 Header、訊息列與輸入框。
     final Widget chatScaffold = ShowCaseWidget(
       builder: (showcaseContext) {
-        if (!_hasScheduledChatFeatureTips && !widget.isTestMode) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            _showChatFeatureTipsOnce(showcaseContext);
-          });
-        }
-
         return GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
@@ -12623,6 +12600,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               preferredSize: const Size.fromHeight(62),
               child: ChatHeader(
                 showBackButton: !widget.embeddedInDesktopPane,
+                guideEnabled: !widget.isTestMode && !_isLoading && !_roomEntryFailed && !_isGenerating && _sessionId != null,
+                guideRoomId: _sessionId,
+                guideStepAnchors: {1: _regenerateBottomShowcaseKey},
                 characterName: _currentCharacter.name,
                 friendship: _currentFriendship,
                 nextThreshold: nextStageThreshold,
@@ -13618,15 +13598,19 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  GestureDetector(
-                    onTap: () {
-                      _navigateToProfileFromChat(
-                        widget.character.id,
-                        widget.character.name,
-                        widget.character.avatarPath,
-                      );
-                    },
-                    child: avatar,
+                  MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        _navigateToProfileFromChat(
+                          _currentCharacter.id,
+                          _currentCharacter.name,
+                          _currentCharacter.avatarPath,
+                        );
+                      },
+                      child: avatar,
+                    ),
                   ),
                   const SizedBox(width: 9),
                   Expanded(
@@ -13800,8 +13784,13 @@ bool _isAiStandaloneToken(String message, RegExpMatch match) {
       nextBreak < 0 ? message.length : nextBreak).trim();
   // Older messages may lack a verified footer boundary. Never interpret
   // emoji-led status rows or familiar labeled status values as speech.
-  if (RegExp(r'^[\u{1F000}-\u{1FAFF}\u2600-\u27BF]', unicode: true)
-          .hasMatch(before) ||
+  final firstRune = before.isEmpty ? -1 : before.runes.first;
+
+  final startsWithEmoji =
+      (firstRune >= 0x1F000 && firstRune <= 0x1FAFF) ||
+          (firstRune >= 0x2600 && firstRune <= 0x27BF);
+
+  if (startsWithEmoji ||
       before.contains('｜') ||
       RegExp(r'^(?:時間|日期|地點|心聲|好感度|狀態|心情|關係|內心|備註|旁白|想法|服裝|天氣|任務|Page)\s*[:：]', caseSensitive: false)
           .hasMatch(before)) return false;
@@ -13843,7 +13832,7 @@ Widget _buildStyledAiMessage(
     color: isDark ? Colors.white : Colors.black, height: 1.55,
   );
   final actionStyle = baseDialogueStyle.copyWith(
-    color: isDark ? Colors.white : theme.colorScheme.primary, height: 1.55,
+    color: isDark ? const Color(0xFFAD92CF) : theme.colorScheme.primary, height: 1.55,
   );
   final spans = <TextSpan>[];
   final matches = isCasual ? <RegExpMatch>[] : _aiMessageTokenRegex

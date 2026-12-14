@@ -5049,10 +5049,14 @@ class _CharacterProfilePageState extends State<CharacterProfilePage>
                                     maxLines: 6,
                                     overflow: TextOverflow.clip,
                                     style: GoogleFonts.notoSerifTc(
-                                      color: hasTranslation
+                                      color: theme.brightness == Brightness.dark
+                                          ? (hasTranslation
+                                          ? const Color(0xFF79558F)
+                                          : const Color(0xFF45384C))
+                                          : (hasTranslation
                                           ? theme.colorScheme.primary
                                           : theme.colorScheme.onSurface
-                                          .withValues(alpha: 0.80),
+                                          .withValues(alpha: 0.80)),
                                       fontSize: echoFontSize,
                                       height: 1.45,
                                       fontStyle: hasTranslation

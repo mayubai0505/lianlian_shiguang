@@ -8,6 +8,16 @@ class SocialIdentityCache {
   static const _ttl = Duration(seconds: 60);
   static String? _viewer;
 
+  // Synchronous read of the same short-lived viewer cache: a remounted card
+  // need not flash the old authorAvatar saved with the post.
+  static Map<String, dynamic>? peek(DocumentReference<Map<String, dynamic>> ref) {
+    final viewer = FirebaseAuth.instance.currentUser?.uid;
+    if (viewer == null || viewer != _viewer) return null;
+    final entry = _entries[ref.path];
+    if (entry == null || DateTime.now().difference(entry.at) >= _ttl) return null;
+    return entry.data;
+  }
+
   static Future<Map<String, dynamic>?> document(DocumentReference<Map<String, dynamic>> ref) {
     final viewer = FirebaseAuth.instance.currentUser?.uid;
     if (_viewer != viewer) {
@@ -22,15 +32,18 @@ class SocialIdentityCache {
       _entries[key] = entry;
       return entry.future;
     }
-    late final Future<Map<String, dynamic>?> future;
-    future = ref.get().then((doc) {
+    final fresh = _SocialEntry(now);
+    final future = ref.get().then<Map<String, dynamic>?>((doc) {
       if (FirebaseAuth.instance.currentUser?.uid != viewer) return null;
-      return doc.data();
+      final data = doc.data();
+      if (identical(_entries[key], fresh)) fresh.data = data;
+      return data;
     }).catchError((Object error) {
-      if (identical(_entries[key]?.future, future)) _entries.remove(key);
+      if (identical(_entries[key], fresh)) _entries.remove(key);
       throw error;
     });
-    _entries[key] = _SocialEntry(now, future);
+    fresh.future = future;
+    _entries[key] = fresh;
     while (_entries.length > 160) { _entries.remove(_entries.keys.first); }
     return future;
   }
@@ -60,6 +73,7 @@ class SocialIdentityCache {
 
 class _SocialEntry {
   final DateTime at;
-  final Future<Map<String, dynamic>?> future;
-  const _SocialEntry(this.at, this.future);
+  late final Future<Map<String, dynamic>?> future;
+  Map<String, dynamic>? data;
+  _SocialEntry(this.at);
 }

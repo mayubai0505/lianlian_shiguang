@@ -1,8 +1,9 @@
 'use strict';
 const {ADMIN_UID}=require('./event_access');
+const {eventTaskDayState}=require('./task_utils');
 
 // V81: Original task progress writer, with Firebase dependencies injected.
-function createTaskProgressRecorder({db,APP_ID,FieldValue,reusableEventIsRunning,normalizeReusableEventTaskDefinition,reusableEventTaskMatchesAction,reusableEventProgressRef}) {
+function createTaskProgressRecorder({db,APP_ID,FieldValue,reusableEventEarningIsOpen,normalizeReusableEventTaskDefinition,reusableEventTaskMatchesAction,reusableEventProgressRef}) {
 async function recordReusableEventTaskProgress({
     userId,
     sessionId,
@@ -15,6 +16,7 @@ async function recordReusableEventTaskProgress({
     isRegenerate = false,
     isContinue = false,
     isQixiOpening = false,
+    source = "regular",
 }) {
     // 只有玩家真正完成一次正式互動才計入活動任務。
     if (
@@ -46,7 +48,9 @@ async function recordReusableEventTaskProgress({
     }
     for (const eventDoc of eventDocs) {
         const eventData = eventDoc.data() || {};
-        if (!reusableEventIsRunning(eventData, now)) continue;
+        if (!reusableEventEarningIsOpen(eventData, now)) continue;
+        if (eventData.audience === 'admin_only' && userId !== ADMIN_UID) continue;
+        if (source === 'world' && eventData.includeWorldTasks !== true) continue;
         if (eventData.hasTasks === false) continue;
 
         const tasksSnapshot = await eventDoc.ref
@@ -97,10 +101,18 @@ async function recordReusableEventTaskProgress({
             const [
                 actionSnapshot,
                 progressSnapshot,
+                freshEventSnapshot,
             ] = await Promise.all([
                 transaction.get(actionRef),
                 transaction.get(progressRef),
+                transaction.get(eventDoc.ref),
             ]);
+            const freshEvent = freshEventSnapshot.data() || {};
+            const actionNow = new Date();
+            if (!freshEventSnapshot.exists || !reusableEventEarningIsOpen(freshEvent, actionNow) ||
+                freshEvent.hasTasks === false ||
+                (freshEvent.audience === 'admin_only' && userId !== ADMIN_UID) ||
+                (source === 'world' && freshEvent.includeWorldTasks !== true)) return;
 
             if (actionSnapshot.exists) {
                 return;
@@ -109,11 +121,8 @@ async function recordReusableEventTaskProgress({
             const progressData =
                 progressSnapshot.data() || {};
 
-            const currentTaskProgress =
-                progressData.taskProgress &&
-                typeof progressData.taskProgress === "object"
-                    ? { ...progressData.taskProgress }
-                    : {};
+            const day = eventTaskDayState(freshEvent, progressData, actionNow);
+            const currentTaskProgress = day.taskProgress;
 
             const changedTaskIds = [];
 
@@ -141,24 +150,17 @@ async function recordReusableEventTaskProgress({
                 }
             }
 
-            transaction.set(
-                progressRef,
-                {
-                    userId,
-                    eventId: eventDoc.id,
-                    currency:
-                        Number(
-                            progressData.currency || 0
-                        ),
-                    taskProgress:
-                        currentTaskProgress,
-                    updatedAt:
-                        FieldValue.serverTimestamp(),
-                    lastProgressAt:
-                        FieldValue.serverTimestamp(),
-                },
-                { merge: true }
-            );
+            const patch = {
+                userId, eventId: eventDoc.id,
+                currency: Number(progressData.currency || 0),
+                taskProgress: currentTaskProgress,
+                ...(day.daily ? {taskProgressDayKey: day.dayKey, claimedTasks: day.claimedTasks} : {}),
+                updatedAt: FieldValue.serverTimestamp(),
+                lastProgressAt: FieldValue.serverTimestamp(),
+            };
+            // update replaces entire top-level maps; merge:true would retain yesterday's keys.
+            if (progressSnapshot.exists) transaction.update(progressRef, patch);
+            else transaction.set(progressRef, patch);
 
             transaction.set(
                 actionRef,
@@ -177,6 +179,8 @@ async function recordReusableEventTaskProgress({
                     giftType:
                         String(giftType || ""),
                     changedTaskIds,
+                    ...(day.daily ? {dayKey:day.dayKey} : {}),
+                    source,
                     createdAt:
                         FieldValue.serverTimestamp(),
                 }

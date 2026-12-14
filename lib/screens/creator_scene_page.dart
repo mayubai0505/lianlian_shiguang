@@ -114,7 +114,13 @@ class _CreatorScenePageState extends State<CreatorScenePage> {
     if (confirmed != true) return;
 
     try {
-      await sceneDoc.reference.delete();
+      // CREATOR_SCENE_BACKGROUND_V1: delete the linked private document atomically.
+      final characterRef = _characterRef;
+      if (characterRef == null) return;
+      final batch = _db.batch();
+      batch.delete(sceneDoc.reference);
+      batch.delete(characterRef.collection('scene_backgrounds').doc(sceneDoc.id));
+      await batch.commit();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)

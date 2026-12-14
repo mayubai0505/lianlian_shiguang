@@ -35,4 +35,103 @@ function describeCreatorAdvancedStatus(template, { characterName='', playerName=
   chunks.push('- 不支援的巨集、寫入變數、JS 表達式、嵌套條件或第三方指令不得執行；系統安全、玩家自主權與資料權限始終優先。');
   return {directive:chunks.join('\n'), conditionalCount:conditions.length,hasMultipleSubjects};
 }
-module.exports={describeCreatorAdvancedStatus};
+
+// Shared ownership rules for both regular and world creator footers. Only
+// explicitly identifiable thought rows are checked; ordinary dialogue, names,
+// NPC knowledge, arbitrary fields and scalar status are not rewritten.
+const THOUGHT_OWNERSHIP_DIRECTIVE = [
+  '【共用心聲歸屬｜高於狀態欄的格式示例與歷史心聲】',
+  '每段心聲的標籤就是思考者本人。先綁定人物，再依原模板視角生成；使用第一人稱時，「我」必須是標籤所指的人，「你／妳／他／她」必須依該人物視角指向其他人。不得依主角順序或上一輪標籤交換內容。',
+  '一般角色的未指定對象心聲屬於當前角色；世界中的未指定對象心聲依既有主要互動 NPC 規則。每位 NPC 的心聲只使用本人可知的事件；不可把其他 NPC 或玩家的內心當成自己的經歷。',
+  '「所有人物／在場角色」的心聲預設只生成角色及 NPC，不自行新增玩家心聲。只有模板明確要求玩家心聲且玩家本輪明確親自提供心聲時，才可原樣引用；不得將玩家的台詞、動作或表情推測成心理。若固定玩家心聲欄無此證據，保留原欄名並顯示「（未提供心聲）」；不要將 NPC 心聲填進去。',
+  '舊心聲僅供歷史比較，不是當前心聲或知情證據；正文已完成後，初稿、補欄、重寫及輸出前都應逐列核對標籤、第一人稱、對象與已知事件。保持創作者其餘欄位、分隔、順序及條件，不輸出核對過程。',
+].join('\n');
+const THOUGHT_WORD = '(?:內心話|內心獨白|內心想法|內心戲|內心|心裡話|心裡想法|心里话|心聲|心声|心理活動|心理|想法|thoughts?|inner thoughts?|monologue)';
+const WORD_ONLY = new RegExp('^(?:(?:所有|在場|各個|多角色|人物|角色|NPC|目前|當前|本輪)\\s*)*'+THOUGHT_WORD+'$','iu');
+const THOUGHT_SUFFIX = new RegExp('(?:的)?'+THOUGHT_WORD+'$','iu');
+const THOUGHT_PREFIX = new RegExp('^(?:(?:所有|在場|各個|多角色|人物|角色|NPC|目前|當前|本輪)\\s*)*'+THOUGHT_WORD+'\\s*[｜|]\\s*','iu');
+const THOUGHT_MARK = /^\s*(?:💭|🗯)[\uFE0E\uFE0F]?\s*/u;
+const ANY_MARK = /^\s*(?:[\p{Extended_Pictographic}\p{Emoji_Presentation}]|【|\[)/u;
+const ROW = /^(\s*[^：:\r\n｜|]{1,80}?\s*[：:]\s*)(.*)$/u;
+const PIPE = /^(\s*[^：:\r\n｜|]{1,80}?\s*[｜|]\s*)(.*)$/u;
+const EMPTY_PLAYER_THOUGHT = '（未提供心聲）';
+function cleanName(v) {return String(v||'').trim();}
+function unquote(v){return String(v||'').trim().replace(/^[「『“"（(]|[」』”"）)]$/gu,'').trim();}
+// Only explicitly labelled private thoughts count, not speech, emotion inference,
+// or historical statements. This function never generates a player's thoughts.
+function explicitPlayerThoughts(input){
+  const values=new Set();
+  const text=String(input||'');
+  for(const line of text.split(/\r?\n/u)){
+    const match=line.match(/^\s*[（(【\[]?\s*(?:我的)?(?:心聲|心声|內心話|內心想法|內心獨白|心裡想|心里想|心想|暗想|OS)\s*[：:]\s*(.+?)\s*$/iu);
+    if(match){const value=unquote(match[1]);if(value)values.add(value);}
+  }
+  return values;
+}
+function guardPlayerThoughtRows(status,{playerName='',otherNames=[],playerInput='',template='',history=false}={}){
+  const source=String(status||'');
+  if(!source.trim())return {text:source,changed:0};
+  const name=cleanName(playerName);
+  const other=new Set((Array.isArray(otherNames)?otherNames:[]).map(cleanName).filter(Boolean));
+  // A same-name NPC makes the literal name ambiguous. Explicit player labels
+  // remain unambiguous; never guess which identically named actor is intended.
+  const playerLabels=new Set(['玩家','玩家本人','player','user']);
+  if(name&&!other.has(name))playerLabels.add(name);
+  const isPlayer=s=>playerLabels.has(cleanName(s)) || playerLabels.has(cleanName(s).toLowerCase());
+  const isKnownOther=s=>other.has(cleanName(s));
+  const values=history?new Set():explicitPlayerThoughts(playerInput);
+  const originalLines=source.split(/\r?\n/u),out=[];
+  const nl=source.includes('\r\n')?'\r\n':'\n';
+  // Declared non-thought headings stop a thought group even if they are plain
+  // text. The template is used only to find boundaries, not to infer ownership.
+  const otherHeadings=new Set(String(template||'').split(/\r?\n/u).map(l=>l.match(ROW)||l.match(PIPE)).filter(Boolean).map(m=>m[1].replace(/[：:｜|]\s*$/u,'').trim()).filter(l=>!THOUGHT_MARK.test(l)&&!WORD_ONLY.test(l)&&!THOUGHT_SUFFIX.test(l)&&!isPlayer(l)&&!isKnownOther(l)));
+  let group=false,changed=0;
+  for(let i=0;i<originalLines.length;i++){
+    const line=originalLines[i];
+    const mark=THOUGHT_MARK.exec(line);
+    const raw=mark?line.slice(mark[0].length):line.trimStart();
+    let row=raw.match(ROW)||raw.match(PIPE);
+    let label=row?row[1].replace(/[：:｜|]\s*$/u,'').trim():raw.trim();
+    // Explicit thought headings such as 心聲｜顧昀：... are supported without
+    // treating arbitrary pipe-separated fields as player thoughts.
+    let headingOnly=false;
+    const explicitPrefix=THOUGHT_PREFIX.exec(raw);
+    if(explicitPrefix){
+      const tail=raw.slice(explicitPrefix[0].length),sub=tail.match(ROW)||tail.match(PIPE);
+      if(sub){label=sub[1].replace(/[：:｜|]\s*$/u,'').trim();row=[sub[0],explicitPrefix[0]+sub[1],sub[2]];}
+      else if(isPlayer(tail)){label=tail;row=null;headingOnly=true;}
+    }
+    const explicit=Boolean(mark||explicitPrefix||WORD_ONLY.test(label)||THOUGHT_SUFFIX.test(label));
+    const owner=isPlayer(label)?label:label.replace(THOUGHT_SUFFIX,'').trim();
+    const isThoughtOwner=isPlayer(owner)&& (explicit||group);
+    if(isThoughtOwner && (row || explicit)){
+      // Preserve the exact label/separator. Consume only obviously attached
+      // indented/quoted continuation, or a body following a heading-only row.
+      let end=i,content=row?row[2]:'';
+      while(end+1<originalLines.length){
+        const next=originalLines[end+1];
+        if(!next.trim()||ANY_MARK.test(next)||ROW.test(next)||PIPE.test(next)||otherHeadings.has(next.trim()))break;
+        if(!/^\s+\S|^\s*[「『“"（(]/u.test(next) && content)break;
+        content+=(content?'\n':'')+next.trim();end++;
+      }
+      if(values.has(unquote(content)) || content.trim()===EMPTY_PLAYER_THOUGHT){out.push(...originalLines.slice(i,end+1));}
+      else {
+        if(headingOnly)out.push(line,EMPTY_PLAYER_THOUGHT);
+        else if(row)out.push(line.slice(0,line.length-raw.length)+row[1]+EMPTY_PLAYER_THOUGHT);
+        else out.push(line+'：'+EMPTY_PLAYER_THOUGHT);
+        changed++;
+      }
+      group=group||Boolean(mark||explicitPrefix||WORD_ONLY.test(label));i=end;continue;
+    }
+    if(mark||WORD_ONLY.test(label)||explicitPrefix){group=true;out.push(line);continue;}
+    if(ANY_MARK.test(line)||otherHeadings.has(label)||otherHeadings.has(line.trim()))group=false;
+    // An unrelated explicit field ends the thought group; unknown plain actor
+    // rows stay untouched, and an explicitly labelled player thought still
+    // matches outside groups. Empty lines are allowed between named thoughts.
+    if(row&&!explicit&&!isPlayer(label)&&!isKnownOther(label)&&/^(?:日期|時間|地點|位置|天氣|服裝|衣著|關係|好感度|心情|狀態|群組|聊天|對話|訊息|備註|任務|資金|物品|彈幕)/u.test(label))group=false;
+    out.push(line);
+  }
+  return {text:changed?out.join(nl):source,changed};
+}
+
+module.exports={describeCreatorAdvancedStatus,THOUGHT_OWNERSHIP_DIRECTIVE,guardPlayerThoughtRows};

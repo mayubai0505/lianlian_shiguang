@@ -1,3 +1,4 @@
+import '../widgets/shiguang_guide.dart';
 import '../services/event_access.dart';
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -5,12 +6,61 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../widgets/web_catalog_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/toast_utils.dart';
 import '../services/app_constants.dart';
 import 'event_memory_page.dart';
 import 'package:lianlian_shiguang/l10n/app_l10n.dart';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
+
+/// Share the existing bounded web catalog cache with event artwork.
+/// Keep the original native image loader and layout/fit on Android and iOS.
+class _EventNetworkImage extends StatelessWidget {
+  const _EventNetworkImage({
+    required this.imageUrl,
+    required this.fit,
+    this.width,
+    this.placeholder,
+    this.errorWidget,
+    this.fadeInDuration = const Duration(milliseconds: 500),
+  });
+
+  final String imageUrl;
+  final BoxFit fit;
+  final double? width;
+  final Widget? placeholder;
+  final Widget? errorWidget;
+  final Duration fadeInDuration;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = imageUrl.trim();
+    final uri = Uri.tryParse(url);
+    if (kIsWeb && uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http')) {
+      return SizedBox(
+        width: width,
+        child: WebCatalogImage(
+          key: ValueKey<String>(url),
+          url: url,
+          fit: fit,
+          placeholder: placeholder,
+          errorWidget: errorWidget,
+        ),
+      );
+    }
+    return CachedNetworkImage(
+      imageUrl: imageUrl,
+      fit: fit,
+      width: width,
+      fadeInDuration: fadeInDuration,
+      placeholder: placeholder == null ? null : (_, __) => placeholder!,
+      errorWidget: errorWidget == null ? null : (_, __, ___) => errorWidget!,
+    );
+  }
+}
 
 const Color _eventDefaultTextPrimary = Color(0xFF3B3340);
 const Color _eventDefaultTextSecondary = Color(0xFF6F6673);
@@ -201,7 +251,7 @@ class _EventVisualStyle {
   }
 }
 
-class _EventContent extends StatelessWidget {
+class _EventContent extends StatefulWidget {
   final String eventId;
   final Map<String, dynamic> data;
 
@@ -209,6 +259,42 @@ class _EventContent extends StatelessWidget {
     required this.eventId,
     required this.data,
   });
+
+  @override
+  State<_EventContent> createState() => _EventContentState();
+}
+
+class _EventContentState extends State<_EventContent> {
+  String get eventId => widget.eventId;
+  Map<String, dynamic> get data => widget.data;
+  Timer? _eventRefresh;
+  String _clockKey = '';
+  String _phaseClockKey() {
+    final now = DateTime.now();
+    final taipei = now.toUtc().add(const Duration(hours: 8));
+    final start = _date(data['startAt']);
+    final earnEnd = _date(data['earnEndAt']);
+    final end = _date(data['endAt']);
+    return '${taipei.year}-${taipei.month}-${taipei.day}|'
+        '${start == null || !now.isBefore(start)}|'
+        '${earnEnd == null || now.isBefore(earnEnd)}|'
+        '${end == null || now.isBefore(end)}';
+  }
+  @override
+  void initState() {
+    super.initState();
+    _clockKey = _phaseClockKey();
+    _eventRefresh = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (!mounted || (data['taskResetDaily'] != true && data['earnEndAt'] == null)) return;
+      final next = _phaseClockKey();
+      if (next != _clockKey) setState(() => _clockKey = next);
+    });
+  }
+  @override
+  void dispose() {
+    _eventRefresh?.cancel();
+    super.dispose();
+  }
 
   CollectionReference<Map<String, dynamic>> _subcollection(String name) {
     return FirebaseFirestore.instance
@@ -277,13 +363,22 @@ class _EventContent extends StatelessWidget {
     final currencyIcon = (data['currencyIcon'] ?? '✦').toString();
     final startAt = _date(data['startAt']);
     final endAt = _date(data['endAt']);
-
-    final hasTasks = data['hasTasks'] != false;
+    final earnEndAt = _date(data['earnEndAt']);
+    final now = DateTime.now();
+    final hasSplitEnd = data['earnEndAt'] != null;
+    final isEarningOpen = !hasSplitEnd || (earnEndAt != null && startAt != null && endAt != null &&
+        earnEndAt.isAfter(startAt) && !earnEndAt.isAfter(endAt) && !now.isBefore(startAt) && now.isBefore(earnEndAt));
+    final hasTasks = data['hasTasks'] != false && isEarningOpen;
     final hasMilestones = data['hasMilestones'] != false;
     final hasShop = data['hasShop'] != false;
     final hasMemory = data['hasMemory'] != false;
 
     final progressRef = _progressRef();
+    // Keep older event behavior; opt-in split events close entirely at the shop deadline.
+    if (hasSplitEnd && (data['isActive'] != true || startAt == null || endAt == null ||
+        now.isBefore(startAt) || !now.isBefore(endAt))) {
+      return _EventUnavailablePage(message: AppLocalizations.of(context)!.event_ended1);
+    }
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -305,10 +400,10 @@ class _EventContent extends StatelessWidget {
               child: IgnorePointer(
                 child: Opacity(
                   opacity: 0.12,
-                  child: CachedNetworkImage(
+                  child: _EventNetworkImage(
                     imageUrl: style.pageBackgroundImageUrl,
                     fit: BoxFit.cover,
-                    errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                    errorWidget: const SizedBox.shrink(),
                   ),
                 ),
               ),
@@ -351,7 +446,7 @@ class _EventContent extends StatelessWidget {
                   subtitle: subtitle,
                   heroImageUrl: heroImageUrl,
                   remainingLabel: _remaining(context, endAt),
-                  dateLabel: _dateText(startAt, endAt),
+                  dateLabel: _dateText(startAt, hasSplitEnd && endAt != null ? endAt.subtract(const Duration(milliseconds: 1)) : endAt),
                   currencyIcon: currencyIcon,
                   currencyName: currencyName,
                   hasShop: hasShop,
@@ -364,7 +459,7 @@ class _EventContent extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
-                    if (data['dailyCheckIn'] is Map &&
+                    if (isEarningOpen && data['dailyCheckIn'] is Map &&
                         (data['dailyCheckIn'] as Map)['enabled'] == true) ...[
                       const SizedBox(height: 14),
                       _RichSectionShell(
@@ -393,6 +488,7 @@ class _EventContent extends StatelessWidget {
                         child: _TaskList(
                           eventId: eventId,
                           ref: _subcollection('tasks'),
+                          resetDaily: data['taskResetDaily'] == true,
                           currencyIcon: currencyIcon,
                           currencyName: currencyName,
                           accent: style.accent,
@@ -781,13 +877,13 @@ class _EventHeroCard extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           if (hasImage)
-            CachedNetworkImage(
+            _EventNetworkImage(
               imageUrl: heroImageUrl.trim(),
               fit: BoxFit.cover,
-              placeholder: (_, __) => Container(
+              placeholder: Container(
                 color: style.accent.withValues(alpha: 0.05),
               ),
-              errorWidget: (_, __, ___) => Container(
+              errorWidget: Container(
                 color: style.accent.withValues(alpha: 0.05),
               ),
             )
@@ -839,6 +935,11 @@ class _EventHeroCard extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+          Positioned(
+            right: 14, top: MediaQuery.of(context).padding.top + 10,
+            child: Material(color: Colors.black.withValues(alpha: .36), shape: const CircleBorder(),
+              child: const GuideButton(topic: GuideTopic.event, automatic: true, color: Colors.white)),
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(18, MediaQuery.of(context).padding.top + 58, 18, 18),
@@ -977,12 +1078,12 @@ class _DecorationImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (imageUrl.trim().isEmpty) return const SizedBox.shrink();
-    return CachedNetworkImage(
+    return _EventNetworkImage(
       imageUrl: imageUrl.trim(),
       width: width,
       fit: BoxFit.contain,
       fadeInDuration: const Duration(milliseconds: 120),
-      errorWidget: (_, __, ___) => const SizedBox.shrink(),
+      errorWidget: const SizedBox.shrink(),
     );
   }
 }
@@ -1067,6 +1168,7 @@ class _RichSectionShell extends StatelessWidget {
 
 class _TaskList extends StatefulWidget {
   final String eventId;
+  final bool resetDaily;
   final CollectionReference<Map<String, dynamic>> ref;
   final String currencyIcon;
   final String currencyName;
@@ -1077,6 +1179,7 @@ class _TaskList extends StatefulWidget {
 
   const _TaskList({
     required this.eventId,
+    this.resetDaily = false,
     required this.ref,
     required this.currencyIcon,
     required this.currencyName,
@@ -1201,11 +1304,16 @@ class _TaskListState extends State<_TaskList> {
           builder: (context, progressSnapshot) {
             final progressData =
                 progressSnapshot.data?.data() ?? <String, dynamic>{};
-            final rawTaskProgress = progressData['taskProgress'];
+            final taipeiNow = DateTime.now().toUtc().add(const Duration(hours: 8));
+            final today = '${taipeiNow.year.toString().padLeft(4, '0')}-'
+                '${taipeiNow.month.toString().padLeft(2, '0')}-'
+                '${taipeiNow.day.toString().padLeft(2, '0')}';
+            final currentDay = !widget.resetDaily || progressData['taskProgressDayKey'] == today;
+            final rawTaskProgress = currentDay ? progressData['taskProgress'] : null;
             final taskProgress = rawTaskProgress is Map
                 ? Map<String, dynamic>.from(rawTaskProgress)
                 : <String, dynamic>{};
-            final rawClaimed = progressData['claimedTasks'];
+            final rawClaimed = currentDay ? progressData['claimedTasks'] : null;
             final claimedTasks = rawClaimed is Map
                 ? Map<String, dynamic>.from(rawClaimed)
                 : <String, dynamic>{};
@@ -1625,13 +1733,13 @@ class _RichFeatureEntryCard extends StatelessWidget {
                 if (hasImage)
                   SizedBox(
                     height: 82,
-                    child: CachedNetworkImage(
+                    child: _EventNetworkImage(
                       imageUrl: imageUrl.trim(),
                       fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(
+                      placeholder: Container(
                         color: accent.withValues(alpha: 0.035),
                       ),
-                      errorWidget: (_, __, ___) => Container(
+                      errorWidget: Container(
                         color: accent.withValues(alpha: 0.035),
                       ),
                     ),
@@ -1993,15 +2101,15 @@ class _EventShopPageState extends State<EventShopPage> {
                         child: imageUrl.isNotEmpty
                             ? Padding(
                           padding: const EdgeInsets.all(16),
-                          child: CachedNetworkImage(
+                          child: _EventNetworkImage(
                             imageUrl: imageUrl,
                             fit: BoxFit.contain,
-                            placeholder: (_, __) => const Center(
+                            placeholder: const Center(
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
                               ),
                             ),
-                            errorWidget: (_, __, ___) =>
+                            errorWidget:
                                 _ShopFallback(colors: colors),
                           ),
                         )
@@ -2141,6 +2249,7 @@ class _EventShopPageState extends State<EventShopPage> {
         backgroundColor: widget.pageBackgroundColor,
         foregroundColor: widget.textPrimaryColor,
         surfaceTintColor: Colors.transparent,
+        actions: const [GuideButton(topic: GuideTopic.shop, automatic: true)],
         title: Text(
           AppLocalizations.of(context)!.event_shop_title1,
           style: GoogleFonts.notoSerifTc(
@@ -2189,10 +2298,10 @@ class _EventShopPageState extends State<EventShopPage> {
                     child: LayoutBuilder(
                       builder: (context, constraints) => SizedBox(
                         height: (constraints.maxWidth * 9 / 16).clamp(150.0, 280.0),
-                        child: CachedNetworkImage(
+                        child: _EventNetworkImage(
                           imageUrl: widget.shopHeroImageUrl.trim(),
                           fit: BoxFit.cover,
-                          placeholder: (_, __) => Container(
+                          placeholder: Container(
                             color: widget.accentColor.withValues(alpha: 0.04),
                             alignment: Alignment.center,
                             child: CircularProgressIndicator(
@@ -2200,7 +2309,7 @@ class _EventShopPageState extends State<EventShopPage> {
                               strokeWidth: 2,
                             ),
                           ),
-                          errorWidget: (_, __, ___) => Container(
+                          errorWidget: Container(
                             color: widget.accentColor.withValues(alpha: 0.04),
                           ),
                         ),
@@ -2431,11 +2540,11 @@ class _ShopItemCard extends StatelessWidget {
                     behavior: HitTestBehavior.opaque,
                     onTap: onView,
                     child: imageUrl.isNotEmpty
-                        ? CachedNetworkImage(
+                        ? _EventNetworkImage(
                       imageUrl: imageUrl,
                       fit: BoxFit.cover,
                       width: double.infinity,
-                      errorWidget: (_, __, ___) =>
+                      errorWidget:
                           _ShopFallback(colors: colors),
                     )
                         : _ShopFallback(colors: colors),

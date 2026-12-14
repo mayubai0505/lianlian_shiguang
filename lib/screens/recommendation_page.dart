@@ -1,3 +1,5 @@
+import '../widgets/shiguang_guide.dart';
+import '../widgets/web_catalog_image.dart';
 import '../services/event_access.dart';
 import 'dart:math';
 import 'dart:async';
@@ -52,6 +54,13 @@ Widget _buildRecommendationCachedImage(
   final normalizedUrl = imageUrl.trim();
   if (normalizedUrl.isEmpty) return fallback;
 
+  if (kIsWeb && (normalizedUrl.startsWith('https://') || normalizedUrl.startsWith('http://'))) {
+    return WebCatalogImage(
+      key: ValueKey(normalizedUrl), url: normalizedUrl, fit: fit,
+      alignment: alignment, errorWidget: fallback,
+    );
+  }
+
   final provider = _recommendationImageProvider(
     normalizedUrl,
     cacheWidth: cacheWidth,
@@ -87,6 +96,7 @@ class RecommendationPageState extends State<RecommendationPage> {
   bool _isLoading = true;
   bool _isRefreshing = false;
   bool _didScheduleFullRefresh = false;
+  int _loadRevision = 0;
   String? _errorMessage;
 
   List<String> _preferredTags = <String>[];
@@ -135,13 +145,18 @@ class RecommendationPageState extends State<RecommendationPage> {
   }
 
   Future<void> refreshRecommendations() {
-    return _loadRecommendations(refresh: true);
+    return _loadRecommendations(refresh: true, full: kIsWeb);
   }
 
-  Future<void> _loadRecommendations({bool refresh = false, bool full = false}) async {
+  Future<void> _loadRecommendations({bool refresh = false, bool full = false,
+      bool silent = false}) async {
+    final revision = ++_loadRevision;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    bool isCurrent() => mounted && revision == _loadRevision &&
+        FirebaseAuth.instance.currentUser?.uid == uid;
     final l10n = AppLocalizations.of(context)!;
     if (refresh) {
-      if (mounted) {
+      if (mounted && !silent) {
         setState(() => _isRefreshing = true);
       }
     } else {
@@ -268,15 +283,41 @@ class RecommendationPageState extends State<RecommendationPage> {
 
       final exploreItems = explorePool.take(6).toList();
 
-      if (!mounted) return;
+      if (!isCurrent()) return;
+
+      // The deferred full catalog may update metadata/URLs and remove blocked or
+      // unpublished works, but must not replace the cards a web player is reading.
+      final keepOrder = kIsWeb && silent && _recommendations.isNotEmpty;
+      final latest = {for (final item in ranked) item.character.id: item};
+      final used = <String>{};
+      List<_RecommendationItem> keep(List<_RecommendationItem> old) => [
+        for (final item in old)
+          if (latest.containsKey(item.character.id) && used.add(item.character.id))
+            latest[item.character.id]!,
+      ];
+      final keptFeatured = keepOrder ? keep(_featuredItems) : featured;
+      final keptMatched = keepOrder ? keep(_matchedItems) : matchedPool;
+      final keptExplore = keepOrder ? keep(_exploreItems) : exploreItems;
+      if (keepOrder) {
+        void fill(List<_RecommendationItem> target, Iterable<_RecommendationItem> pool, int max) {
+          for (final item in pool) {
+            if (target.length >= max) break;
+            if (used.add(item.character.id)) target.add(item);
+          }
+        }
+        fill(keptFeatured, ranked, 4);
+        fill(keptMatched, ranked.where((item) => item.initialMatchedTags.isNotEmpty ||
+            item.behaviorMatchedScore > 0), 6);
+        fill(keptExplore, ranked, 6);
+      }
 
       setState(() {
         _preferredTags = preferredTags;
         _phase = phase;
         _recommendations = ranked;
-        _featuredItems = featured;
-        _matchedItems = matchedPool;
-        _exploreItems = exploreItems;
+        _featuredItems = keptFeatured;
+        _matchedItems = keptMatched;
+        _exploreItems = keptExplore;
         _isLoading = false;
         _isRefreshing = false;
         _errorMessage = null;
@@ -296,12 +337,13 @@ class RecommendationPageState extends State<RecommendationPage> {
         _didScheduleFullRefresh = true;
 
         Future<void>.delayed(const Duration(seconds: 3), () async {
-          if (!mounted) return;
+          if (!isCurrent()) return;
 
           try {
             await _loadRecommendations(
               refresh: true,
               full: true,
+              silent: kIsWeb,
             );
           } catch (_) {
             // 完整背景更新失敗也不影響已經顯示的首屏推薦。
@@ -316,12 +358,13 @@ class RecommendationPageState extends State<RecommendationPage> {
       );
       debugPrint('$stackTrace');
 
-      if (!mounted) return;
+      if (!isCurrent()) return;
 
       setState(() {
         _isLoading = false;
         _isRefreshing = false;
-        _errorMessage = l10n.recommendation_load_failed;
+        _errorMessage = kIsWeb && _recommendations.isNotEmpty
+            ? null : l10n.recommendation_load_failed;
       });
     }
   }
@@ -568,7 +611,11 @@ class RecommendationPageState extends State<RecommendationPage> {
   }
 
   Future<void> _openCharacter(Character character) async {
-    await _recordBehaviorInteraction(character);
+    if (kIsWeb) {
+      unawaited(_recordBehaviorInteraction(character));
+    } else {
+      await _recordBehaviorInteraction(character);
+    }
 
     if (!mounted) return;
 
@@ -714,6 +761,7 @@ class RecommendationPageState extends State<RecommendationPage> {
       onRefresh: () => _loadRecommendations(refresh: true, full: true),
       child: CustomScrollView(
         key: const PageStorageKey<String>('recommendation_page_scroll'),
+        cacheExtent: kIsWeb ? 850 : null,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(
@@ -741,9 +789,11 @@ class RecommendationPageState extends State<RecommendationPage> {
                           ],
                         ),
                       ),
+                      const GuideButton(topic: GuideTopic.home),
                     ],
                   ),
                   const SizedBox(height: 10),
+                  const GuideAnnouncement(),
                   const _ActiveEventEntry(),
                   if (_preferredTags.isNotEmpty) ...[
                     const SizedBox(height: 14),
@@ -931,13 +981,15 @@ class RecommendationPageState extends State<RecommendationPage> {
           constraints: const BoxConstraints(maxWidth: 1180),
           child: ListView(
             key: const PageStorageKey<String>('recommendation_desktop_scroll'),
+            cacheExtent: 850,
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 48),
             children: [
-              Text(l10n.recommendation_title, style: GoogleFonts.notoSerifTc(
+              Row(children: [Expanded(child: Text(l10n.recommendation_title, style: GoogleFonts.notoSerifTc(
                 fontSize: 28, fontWeight: FontWeight.w700, color: colors.onSurface,
-              )),
+              ))), const GuideButton(topic: GuideTopic.home)]),
               const SizedBox(height: 18),
+              const GuideAnnouncement(),
               const _ActiveEventEntry(),
               if (_preferredTags.isNotEmpty) ...[
                 const SizedBox(height: 14),

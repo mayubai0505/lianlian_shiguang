@@ -1,3 +1,4 @@
+import '../widgets/feedback_attachment_gallery.dart';
 import '../screens/event_page.dart';
 import '../services/event_access.dart';
 import 'admin_limited_memory_preview_page.dart';
@@ -185,6 +186,9 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
   DateTime _eventStartAt = DateTime.now();
   DateTime _eventEndAt = DateTime.now().add(const Duration(days: 14));
 
+  DateTime? _eventEarnEndAt;
+  bool _eventTaskResetDaily = false;
+  bool _eventIncludeWorldTasks = false;
   bool _eventIsActive = true;
   bool _eventAdminOnly = true;
   bool _eventHasTasks = true;
@@ -3900,56 +3904,6 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
     );
   }
 
-  Future<void> _showSupportReportImage(String imageUrl) async {
-    final url = imageUrl.trim();
-    if (url.isEmpty || !mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 850, maxHeight: 700),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 4, 4),
-                child: Row(
-                  children: [
-                    const Expanded(child: Text('玩家回報附圖')),
-                    IconButton(
-                      tooltip: '關閉',
-                      onPressed: () => Navigator.of(dialogContext).pop(),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ],
-                ),
-              ),
-              Flexible(
-                child: InteractiveViewer(
-                  minScale: 0.5,
-                  maxScale: 5,
-                  child: Image.network(
-                    url,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) {
-                      debugPrint('❌ 客服附圖放大讀取失敗：$error');
-                      return Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: SelectableText(
-                          '圖片無法讀取，請檢查 Firebase Storage 權限或圖片網址。\n\n錯誤：$error\n\n圖片網址：$url',
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildSupportCenterTab() {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
@@ -4116,7 +4070,7 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                         final text = _reportDisplayText(data);
                         final created = _dateFromDynamic(data['createdAt']);
                         final caseNo = data['caseNumber']?.toString().trim() ?? '';
-                        final imageUrl = data['imageUrl']?.toString().trim() ?? '';
+                        final imageUrls = feedbackAttachmentUrls(data);
                         final reportedContent = data['reportedContent']?.toString().trim() ?? '';
                         final reportCharacter = data['characterName']?.toString().trim() ?? '';
                         final reportSessionId = data['sessionId']?.toString().trim() ?? '';
@@ -4202,43 +4156,11 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                                   ),
                                 ),
                               ],
-                              if (imageUrl.isNotEmpty) ...[
+                              if (imageUrls.isNotEmpty) ...[
                                 const SizedBox(height: 12),
-                                Text('玩家附圖', style: TextStyle(fontSize: 12, color: primary, fontWeight: FontWeight.w600)),
+                                Text('玩家附圖（${imageUrls.length}）', style: TextStyle(fontSize: 12, color: primary, fontWeight: FontWeight.w600)),
                                 const SizedBox(height: 7),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: Material(
-                                    color: theme.colorScheme.surfaceContainerHighest,
-                                    child: InkWell(
-                                      onTap: () => _showSupportReportImage(imageUrl),
-                                      child: SizedBox(
-                                        width: 220,
-                                        height: 145,
-                                        child: Image.network(
-                                          imageUrl,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (context, error, stackTrace) {
-                                            debugPrint('❌ 客服附圖縮圖讀取失敗：$error');
-                                            return Padding(
-                                              padding: const EdgeInsets.all(12),
-                                              child: Column(
-                                                mainAxisAlignment: MainAxisAlignment.center,
-                                                children: [
-                                                  const Icon(Icons.broken_image_outlined, size: 30),
-                                                  const SizedBox(height: 7),
-                                                  const Text('圖片無法讀取', style: TextStyle(fontSize: 12)),
-                                                  const SizedBox(height: 4),
-                                                  const Text('點此查看錯誤及圖片網址', textAlign: TextAlign.center, style: TextStyle(fontSize: 10)),
-                                                ],
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                                FeedbackAttachmentGallery(urls: imageUrls),
                                 const SizedBox(height: 4),
                                 const Text('點圖片可放大查看', style: TextStyle(fontSize: 11, color: Colors.grey)),
                               ],
@@ -4518,8 +4440,8 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
     return normalized;
   }
 
-  Future<void> _pickEventDateTime({required bool isStart}) async {
-    final initial = isStart ? _eventStartAt : _eventEndAt;
+  Future<void> _pickEventDateTime({required bool isStart, bool earning = false}) async {
+    final initial = earning ? (_eventEarnEndAt ?? _eventEndAt) : (isStart ? _eventStartAt : _eventEndAt);
 
     final selectedDate = await showDatePicker(
       context: context,
@@ -4546,7 +4468,9 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
     );
 
     setState(() {
-      if (isStart) {
+      if (earning) {
+        _eventEarnEndAt = result;
+      } else if (isStart) {
         _eventStartAt = result;
         if (!_eventEndAt.isAfter(result)) {
           _eventEndAt = result.add(const Duration(days: 14));
@@ -6409,6 +6333,9 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
         _eventPageBottomRightUrlController.text = decorationData['pageBottomRightUrl']?.toString() ?? '';
         if (startAt != null) _eventStartAt = startAt;
         if (endAt != null) _eventEndAt = endAt;
+        _eventEarnEndAt = _eventDateFromDynamic(data['earnEndAt']);
+        _eventTaskResetDaily = data['taskResetDaily'] == true;
+        _eventIncludeWorldTasks = data['includeWorldTasks'] == true;
         _eventIsActive = data['isActive'] == true;
         final checkIn = data['dailyCheckIn'] is Map
             ? Map<String, dynamic>.from(data['dailyCheckIn'] as Map)
@@ -6488,6 +6415,9 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
       _eventPageBottomRightUrlController.clear();
       _eventStartAt = DateTime.now();
       _eventEndAt = DateTime.now().add(const Duration(days: 14));
+      _eventEarnEndAt = null;
+      _eventTaskResetDaily = false;
+      _eventIncludeWorldTasks = false;
       _eventIsActive = true;
       _eventHasCheckIn = false;
       _eventCheckInRewardType = 'eventCurrency';
@@ -6687,6 +6617,11 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
       return;
     }
 
+    if (_eventEarnEndAt != null &&
+        (!_eventEarnEndAt!.isAfter(_eventStartAt) || _eventEarnEndAt!.isAfter(_eventEndAt))) {
+      ToastUtils.showCenterToast(context, '任務與簽到截止時間須晚於開始且不晚於兌換截止', isError: true);
+      return;
+    }
     if (currencyName.isEmpty) {
       ToastUtils.showCenterToast(context, '請輸入活動貨幣名稱', isError: true);
       return;
@@ -6708,7 +6643,10 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
               '活動 ID：$eventId\n'
               '開放對象：${_eventAdminOnly ? '僅管理員' : '全體玩家'}\n'
               '開始：${_formatRewardDateTime(_eventStartAt)}\n'
-              '結束：${_formatRewardDateTime(_eventEndAt)}\n'
+              '結束／兌換截止：${_formatRewardDateTime(_eventEndAt)}\n'
+              '任務與簽到截止：${_eventEarnEndAt == null ? '同活動結束' : _formatRewardDateTime(_eventEarnEndAt!)}\n'
+              '每日任務重置：${_eventTaskResetDaily ? '開啟' : '關閉'}\n'
+              '開放世界計入：${_eventIncludeWorldTasks ? '開啟' : '關閉'}\n'
               '任務：${_eventTaskDrafts.length} 個\n'
               '里程碑：${_eventMilestoneDrafts.length} 個\n'
               '商品：${_eventShopDrafts.length} 個\n'
@@ -6800,6 +6738,9 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
           'audience': _eventAdminOnly ? 'admin_only' : 'all',
           'startAt': Timestamp.fromDate(_eventStartAt),
           'endAt': Timestamp.fromDate(_eventEndAt),
+          'earnEndAt': _eventEarnEndAt == null ? null : Timestamp.fromDate(_eventEarnEndAt!),
+          'taskResetDaily': _eventTaskResetDaily,
+          'includeWorldTasks': _eventIncludeWorldTasks,
           'bannerImageUrl': _eventBannerUrlController.text.trim(),
           'heroImageUrl': _eventHeroUrlController.text.trim(),
           'shopHeroImageUrl': _eventShopHeroUrlController.text.trim(),
@@ -8001,10 +7942,38 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.event_busy_outlined),
-                      title: const Text('結束時間'),
+                      title: const Text('活動結束／商店兌換截止'),
                       subtitle: Text(_formatRewardDateTime(_eventEndAt)),
                       trailing: const Icon(Icons.edit_calendar_rounded),
                       onTap: () => _pickEventDateTime(isStart: false),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.event_available_outlined),
+                      title: const Text('任務與簽到截止（選填，不含當下時間）'),
+                      subtitle: Text(_eventEarnEndAt == null ? '與活動結束相同' : _formatRewardDateTime(_eventEarnEndAt!)),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (_eventEarnEndAt != null) IconButton(
+                          tooltip: '恢復與活動結束相同', icon: const Icon(Icons.clear),
+                          onPressed: () => setState(() => _eventEarnEndAt = null),
+                        ),
+                        const Icon(Icons.edit_calendar_rounded),
+                      ]),
+                      onTap: () => _pickEventDateTime(isStart: false, earning: true),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('任務每日重置'),
+                      subtitle: const Text('台灣時間 00:00 重置任務進度與領取資格，不清除活動貨幣或收藏品。新活動建議開啟。'),
+                      value: _eventTaskResetDaily,
+                      onChanged: (value) => setState(() => _eventTaskResetDaily = value),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('開放世界計入活動任務'),
+                      subtitle: const Text('公開世界成功回覆與互動計入；私人試玩、重生與續寫不計。'),
+                      value: _eventIncludeWorldTasks,
+                      onChanged: (value) => setState(() => _eventIncludeWorldTasks = value),
                     ),
                     const SizedBox(height: 8),
                     SwitchListTile(
@@ -13149,7 +13118,7 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
           itemCount: docs.length,
           itemBuilder: (context, index) {
             var data = docs[index].data() as Map<String, dynamic>;
-            final String imageUrl = data['imageUrl']?.toString().trim() ?? '';
+            final imageUrls = feedbackAttachmentUrls(data);
             // ✨ 1. 智慧解析檢舉類型與標題
             String typeText = '一般檢舉';
             String targetName = '';
@@ -13230,33 +13199,9 @@ class _AdminAnnouncementPageState extends State<AdminAnnouncementPage>
                           fontSize: 12,
                         ),
                       ),
-                      if (imageUrl.isNotEmpty) ...[
+                      if (imageUrls.isNotEmpty) ...[
                         const SizedBox(height: 12),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: InkWell(
-                            onTap: () {
-                              showDialog(
-                                context: context,
-                                builder: (_) => Dialog(
-                                  backgroundColor: Colors.transparent,
-                                  child: InteractiveViewer(
-                                    child: Image.network(
-                                      imageUrl,
-                                      fit: BoxFit.contain,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                            child: Image.network(
-                              imageUrl,
-                              width: double.infinity,
-                              height: 180,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                        ),
+                        FeedbackAttachmentGallery(urls: imageUrls),
                       ],
                     ],
                   ),

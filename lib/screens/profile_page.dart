@@ -1,3 +1,4 @@
+import '../widgets/shiguang_guide.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -94,6 +95,10 @@ class _ProfilePageState extends State<ProfilePage>
   StreamSubscription<User?>? _profileAuthSubscription;
   String? _momentsViewer;
   Stream<QuerySnapshot<Map<String, dynamic>>>? _ownWorldsStream;
+  // Keep one stable stream per visible public world; never recreate it on
+  // unrelated profile rebuilds. The StreamBuilder owns the subscription.
+  final Map<String, Stream<DocumentSnapshot<Map<String, dynamic>>>>
+  _ownWorldLikeStreams = {};
   StreamSubscription? _userDocSubscription;
   StreamSubscription<QuerySnapshot>? _profileMomentsSubscription;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>?
@@ -232,6 +237,7 @@ class _ProfilePageState extends State<ProfilePage>
             _clearHeartbeatBadge();
             _monthlyBadgeExpiry = null;
             _monthlyPreview = false;
+            _ownWorldLikeStreams.clear();
             _ownWorldsStream = _db.collection('artifacts').doc(_appId)
                 .collection('worlds').where('createdBy', isEqualTo: user.uid).snapshots();
             _cachedProfileMoments = <Moment>[];
@@ -275,13 +281,14 @@ class _ProfilePageState extends State<ProfilePage>
           _clearHeartbeatBadge();
           _momentsViewer = null;
           _ownWorldsStream = null;
+          _ownWorldLikeStreams.clear();
           _isLoading = false;
           _cachedProfileMoments = <Moment>[];
           _profileMomentsLoaded = false;
           _profileMomentsError = null;
           _isVerifiedCreator = false;
           _monthlyBadgeExpiry = null;
-            _monthlyPreview = false;
+          _monthlyPreview = false;
           _hasActiveMonthlyCard = false;
           _isMonthlyRewardClaimed = false;
         });
@@ -569,7 +576,7 @@ class _ProfilePageState extends State<ProfilePage>
     // 本機快取只用來加速畫面，不能代表其他玩家也能看到框圖。
     // 舊資料若缺少公開 imageUrl，仍須用本人的持有清單驗證並補齊。
     final publishedImageUrl =
-        (equipped['imageUrl'] ?? '').toString().trim();
+    (equipped['imageUrl'] ?? '').toString().trim();
     if (_equippedAvatarFrameKey == key &&
         _equippedAvatarFrameImageUrl.isNotEmpty &&
         publishedImageUrl == _equippedAvatarFrameImageUrl) {
@@ -934,7 +941,7 @@ class _ProfilePageState extends State<ProfilePage>
         FirebaseAuth.instance.currentUser?.uid != uid) return false;
     final rawEnd = data['monthlySubEndDate'];
     final end = rawEnd is Timestamp ? rawEnd.toDate() :
-        DateTime.tryParse(rawEnd?.toString() ?? '');
+    DateTime.tryParse(rawEnd?.toString() ?? '');
     final flags = await previewFuture;
     if (!mounted || _userId != uid || FirebaseAuth.instance.currentUser?.uid != uid) return false;
     // Daily gift dates exclude the final Taipei expiry date. This does not
@@ -1098,122 +1105,122 @@ class _ProfilePageState extends State<ProfilePage>
               );
             }
             return HeartbeatDiaryPage(
-          title: l10n.tab_heartbeat_diary,
+              title: l10n.tab_heartbeat_diary,
 
-          // 這句等 UI 確認後，我們再正式補進多語系 ARB
+              // 這句等 UI 確認後，我們再正式補進多語系 ARB
 
-          // 1. 閒話家常
-          dailyChatTitle: l10n.tab_daily_chit_chat,
-          dailyChatSubtitle: l10n.task_desc_chat_3_times,
-          dailyChatProgress: _dailyChatProgress,
-          dailyChatClaimed: _isDailyChatClaimed,
-          onClaimDailyChat: (onSuccess) async {
-            if (_isDailyChatClaimed || _dailyChatProgress < 3) {
-              return;
-            }
-
-            await _claimTaskReward(
-              l10n.tab_daily_chit_chat,
-              'dailyChatProgress',
-              'dailyChatClaimed',
-                  () {
-                if (mounted) {
-                  setState(() {
-                    _isDailyChatClaimed = true;
-                  });
+              // 1. 閒話家常
+              dailyChatTitle: l10n.tab_daily_chit_chat,
+              dailyChatSubtitle: l10n.task_desc_chat_3_times,
+              dailyChatProgress: _dailyChatProgress,
+              dailyChatClaimed: _isDailyChatClaimed,
+              onClaimDailyChat: (onSuccess) async {
+                if (_isDailyChatClaimed || _dailyChatProgress < 3) {
+                  return;
                 }
 
-                onSuccess();
+                await _claimTaskReward(
+                  l10n.tab_daily_chit_chat,
+                  'dailyChatProgress',
+                  'dailyChatClaimed',
+                      () {
+                    if (mounted) {
+                      setState(() {
+                        _isDailyChatClaimed = true;
+                      });
+                    }
+
+                    onSuccess();
+                  },
+                );
               },
-            );
-          },
 
-          // 2. 劇情推進
-          storyTitle: l10n.tab_story_progression,
-          storySubtitle: l10n.task_desc_story_1_time,
-          storyProgress: _storyChatProgress,
-          storyClaimed: _isStoryChatClaimed,
-          onClaimStory: (onSuccess) async {
-            if (_isStoryChatClaimed || _storyChatProgress < 1) {
-              return;
-            }
-
-            await _claimTaskReward(
-              l10n.tab_story_progression,
-              'storyChatProgress',
-              'storyChatClaimed',
-                  () {
-                if (mounted) {
-                  setState(() {
-                    _isStoryChatClaimed = true;
-                  });
+              // 2. 劇情推進
+              storyTitle: l10n.tab_story_progression,
+              storySubtitle: l10n.task_desc_story_1_time,
+              storyProgress: _storyChatProgress,
+              storyClaimed: _isStoryChatClaimed,
+              onClaimStory: (onSuccess) async {
+                if (_isStoryChatClaimed || _storyChatProgress < 1) {
+                  return;
                 }
 
-                onSuccess();
+                await _claimTaskReward(
+                  l10n.tab_story_progression,
+                  'storyChatProgress',
+                  'storyChatClaimed',
+                      () {
+                    if (mounted) {
+                      setState(() {
+                        _isStoryChatClaimed = true;
+                      });
+                    }
+
+                    onSuccess();
+                  },
+                );
               },
-            );
-          },
 
-          // 3. 社群巡禮
-          socialTitle: l10n.tab_social_tour,
-          socialSubtitle: l10n.task_like_three_moments,
-          socialProgress: _likeProgress,
-          socialClaimed: _isLikeClaimed,
-          onClaimSocial: (onSuccess) async {
-            if (_isLikeClaimed || _likeProgress < 3) {
-              return;
-            }
-
-            await _claimTaskReward(
-              l10n.tab_social_tour,
-              'likeProgress',
-              'likeClaimed',
-                  () {
-                if (mounted) {
-                  setState(() {
-                    _isLikeClaimed = true;
-                  });
+              // 3. 社群巡禮
+              socialTitle: l10n.tab_social_tour,
+              socialSubtitle: l10n.task_like_three_moments,
+              socialProgress: _likeProgress,
+              socialClaimed: _isLikeClaimed,
+              onClaimSocial: (onSuccess) async {
+                if (_isLikeClaimed || _likeProgress < 3) {
+                  return;
                 }
 
-                onSuccess();
+                await _claimTaskReward(
+                  l10n.tab_social_tour,
+                  'likeProgress',
+                  'likeClaimed',
+                      () {
+                    if (mounted) {
+                      setState(() {
+                        _isLikeClaimed = true;
+                      });
+                    }
+
+                    onSuccess();
+                  },
+                );
               },
-            );
-          },
 
-          // 4. 星之契約
-          monthlyTitle: monthlyV2Active(preview: _monthlyPreview) ? '${l10n.shop_monthly_v2_name} · ${l10n.monthly_v2_daily_title}' : l10n.task_monthly_title,
-          monthlySubtitle: _hasActiveMonthlyCard
-              ? (monthlyV2Active(preview: _monthlyPreview) ? l10n.monthly_v2_daily_desc : l10n.task_monthly_subtitle_active)
-              : (monthlyV2Active(preview: _monthlyPreview) ? l10n.monthly_v2_task_locked : l10n.task_monthly_subtitle_inactive),
-          hasActiveMonthlyCard: _hasActiveMonthlyCard,
-          monthlyClaimed: _isMonthlyRewardClaimed,
-          monthlyLockedText: l10n.task_monthly_locked,
-          onClaimMonthly: (onSuccess) async {
-            if (!_hasActiveMonthlyCard ||
-                _isMonthlyRewardClaimed) {
-              return;
-            }
-
-            await _claimTaskReward(
-              l10n.task_monthly_log_name,
-              '',
-              'monthlyCardClaimed',
-                  () {
-                if (mounted) {
-                  setState(() {
-                    _isMonthlyRewardClaimed = true;
-                  });
+              // 4. 星之契約
+              monthlyTitle: monthlyV2Active(preview: _monthlyPreview) ? '${l10n.shop_monthly_v2_name} · ${l10n.monthly_v2_daily_title}' : l10n.task_monthly_title,
+              monthlySubtitle: _hasActiveMonthlyCard
+                  ? (monthlyV2Active(preview: _monthlyPreview) ? l10n.monthly_v2_daily_desc : l10n.task_monthly_subtitle_active)
+                  : (monthlyV2Active(preview: _monthlyPreview) ? l10n.monthly_v2_task_locked : l10n.task_monthly_subtitle_inactive),
+              hasActiveMonthlyCard: _hasActiveMonthlyCard,
+              monthlyClaimed: _isMonthlyRewardClaimed,
+              monthlyLockedText: l10n.task_monthly_locked,
+              onClaimMonthly: (onSuccess) async {
+                if (!_hasActiveMonthlyCard ||
+                    _isMonthlyRewardClaimed) {
+                  return;
                 }
 
-                onSuccess();
-              },
-            );
-          },
+                await _claimTaskReward(
+                  l10n.task_monthly_log_name,
+                  '',
+                  'monthlyCardClaimed',
+                      () {
+                    if (mounted) {
+                      setState(() {
+                        _isMonthlyRewardClaimed = true;
+                      });
+                    }
 
-          claimText: l10n.btn_claim,
-          claimedText: l10n.btn_claimed,
-          incompleteText: l10n.btn_incomplete,
-          closeText: l10n.common_close,
+                    onSuccess();
+                  },
+                );
+              },
+
+              claimText: l10n.btn_claim,
+              claimedText: l10n.btn_claimed,
+              incompleteText: l10n.btn_incomplete,
+              closeText: l10n.common_close,
             );
           },
         ),
@@ -2423,6 +2430,7 @@ class _ProfilePageState extends State<ProfilePage>
                     ),
                   ),
                   actions: [
+                    const GuideButton(topic: GuideTopic.profile),
                     IconButton(
                       tooltip: l10n.event_memory_collection_show_collection_intro_if_needed_message_collection,
                       constraints: const BoxConstraints(minWidth: 50, minHeight: 48),
@@ -3339,7 +3347,7 @@ class _ProfilePageState extends State<ProfilePage>
                   Expanded(
                     child: _buildProfileStatItem(
                       value: _profileMomentsLoaded &&
-                              (_profileMomentsError == null || _cachedProfileMoments.isNotEmpty)
+                          (_profileMomentsError == null || _cachedProfileMoments.isNotEmpty)
                           ? _cachedProfileMoments.length : null,
                       label: l10n.profilePageTabMoments,
                       onTap: () => _profileTabController.animateTo(2),
@@ -3944,6 +3952,11 @@ class _ProfilePageState extends State<ProfilePage>
             final bd = bt is Timestamp ? bt.millisecondsSinceEpoch : 0;
             return bd.compareTo(ad);
           });
+        final publicIds = docs.where((doc) {
+          final data = doc.data();
+          return data['status'] == 'public' || data['isPublic'] == true;
+        }).map((doc) => doc.id).toSet();
+        _ownWorldLikeStreams.removeWhere((id, _) => !publicIds.contains(id));
         return ListView(
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 60),
           children: [
@@ -3978,6 +3991,7 @@ class _ProfilePageState extends State<ProfilePage>
                     children: [
                       for (final doc in docs)
                         SizedBox(
+                          key: ValueKey('own_world:$uid:${doc.id}'),
                           width: itemWidth,
                           child: _buildMyWorldCard(doc, theme),
                         ),
@@ -3997,7 +4011,7 @@ class _ProfilePageState extends State<ProfilePage>
       QueryDocumentSnapshot<Map<String, dynamic>> doc, ThemeData theme) {
     final data = doc.data();
     final name = (data['name'] ?? AppLocalizations.of(context)!.profile_page_world_untitled1).toString();
-    final cover = (data['coverImage'] ?? '').toString();
+    final cover = (data['coverImage'] ?? '').toString().trim();
     final isPublic = data['status'] == 'public' || data['isPublic'] == true;
     final count = data['npcCharacters'] is List
         ? (data['npcCharacters'] as List).length : 0;
@@ -4006,6 +4020,7 @@ class _ProfilePageState extends State<ProfilePage>
     final chatCount = rawChatCount is num && rawChatCount >= 0
         ? rawChatCount.toInt() : 0;
     return Card(
+      key: ValueKey('own_world_card:${doc.id}'),
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
@@ -4017,37 +4032,30 @@ class _ProfilePageState extends State<ProfilePage>
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: SizedBox(width: 72, height: 82,
-                child: cover.startsWith('https://')
-                    ? CachedNetworkImage(
-                  imageUrl: cover,
-                  fit: BoxFit.cover,
-                  memCacheWidth: 360,
-                  placeholder: (_, __) => const ColoredBox(
-                    color: Colors.transparent,
-                    child: Center(child: Icon(Icons.auto_stories_outlined)),
-                  ),
-                  errorWidget: (_, __, ___) =>
-                  const Icon(Icons.auto_stories_outlined),
-                )
-                    : const Icon(Icons.auto_stories_outlined, size: 32)),
+                child: _buildOwnWorldCover(cover, theme)),
           ),
           const SizedBox(width: 12),
           Expanded(child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                Flexible(child: Text(name, maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.notoSerifTc(fontSize: 15,
-                        fontWeight: FontWeight.w600))),
-                const SizedBox(width: 7),
-                const Text('💬', style: TextStyle(fontSize: 12)),
-                const SizedBox(width: 3),
-                Text(_formatPoints(chatCount),
-                    style: TextStyle(fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: theme.colorScheme.onSurfaceVariant)),
-              ]),
+              Text(name, maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.notoSerifTc(fontSize: 15,
+                      fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              // Keep the title independent of counters on narrow screens.
+              Wrap(spacing: 10, runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Text('💬', style: TextStyle(fontSize: 12)),
+                      const SizedBox(width: 3),
+                      Text(_formatPoints(chatCount),
+                          style: TextStyle(fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: theme.colorScheme.onSurfaceVariant)),
+                    ]),
+                    if (isPublic) _buildOwnWorldLikeCount(doc.id, theme),
+                  ]),
               const SizedBox(height: 5),
               Text("${isPublic ? AppLocalizations.of(context)!.profile_page_world_public1 : AppLocalizations.of(context)!.profile_page_world_private1} · ${AppLocalizations.of(context)!.profile_page_world_character_count1(count)}",
                   style: TextStyle(fontSize: 12,
@@ -4074,6 +4082,67 @@ class _ProfilePageState extends State<ProfilePage>
           )),
         ]),
       ),
+    );
+  }
+
+  Widget _buildOwnWorldCover(String cover, ThemeData theme) {
+    Widget fallback() => ColoredBox(
+      color: theme.colorScheme.primary.withValues(alpha: 0.07),
+      child: Center(child: Icon(Icons.auto_stories_outlined,
+          color: theme.colorScheme.onSurfaceVariant, size: 25)),
+    );
+    if (!cover.startsWith('https://')) return fallback();
+    // Match the existing character-card web path. Browser caching is handled
+    // by the browser; do not rely on the mobile disk cache on web.
+    if (kIsWeb) {
+      return Image.network(
+        cover,
+        fit: BoxFit.cover,
+        frameBuilder: (_, child, frame, synchronous) =>
+        synchronous || frame != null ? child : fallback(),
+        errorBuilder: (_, __, ___) => fallback(),
+      );
+    }
+    // Retain cached originals and reuse a small disk/memory decoded variant.
+    // This does not shrink the first network download from Storage.
+    return CachedNetworkImage(
+      imageUrl: cover,
+      fit: BoxFit.cover,
+      memCacheWidth: 360,
+      maxWidthDiskCache: 360,
+      fadeInDuration: Duration.zero,
+      fadeOutDuration: Duration.zero,
+      placeholder: (_, __) => fallback(),
+      errorWidget: (_, __, ___) => fallback(),
+    );
+  }
+
+  Widget _buildOwnWorldLikeCount(String worldId, ThemeData theme) {
+    final stream = _ownWorldLikeStreams.putIfAbsent(worldId, () => _db
+        .collection('artifacts').doc(_appId)
+        .collection('world_engagement').doc(worldId)
+        .snapshots(includeMetadataChanges: true));
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      key: ValueKey('own_world_likes:$_userId:$worldId'),
+      stream: stream,
+      builder: (context, snapshot) {
+        // A confirmed missing counter is zero, not a failed/loading read.
+        final doc = snapshot.data;
+        final raw = doc?.data()?['likesCount'];
+        final int? likes = snapshot.hasError || doc == null ||
+            (!doc.exists && doc.metadata.isFromCache)
+            ? null
+            : raw is num && raw.isFinite && raw >= 0 ? raw.toInt() : 0;
+        return Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.favorite_rounded, size: 13,
+              color: Color(0xFFF29CB5)),
+          const SizedBox(width: 4),
+          Text(likes == null ? '—' : _formatPoints(likes),
+              style: TextStyle(fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onSurfaceVariant)),
+        ]);
+      },
     );
   }
 
@@ -5112,26 +5181,26 @@ class _ProfilePageState extends State<ProfilePage>
                               MaterialPageRoute<void>(builder: (_) => MomentDetailPage(postId: moment.id)),
                             ),
                             child: MomentCard(
-                            moment: moment,
-                            currentUserId: currentUser.uid,
-                            showFeatureTips: false,
+                              moment: moment,
+                              currentUserId: currentUser.uid,
+                              showFeatureTips: false,
 
-                            onLikeTapped: () async {
-                              await _handleProfileMomentLike(moment);
-                            },
+                              onLikeTapped: () async {
+                                await _handleProfileMomentLike(moment);
+                              },
 
-                            onEditTapped: () {
-                              _editProfileMoment(moment);
-                            },
+                              onEditTapped: () {
+                                _editProfileMoment(moment);
+                              },
 
-                            onDeleteTapped: () {
-                              _deleteProfileMoment(moment.id);
-                            },
+                              onDeleteTapped: () {
+                                _deleteProfileMoment(moment.id);
+                              },
 
-                            onAvatarTapped: () {
-                              _openProfileMomentAuthor(moment);
-                            },
-                          ),
+                              onAvatarTapped: () {
+                                _openProfileMomentAuthor(moment);
+                              },
+                            ),
                           ),
                           Padding(
                             padding: const EdgeInsets.symmetric(

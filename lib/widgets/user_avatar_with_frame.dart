@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../services/app_constants.dart';
 import '../utils/image_utils.dart';
 import '../services/social_identity_cache.dart';
+import 'social_avatar.dart';
 
 /// 頁面基礎倍率 × 個別框圖補正；只改繪製尺寸，不改頭像或點擊範圍。
 double avatarFrameDisplayScale({
@@ -73,6 +75,32 @@ class _UserAvatarWithFrameState extends State<UserAvatarWithFrame> {
         (oldWidget.frameScale == null) != (widget.frameScale == null)) {
       _frameFuture = _loadFrameImageUrl();
     }
+  }
+
+  // Avoid a frame-less paint when returning to a recently viewed social card.
+  // Only use metadata already cached under the current viewer; the async
+  // loader below remains authoritative and still handles private ownership.
+  _AvatarFrameData? _peekSocialFrame() {
+    if (!kIsWeb || !widget.socialCache || widget.userId.trim().isEmpty) return null;
+    final db = FirebaseFirestore.instance;
+    final userData = SocialIdentityCache.peek(db.collection('users').doc(widget.userId.trim()));
+    final raw = userData?['equippedAvatarFrame'];
+    if (raw is! Map) return null;
+    final eventId = (raw['eventId'] ?? '').toString().trim();
+    final itemId = (raw['itemId'] ?? '').toString().trim();
+    if (eventId.isEmpty || itemId.isEmpty) return null;
+    final url = (raw['imageUrl'] ?? '').toString().trim();
+    final name = (raw['name'] ?? '').toString().trim();
+    if (url.isNotEmpty && (name.isNotEmpty || widget.frameScale == null)) {
+      return _AvatarFrameData(url, name);
+    }
+    final ref = db.collection('artifacts').doc(AppConfig.appId)
+        .collection('events').doc(eventId).collection('shop_items').doc(itemId);
+    final shop = SocialIdentityCache.peek(ref);
+    if (shop == null || (shop['itemType'] ?? '').toString() != 'avatar_frame') return null;
+    final resolvedUrl = url.isNotEmpty ? url : (shop['imageUrl'] ?? '').toString().trim();
+    final resolvedName = name.isNotEmpty ? name : (shop['name'] ?? '').toString().trim();
+    return resolvedUrl.isEmpty ? null : _AvatarFrameData(resolvedUrl, resolvedName);
   }
 
   Future<_AvatarFrameData> _loadFrameImageUrl() async {
@@ -176,7 +204,15 @@ class _UserAvatarWithFrameState extends State<UserAvatarWithFrame> {
 
   @override
   Widget build(BuildContext context) {
-    final avatar = CircleAvatar(
+    final avatar = widget.socialCache && kIsWeb
+        ? SocialAvatar(
+            radius: widget.avatarRadius,
+            backgroundColor: widget.backgroundColor ??
+                Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+            backgroundImage: widget.avatarImage,
+            child: widget.avatarImage == null ? widget.fallbackChild : null,
+          )
+        : CircleAvatar(
       radius: widget.avatarRadius,
       backgroundColor: widget.backgroundColor ??
           Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
@@ -196,6 +232,7 @@ class _UserAvatarWithFrameState extends State<UserAvatarWithFrame> {
           FutureBuilder<_AvatarFrameData>(
             key: ValueKey(widget.userId),
             future: _frameFuture,
+            initialData: _peekSocialFrame(),
             builder: (context, snapshot) {
               final frameUrl = snapshot.data?.url.trim() ?? '';
               if (frameUrl.isEmpty) {
@@ -211,7 +248,12 @@ class _UserAvatarWithFrameState extends State<UserAvatarWithFrame> {
                             baseScale: widget.frameScale!,
                             frameName: snapshot.data?.name ?? '',
                           ),
-                    child: Image(
+                    child: widget.socialCache && kIsWeb
+                        ? SocialAvatarImage(
+                            image: getAvatarImageProvider(frameUrl),
+                            fit: widget.frameFit,
+                          )
+                        : Image(
                       image: getAvatarImageProvider(frameUrl),
                       fit: widget.frameFit,
                       filterQuality: FilterQuality.high,

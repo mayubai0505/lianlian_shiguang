@@ -22,13 +22,13 @@ function literalCreatorStatus(template, status, context = {}) {
     if (conditional.test(rows.slice(0, mandatoryIndex + 1).join('\n')) ||
         !candidate.length || candidate.some(line =>
           !/^\s*[\p{Extended_Pictographic}\p{Emoji_Presentation}]/u.test(line) ||
-          !/^[^：:\n]{1,48}[：:]/u.test(line.trim()) ||
+          !/^[^：:｜|\n]{1,48}[：:]/u.test(line.trim()) ||
           conditional.test(line))) return null;
     rows = candidate;
     heading = instruction.match(/【([^】]*狀態欄)】/u)?.[0] || '';
     separator = /分隔線\s*---/u.test(instruction);
   }
-  const field = /^(\s*([^：:\n]{1,48}?)[ \t]*[：:][ \t]*)(.*)$/u;
+  const field = /^(\s*([^：:｜|\n]{1,48}?)[ \t]*[：:][ \t]*)(.*)$/u;
   const complex = /隱藏|不顯示|不輸出|省略|秘密|條件|僅在|只有|觸發|如果|若|查詢|指令|範例|示範|規則|備註|說明|群組|群聊|聊天室|每回合|分行|下一行|HIDDEN|QUERY|\b(?:if|when|only|example)\b/iu;
   if (mandatoryIndex < 0 && complex.test(template)) return null;
   const layout = [];

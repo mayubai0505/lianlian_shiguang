@@ -17,6 +17,7 @@ import '../utils/image_utils.dart'; // 為了 getAvatarImageProvider
 import '../services/app_constants.dart';
 import 'package:lianlian_shiguang/l10n/generated/app_localizations.dart';
 import '../widgets/user_avatar_with_frame.dart';
+import '../widgets/social_avatar.dart';
 
 //留言功能
 class CommentBottomSheet extends StatefulWidget {
@@ -1004,7 +1005,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
               : SizedBox.square(
                   dimension: 44,
                   child: Center(
-                    child: CircleAvatar(
+                    child: SocialAvatar(
                       radius: 20,
                       backgroundImage: getAvatarImageProvider(displayAvatar),
                       backgroundColor: Theme.of(context)

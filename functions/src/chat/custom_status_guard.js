@@ -5,7 +5,7 @@ const sectionVisibility = require("./creator_status_visibility");
 // V3：只辨識創作者「自訂結尾狀態欄」，不改寫正文、人物設定與 JSON statusBar。
 // 未成立的條件欄位不屬於必填；無條件的欄位必須全部保留（不再只檢查前兩欄）。
 const DIRECTIVE_HEADING = /^\s*(?:#{1,6}\s*)?(?:每回合|每輪|以下為|狀態欄格式|固定生成|【?狀態欄規則)/u;
-const FIELD = /^\s*([^\r\n：:]{1,48})\s*[：:]\s*(.*)$/u;
+const FIELD = /^\s*([^\r\n：:｜|]{1,48})\s*[：:]\s*(.*)$/u;
 // Explicit conditional display language is optional, not a required field.
 // No JavaScript/eval/branch execution: only the creator's literal text is read.
 const CONDITIONAL = /(?:隱藏|不顯示|不輸出|省略該欄|不要顯示|才(?:會|可|能)?顯示|才輸出|有(?:比賽|賽事|勃起|事件)時|僅在[^\n]{0,100}(?:時|才|顯示|輸出)|只有[^\n]{0,100}(?:時|才|顯示|輸出)|(?:if|when)[^\n]{0,90}(?:show|display|hide|omit))/iu;
@@ -51,8 +51,13 @@ function directiveEmojiSlot(line) {
   if (!match || !CREATOR_SLOT_INSTRUCTION.test(match[2].trim())) return null;
   return {label:match[1], instruction:match[2].trim()};
 }
-function parseTemplate(template, visibilityPolicy) {
-  const named = parseNamedStatus(template);
+// REGULAR_PIPE_BOUNDARY_V2: only opted-in regular chats recognize emoji pipe rows.
+const REGULAR_PIPE_FIELD = /^[ \t]*((?:[-*•][ \t]+)?[\p{L}\p{N}\p{Extended_Pictographic}\p{Emoji_Presentation}][\p{L}\p{N}\p{M}\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0E\uFE0F\u200D \t（）()_\-/／]{0,47}?)\s*[|｜]\s*(.*)$/u;
+function matchStatusField(line, regularPipeRows) {
+  return (regularPipeRows && String(line).match(REGULAR_PIPE_FIELD)) || String(line).match(FIELD);
+}
+function parseTemplate(template, visibilityPolicy, regularPipeRows) {
+  const named = regularPipeRows && String(template).split(/\r?\n/u).some(l=>REGULAR_PIPE_FIELD.test(l)) ? null : parseNamedStatus(template);
   if (named) return named.fields.map(field => ({label:field.label, optional:false}));
   const fields = [];
   let insideNpcDetailSection = false;
@@ -62,7 +67,7 @@ function parseTemplate(template, visibilityPolicy) {
     const line = sourceLine.trim();
     if (!line || DIRECTIVE_HEADING.test(line) || /^[-=—_]{3,}$/.test(line)) continue;
     const directive = directiveEmojiSlot(line);
-    const match = directive ? null : line.match(FIELD);
+    const match = directive ? null : matchStatusField(line, regularPipeRows);
     if (!directive && !match) continue;
     const label = directive ? directive.label : match[1].trim();
     const sample = directive ? directive.instruction : match[2].trim();
@@ -88,18 +93,18 @@ function parseTemplate(template, visibilityPolicy) {
     // An immediately following conditional note belongs to this field only.
     // Never classify a later field heading as the previous field's condition.
     const nextLine = String(templateLines[lineIndex+1] || '').trim();
-    const hasAttachedCondition = nextLine && !visibilityPolicy?.sections?.some(s=>s.directiveIndex===lineIndex+1) && !FIELD.test(nextLine) && CONDITIONAL_FOLLOWUP.test(nextLine);
+    const hasAttachedCondition = nextLine && !visibilityPolicy?.sections?.some(s=>s.directiveIndex===lineIndex+1) && !matchStatusField(nextLine, regularPipeRows) && CONDITIONAL_FOLLOWUP.test(nextLine);
     const optional = CONDITIONAL.test(sample) || Boolean(hasAttachedCondition);
     if (!fields.some(f => canonicalLabel(f.label) === canonicalLabel(label))) fields.push({label, optional});
   }
   return fields;
 }
-function extractLabelBase(line) {
+function extractLabelBase(line, regularPipeRows) {
   // A colon in HH:mm is NOT the creator field separator. Without this,
   // "📅2024/06/07 星期五 09:00" becomes the false label "📅2024/...09".
   const directDate = String(line).trim().match(/^(📅)(?![：:])\s*((?:\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}|\d{4}年\d{1,2}月\d{1,2}日).*?)\s*$/u);
   if (directDate) return {label:directDate[1],value:directDate[2].trim()};
-  const match = String(line).match(FIELD);
+  const match = matchStatusField(line, regularPipeRows);
   if (match) return {label: match[1].trim(), value: match[2].trim()};
   // Models may emit "📅 2026/11/12..." without a colon. The match is
   // anchored: a stray emoji in narrative text is not a status slot unless
@@ -118,9 +123,9 @@ function isPlaceholder(value) {
 const META_LINE = /^(?:[（(]?範例(?:[⬇↓：:]|$)|備註[：:]|示範(?:對話|如下|[：:]|$)|(?:[-•]\s*)?(?:成員固定為|依劇情生成|每次顯示|不必四人|可包含|可發貼圖|男性請使用|女性用|不得重複|禁止全部|嚴禁顯示|若無NPC|若無比賽|限\d+字|\(?\{char\}內心話))/u;
 const INLINE_META = /(?:若無.{0,30}(?:不顯示|隱藏)|若沒有.{0,30}(?:不顯示|隱藏)|無.{0,20}則不顯示|(?:比賽進度即時更新|當前場景在場所有角色心裡話|每人一段禁止|禁止全部疊在一起|嚴禁顯示|\{char\}內心話|限\d+字內|每次顯示\d+|成員固定為|依劇情生成|不得重複一樣的話題))/u;
 const normalizeSample = str => String(str || "").normalize("NFKC").replace(/\s+/gu, "").trim();
-function createCustomStatusGuard(template, visibilityTemplate = template) {
+function createCustomStatusGuard(template, visibilityTemplate = template, {regularPipeRows=false} = {}) {
   const visibilityPolicy = sectionVisibility.compile(visibilityTemplate);
-  const fields = parseTemplate(template,visibilityPolicy).filter(f => !visibilityPolicy.directives.has(sectionVisibility.key(f.label))).map(f => visibilityPolicy.optional.has(sectionVisibility.key(f.label)) ? {...f, optional:true} : f);
+  const fields = parseTemplate(template,visibilityPolicy,regularPipeRows).filter(f => !visibilityPolicy.directives.has(sectionVisibility.key(f.label))).map(f => visibilityPolicy.optional.has(sectionVisibility.key(f.label)) ? {...f, optional:true} : f);
   const labels = new Set(fields.map(f => canonicalLabel(f.label)));
   // Emoji-only creator directives accept both "💭：想法" and
   // "💭姚戰梟：想法". The latter colon separates NPC name from the
@@ -131,9 +136,9 @@ function createCustomStatusGuard(template, visibilityTemplate = template) {
     const emoji = raw.match(EMOJI_HEAD);
     if (emoji && labels.has(canonicalLabel(emoji[1])) &&
         !CREATOR_SLOT_INSTRUCTION.test(emoji[2].trim())) {
-      return {label: emoji[1], value: emoji[2].replace(/^\s*[：:]\s*/u, '').trim()};
+      return {label: emoji[1], value: emoji[2].replace(regularPipeRows ? /^\s*[：:|｜]\s*/u : /^\s*[：:]\s*/u, '').trim()};
     }
-    return extractLabelBase(line);
+    return extractLabelBase(line, regularPipeRows);
   }
   // Template examples are reference material, not dialogue to publish verbatim.
   const sampleLines = new Set();
@@ -483,7 +488,7 @@ function createCustomStatusGuard(template, visibilityTemplate = template) {
     const evidence = String(context.evidence || "");
     // Only explicit narrative changes justify changing a previously established outfit.
     // This does not invent a new outfit and never modifies the player.
-    const changedClothing = /(?:換上|換成|換了|換裝|換衣|改穿|穿上|穿著換成|脫下|脫掉|套上|披上|改成穿)/u.test(evidence);
+    const changedClothing = require('./scene_continuity_v32').hasAppearanceChange(evidence);
     const stableAppearance = /(?:服裝|穿著|穿搭|衣著|衣服|上衣|下身|褲子|裙子|外套|鞋子|造型|髮型|髮色|外貌|配戴|飾品)/u;
     const changingAppearance = /(?:染髮|剪髮|理髮|綁髮|紮髮|摘下|戴上|取下|卸妝|化妝)/u.test(evidence);
     const reused = [];
@@ -501,7 +506,8 @@ function createCustomStatusGuard(template, visibilityTemplate = template) {
       const noEvidenceOfChange = isAppearance && !(changedClothing || changingAppearance);
       if (!absent && !noEvidenceOfChange) continue;
       if (value === priorFields.get(key)) continue;
-      currentLines[i] = `${currentField.label}：${priorFields.get(key)}`;
+      const prefix=currentLines[i].match(/^([ \t]*[^：:｜|\r\n]{1,48}?[ \t]*[：:｜|][ \t]*)/u)?.[1] || `${currentField.label}：`;
+      currentLines[i] = prefix+priorFields.get(key);
       reused.push(currentField.label);
     }
     return {text: clean(currentLines.join("\n")), reused};

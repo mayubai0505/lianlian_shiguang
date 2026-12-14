@@ -1,6 +1,6 @@
 'use strict';
 
-const FIELD = /^(\s*(?:[-*•]\s*)?([^：:\n]{1,48}?)[ \t]*[：:][ \t]*)(.*)$/u;
+const FIELD = /^(\s*(?:[-*•]\s*)?([^：:｜|\n]{1,48}?)[ \t]*[：:][ \t]*)(.*)$/u;
 const HEADING = /^\s*【([^】]+)】\s*$/u;
 const CONDITIONAL = /隱藏|不顯示|不輸出|僅在|才顯示|才輸出|查詢後|查詢時/u;
 
@@ -76,7 +76,7 @@ function formatNamedStatusReply(template, reply) {
   });
   // Some replies replace the entire footer with unrelated emoji fields.
   // Accept only a contiguous, clearly structured tail, never dialogue/prose.
-  const emojiField = /^\s*(?:[-*•]\s*)?[\p{Extended_Pictographic}\p{Emoji_Presentation}][^：:\n]{0,48}[：:]/u;
+  const emojiField = /^\s*(?:[-*•]\s*)?[\p{Extended_Pictographic}\p{Emoji_Presentation}][^：:｜|\n]{0,48}[：:]/u;
   const candidates = lines.map((line,index) => emojiField.test(line) ? index : -1)
     .filter(index => index >= 0 && (start < 0 || index < start));
   for (const candidate of candidates) {

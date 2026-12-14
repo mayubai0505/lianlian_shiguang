@@ -3,6 +3,14 @@ const {validateStoryCoreFact, STORY_MODES} = require('./story_core_facts');
 const subjectGuard = require('./subject_guard');
 const semantic = require('./semantic_rewrite');
 function createMemoryExtractor({callAiWithRetry}) {
+  // LLSG_MEMORY_MODEL_CONFIG_V1: operator-selected primary, never selected by safety refusal.
+  const allowedMemoryModels = ['google/gemini-2.5-flash-lite', 'deepseek/deepseek-v4-flash'];
+  const configuredMemoryModel = String(process.env.LLSG_REGULAR_MEMORY_MODEL || '').trim();
+  if (configuredMemoryModel && !allowedMemoryModels.includes(configuredMemoryModel)) {
+    throw new Error('INVALID_LLSG_REGULAR_MEMORY_MODEL');
+  }
+  const memoryPrimaryModel = configuredMemoryModel || allowedMemoryModels[0];
+  const memoryFallbackModel = memoryPrimaryModel === allowedMemoryModels[0] ? allowedMemoryModels[1] : allowedMemoryModels[0];
 async function extractPlayerMemory({
   userMessage,
   playerName,
@@ -41,7 +49,14 @@ async function extractPlayerMemory({
 
   const contextText = (Array.isArray(recentHistory) ? recentHistory : []).slice(-6)
     .map(msg => `${msg.role === 'assistant' ? '角色' : '玩家'}：${String(msg.content || msg.text || '').slice(0, 1800)}`).join('\n');
-  const evidenceInput = `需要記憶的人名：${canonicalName}\n【人物設定，僅供指涉理解】\n${semantic.contextBlock(personContext)}\n【前文，僅供指涉理解，不可直接當成新記憶證據】\n${contextText}\n【玩家本輪訊息，唯一允許的記憶來源】\n${cleanMessage}`;
+  // LLSG_MEMORY_INPUT_COMPACT_V1: remove only empty JSON properties, not evidence or history.
+  const rawPersonContext = semantic.contextBlock(personContext);
+  let compactPersonContext = rawPersonContext;
+  try {
+    compactPersonContext = JSON.stringify(JSON.parse(rawPersonContext), (key, value) =>
+      value === '' ? undefined : value);
+  } catch (_) { /* Keep original context if legacy truncation left invalid JSON. */ }
+  const evidenceInput = `需要記憶的人名：${canonicalName}\n【人物設定，僅供指涉理解】\n${compactPersonContext}\n【前文，僅供指涉理解，不可直接當成新記憶證據】\n${contextText}\n【玩家本輪訊息，唯一允許的記憶來源】\n${cleanMessage}`;
   const memorySystemPrompt = `
 你是「玩家長期記憶提取器」。
 ${subjectGuard.directive}
@@ -56,7 +71,6 @@ ${semantic.directive}
 - 所有記憶項目只能引用【玩家本輪訊息】的原文；不從角色回覆、角色的內心、角色的行程或角色單方面的台詞建立記憶。
 - 「與我相關」每一條 memory 都必須以需要記憶的人名作為敘述主體；必須逐字以本輪提供的名稱開頭，不得改用角色或其他名稱。
 - 明確的未來安排、上課/駕訓班時間、約定的時間和地點屬於應保存的事件，即使不是永久偏好；如「我早上 7:50 上駕訓班」，保存為 important_event.driving_class，scope=session，含準確時刻。既有儲存器會將 important_event.* 固定為 session，跨聊天室固定課程另需設計獨立鍵與分類；不得憑空補日期、星期、地點。
-- 只保存玩家明確說過、確認過或更正過的內容；角色單方面提議不等於玩家接受。
 
 【已選中記憶的事實完整性｜不改變是否值得記住的標準】
 - 先依現有規則判斷該事實是否值得記住；只有 shouldRemember=true 的項目才套用以下完整性要求，不得因此把普通吃飯、聊天或日常小動作一律升格成永久記憶。
@@ -100,21 +114,14 @@ ${["immersive", "resonance"].includes(chatMode) ? "【沉浸／共鳴模式補�
 
 3. 不確定、假設、玩笑、反問句（明確且具有持續意義的玩家意願可按 V5 規則記錄為意願，而非事實）。
 
-4. AI 自己推測出來的資訊。
-
-5. 玩家沒有明確說出的資訊。
+4. AI 推測或玩家未明確表達的資訊。
 
 【重要規則】
 - 玩家自身事實必須由玩家明確表達，不得從角色回覆臆測玩家的偏好、身體狀態、身分、動作或同意。
 - 不保存角色自行宣稱的承諾、想法、行動或演繹。只有玩家在本輪確認的雙方約定，才可作為玩家相關事件保存。
 - 每項必須附evidence（引用玩家本輪原文的連續片段，一般至少2字；玩家只回「好／嗯／對／是／行」且前文指涉明確時可用該單字）；sourceRole 一律是 user。
-- 禁止輸出 sourceRole=assistant；角色回覆和角色所說的話不屬於玩家記憶。
 - 假設、疑問、演繹內的猜測或未完成的玩家動作不能保存為完成事實。取消、更正必須更新同一主題鍵並寫清新狀態。
-- 不得補充、推測或改寫成更誇張的內容。
-- 記憶中的玩家稱呼，必須使用系統提供的人設名稱，禁止猜測別名、暱稱或沿用前文的其他名稱。
-- memory 必須逐字以本輪提供的名稱開頭，不得輸出範例佔位符或其他主詞。
-- 只有本輪提供的名稱就是「玩家」時才可使用「玩家」作主詞。
-- 一次最多提取4項不同的重要事實，不要為湊數提取。
+- 只有指定名稱為「玩家」才可用該主詞；不猜別名、不沿用其他名稱、不使用佔位符、不誇大。
 - 若沒有值得長期保存的資訊，shouldRemember 必須是 false。
 - 若 shouldRemember=true，必須同時提供 factKey 與 factValue。
 - factKey 是「這條事實屬於哪一個固定欄位」的機器鍵，不可把玩家姓名、角色姓名、日期或具體值塞進 key。
@@ -162,7 +169,6 @@ ${["immersive", "resonance"].includes(chatMode) ? "【沉浸／共鳴模式補�
   - 「我懷孕了」→ worldline.pregnancy_status。
 - 禁止輸出 personal.job、habit.alcohol、relationship.preferred_name、story.relationship_status、story.pregnancy_status 等舊式自由鍵。
 - factValue 是這條事實目前的簡潔值，例如「咖啡師」「不喝」「喜歡」「[暱稱B]」「已婚」「離婚」「懷孕」。
-- 只回傳合法 JSON，不要加入 Markdown 或說明。
 
 ${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直述】
 - 另可提取具名人物親屬關係、具名人物重要歷史時間。必須是玩家本輪明確完整直述或正面更正，不可用「好、嗯、知道了」、疑問、假設、角色發言或推論建立。
@@ -179,7 +185,6 @@ ${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直�
 - 「我現在最喜歡草莓蛋糕」中的「現在」是在更新長期偏好，不是短暫狀態；scope 應為 session。
 - 「最喜歡／最愛／討厭／不喜歡／不吃／不喝／每天／固定／習慣」等明確穩定語意，若沒有角色或世界線限定，優先視為 session。
 - 只有「今天／剛剛／突然／今晚／這次／現在想……」這類純當下需求才應判為 none。
-- 所有聊天提取的事實均限定本聊天室及當前玩家身分，不得跨聊天室共用。
 - 一次最多提取4項不同的重要事實，不要為湊數提取。
 
 輸出要求：
@@ -192,6 +197,11 @@ ${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直�
 無記憶時輸出 {"memories":[]}。
 `;
 
+  console.info('🧠 小戀記憶除錯V1｜記憶輸入統計', {
+    systemChars: memorySystemPrompt.length, evidenceChars: evidenceInput.length,
+    contextChars: compactPersonContext.length, historyChars: contextText.length,
+    userChars: cleanMessage.length,
+  });
   const requestBody = {
     messages: [
       {
@@ -211,11 +221,11 @@ ${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直�
   };
 
   try {
+    console.info('🧠 小戀記憶除錯V1｜本輪記憶模型配置', {primaryModel: memoryPrimaryModel, serviceFailureFallbackModel: memoryFallbackModel});
     const result = await callAiWithRetry({
       purpose: "regular_memory",
-      // 使用便宜、快速的模型即可
-      modelId: "google/gemini-2.5-flash-lite",
-      fallbackModelId: "deepseek/deepseek-v4-flash",
+      modelId: memoryPrimaryModel,
+      fallbackModelId: memoryFallbackModel,
       abortController,
       timeoutMs: 20_000,
       requestBody,
@@ -250,7 +260,7 @@ ${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直�
       );
     } catch (firstParseError) {
       console.warn(
-        "⚠️ Gemini 記憶提取輸出不是合法 JSON，改用 DeepSeek 重試一次：",
+        "⚠️ 記憶提取輸出不是合法 JSON，進行格式修復一次：",
         {
           finishReason: result?.choices?.[0]?.finish_reason || "",
           preview: String(
@@ -262,8 +272,8 @@ ${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直�
 
       const retryResult = await callAiWithRetry({
       purpose: "regular_memory",
-        modelId: "deepseek/deepseek-v4-flash",
-        fallbackModelId: "deepseek/deepseek-v4-flash",
+        modelId: memoryPrimaryModel === allowedMemoryModels[0] ? allowedMemoryModels[1] : memoryPrimaryModel,
+        fallbackModelId: memoryPrimaryModel === allowedMemoryModels[0] ? allowedMemoryModels[1] : memoryFallbackModel,
         abortController,
         timeoutMs: 20_000,
         requestBody: {
@@ -304,8 +314,8 @@ ${STORY_MODES.has(chatMode) ? `【本聊天室核心事實｜僅玩家明確直�
       console.warn('MEMORY_DISPLAY_LANGUAGE_RETRY', {language: playerLanguage || 'source'});
       const retry = await callAiWithRetry({
       purpose: "regular_memory",
-        modelId: 'google/gemini-2.5-flash-lite',
-        fallbackModelId: 'deepseek/deepseek-v4-flash',
+        modelId: memoryPrimaryModel,
+        fallbackModelId: memoryFallbackModel,
         abortController, timeoutMs: 20_000,
         requestBody: {...requestBody, messages: [
           {role:'system',content:memorySystemPrompt + '\n【語言修正】上一輪把 memory 寫成英文。重新從原文提取，memory 必須使用指定的中文；名字及 evidence 保留原文。只回合法 JSON。'},

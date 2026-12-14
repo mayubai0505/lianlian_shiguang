@@ -17,7 +17,7 @@ function isCreatorGuidance(value) {
   // Full author instructions and unfilled choice menus, not harmless words such as 請 in dialogue.
   if (NOTE_START.test(body) && /(?:顯示|描述|字內|角色|劇情|格式|條|產生|輪迴|分隔|加入|內心話)/u.test(body)) return true;
   if (STRONG_GUIDANCE.test(body) || CHOICE_PHRASE.test(body)) return true;
-  if (/[：:]\s*請(?:在|依|用|將|把)[^\n]{0,100}(?:字內|描述|顯示|產生|分隔|根據劇情)/u.test(body)) return true;
+  if (/[：:｜|]\s*請(?:在|依|用|將|把)[^\n]{0,100}(?:字內|描述|顯示|產生|分隔|根據劇情)/u.test(body)) return true;
   if (/(?:隨機事件|角色進入劇情)[^\n]{0,50}(?:適時|加入)/u.test(body)) return true;
   return false;
 }
@@ -29,7 +29,7 @@ function templateBlocks(template) {
 function parseFields(template) {
   // Advisory labels only; never use this list as a whitelist that deletes other free-form sections.
   return templateBlocks(template).map((line, index) => {
-    const explicit = line.match(/^([^：:\n]{1,50})[：:]/u);
+    const explicit = line.match(/^([^：:｜|\n]{1,50})[：:｜|]/u);
     // For unnamed layouts, use a stable ordinal label rather than parsing HH:MM as field HH.
     const heading = explicit && !/^(?:📅)?\s*\d{1,4}[/-]|\bHH\s*$/iu.test(explicit[1])
       ? explicit[1].trim() : `自由區塊${index + 1}`;
