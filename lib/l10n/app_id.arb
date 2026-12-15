@@ -4030,6 +4030,7 @@
   "encounter_no_available_characters": "Belum ada karakter yang dapat ditemui",
   "encounter_category_empty": "Saat ini belum ada karakter dalam kategori ini",
   "encounter_category_all": "Semua",
+  "encounter_category_new_characters": "Karakter baru",
   "encounter_category_xianxia": "Xianxia",
   "encounter_category_childhood_friend": "Teman Masa Kecil",
   "encounter_category_master_disciple": "Guru dan Murid",
@@ -7806,5 +7807,8 @@
   "shiguang_guide_step_28_title": "Dekorasi dan koleksi",
   "shiguang_guide_step_28_body": "Kelola profil, tema dan dekorasi yang dimiliki lewat profil dan pengaturan. Latar chat dan koleksi memiliki akses tersendiri.",
   "shiguang_guide_step_29_title": "Lihat ulang panduan",
-  "shiguang_guide_step_29_body": "Pengaturan → Panduan Shiguang memungkinkan Anda melihat ulang panduan tanpa menghapus progres."
+  "shiguang_guide_step_29_body": "Pengaturan → Panduan Shiguang memungkinkan Anda melihat ulang panduan tanpa menghapus progres.",
+  "shiguang_guide_choose_chat": "Pilih karakter dan buka obrolannya untuk melanjutkan panduan.",
+  "shiguang_guide_choose_world": "Pilih dunia dan masuk ke ceritanya untuk melanjutkan panduan.",
+  "shiguang_guide_choose_event": "Buka acara yang tersedia dari beranda. Jika belum ada, coba lagi saat acara dimulai."
 }

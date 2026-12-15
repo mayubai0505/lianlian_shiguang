@@ -4030,6 +4030,7 @@
   "encounter_no_available_characters": "Hiện chưa có nhân vật nào để gặp gỡ",
   "encounter_category_empty": "Hiện chưa có nhân vật trong danh mục này",
   "encounter_category_all": "Tất cả",
+  "encounter_category_new_characters": "Nhân vật mới",
   "encounter_category_xianxia": "Tiên hiệp",
   "encounter_category_childhood_friend": "Thanh mai trúc mã",
   "encounter_category_master_disciple": "Sư đồ",
@@ -7755,5 +7756,8 @@
   "shiguang_guide_step_28_title": "Trang trí và bộ sưu tập",
   "shiguang_guide_step_28_body": "Quản lý hồ sơ, chủ đề và trang trí đã có trong hồ sơ và cài đặt. Nền chat và bộ sưu tập có lối vào riêng.",
   "shiguang_guide_step_29_title": "Xem lại hướng dẫn",
-  "shiguang_guide_step_29_body": "Cài đặt → Hướng dẫn Shiguang cho phép xem lại hướng dẫn mà không xóa tiến độ."
+  "shiguang_guide_step_29_body": "Cài đặt → Hướng dẫn Shiguang cho phép xem lại hướng dẫn mà không xóa tiến độ.",
+  "shiguang_guide_choose_chat": "Chọn một nhân vật và mở cuộc trò chuyện để tiếp tục hướng dẫn.",
+  "shiguang_guide_choose_world": "Chọn một thế giới và bước vào câu chuyện để tiếp tục hướng dẫn.",
+  "shiguang_guide_choose_event": "Mở sự kiện đang diễn ra từ trang chủ. Nếu chưa có, hãy thử lại khi sự kiện bắt đầu."
 }

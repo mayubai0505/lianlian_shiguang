@@ -7430,6 +7430,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get encounter_category_all => 'सभी';
 
   @override
+  String get encounter_category_new_characters => 'नए पात्र';
+
+  @override
   String get encounter_category_xianxia => 'शियानशिया';
 
   @override
@@ -14977,4 +14980,16 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get shiguang_guide_step_29_body =>
       'सेटिंग → Shiguang मार्गदर्शिका से प्रगति मिटाए बिना कोई भी गाइड फिर देख सकते हैं।';
+
+  @override
+  String get shiguang_guide_choose_chat =>
+      'गाइड जारी रखने के लिए कोई पात्र चुनें और उसकी चैट खोलें।';
+
+  @override
+  String get shiguang_guide_choose_world =>
+      'गाइड जारी रखने के लिए कोई दुनिया चुनें और उसकी कहानी में प्रवेश करें।';
+
+  @override
+  String get shiguang_guide_choose_event =>
+      'होम पेज से उपलब्ध इवेंट खोलें। अगर कोई इवेंट नहीं है, तो उसके शुरू होने पर फिर कोशिश करें।';
 }

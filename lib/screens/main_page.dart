@@ -1,3 +1,7 @@
+import '../widgets/shiguang_guide.dart';
+import 'public_worlds_page.dart';
+import 'character_edit_page.dart';
+import 'world_edit_page.dart';
 // SHARED_WORK_LINKS_V2
 import 'world_chat_page.dart';
 import '../services/shared_work_links.dart';
@@ -41,6 +45,36 @@ class MainPage extends StatefulWidget {
 }
 
 class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
+  late final Future<bool> Function(BuildContext, GuideTopic) _guideNavigation = _openGuide;
+  Future<bool> _openGuide(BuildContext source, GuideTopic topic) async {
+    if (!mounted || !source.mounted) return false;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final route = ModalRoute.of(context);
+    final nav = Navigator.of(context);
+    if (uid == null || route == null || !route.isActive || route.navigator != nav ||
+        Navigator.of(source) != nav) return false;
+    GuideJourney.begin(topic, uid);
+    final serial = GuideJourney.serial;
+    nav.popUntil((candidate) => identical(candidate, route));
+    final index = GuideJourney.tabIndex(topic);
+    if (_selectedIndex != index) _onItemTapped(index);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || GuideJourney.serial != serial || GuideJourney.pending != topic || !route.isCurrent) return;
+      final Widget? page = switch (topic) {
+        GuideTopic.world => const PublicWorldsPage(),
+        GuideTopic.character => const CharacterEditPage(),
+        GuideTopic.worldCreate => const WorldEditPage(),
+        _ => null,
+      };
+      if (page != null) {
+        unawaited(nav.push<void>(MaterialPageRoute(builder: (_) => page)).whenComplete(() {
+          if (GuideJourney.serial == serial && GuideJourney.pending == topic) GuideJourney.clear(serial);
+        }));
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+    return true;
+  }
   bool _openingSharedWork = false;
   bool _sharedWorkRequested = false;
   void _onSharedWorkPending() {
@@ -84,6 +118,7 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    GuideJourney.navigate = _guideNavigation;
 
     SharedWorkLinks.pending.addListener(_onSharedWorkPending);
     _onSharedWorkPending();
@@ -127,6 +162,10 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    if (identical(GuideJourney.navigate, _guideNavigation)) {
+      GuideJourney.navigate = null;
+      GuideJourney.clear(GuideJourney.serial);
+    }
     // 3. 記得移除監聽器，不然會內存洩漏
     SharedWorkLinks.pending.removeListener(_onSharedWorkPending);
     WidgetsBinding.instance.removeObserver(this);
@@ -777,10 +816,22 @@ class _MainPageState extends State<MainPage> with WidgetsBindingObserver {
                       children: List.generate(_pages.length, (index) {
                         // Keep every previously activated tab alive, as before.
                         if (!_isPageActivated[index]) return const SizedBox.shrink();
-                        return index == 1
+                        final page = index == 1
                             ? TickerMode(enabled: index == _selectedIndex,
                                 child: SelectChatPage(key: _encounterKey, isActive: index == _selectedIndex))
                             : _pages[index];
+                        final active = index == _selectedIndex;
+                        // Selectors explain how to reach the actual target; never consume its tutorial.
+                        final Widget guided = switch (index) {
+                          0 => GuideAnchor(topic: GuideTopic.home, automatic: false, enabled: active,
+                            hint: GuideHint.event, hintTopics: const {GuideTopic.event, GuideTopic.shop}, child: page),
+                          2 => GuideAnchor(topic: GuideTopic.chat, automatic: false, allowManual: false, enabled: active,
+                            hint: GuideHint.chat, hintTopics: const {GuideTopic.chat, GuideTopic.chatSettings, GuideTopic.agreement, GuideTopic.affection}, child: page),
+                          3 => GuideAnchor(topic: GuideTopic.moments, automatic: false, enabled: active, child: page),
+                          4 => GuideAnchor(topic: GuideTopic.profile, automatic: false, enabled: active, child: page),
+                          _ => page,
+                        };
+                        return GuideVisibility(active: active, child: guided);
                       }),
                     ),
                   ),

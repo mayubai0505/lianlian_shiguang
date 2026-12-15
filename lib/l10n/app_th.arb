@@ -4030,6 +4030,7 @@
   "encounter_no_available_characters": "ขณะนี้ยังไม่มีตัวละครที่สามารถพบเจอได้",
   "encounter_category_empty": "ขณะนี้ยังไม่มีตัวละครในหมวดหมู่นี้",
   "encounter_category_all": "ทั้งหมด",
+  "encounter_category_new_characters": "ตัวละครใหม่",
   "encounter_category_xianxia": "เซียน侠",
   "encounter_category_childhood_friend": "เพื่อนสมัยเด็ก",
   "encounter_category_master_disciple": "อาจารย์และศิษย์",
@@ -7755,5 +7756,8 @@
   "shiguang_guide_step_28_title": "ของตกแต่งและคอลเลกชัน",
   "shiguang_guide_step_28_body": "จัดการโปรไฟล์ ธีม และของตกแต่งที่ได้รับในโปรไฟล์และการตั้งค่า พื้นหลังแชตและคอลเลกชันมีทางเข้าแยกกัน",
   "shiguang_guide_step_29_title": "ดูคู่มืออีกครั้ง",
-  "shiguang_guide_step_29_body": "การตั้งค่า → คู่มือ Shiguang ให้ดูคู่มือซ้ำได้โดยไม่ลบความคืบหน้า"
+  "shiguang_guide_step_29_body": "การตั้งค่า → คู่มือ Shiguang ให้ดูคู่มือซ้ำได้โดยไม่ลบความคืบหน้า",
+  "shiguang_guide_choose_chat": "เลือกตัวละครและเปิดแชตเพื่อดูคำแนะนำต่อ",
+  "shiguang_guide_choose_world": "เลือกโลกและเข้าสู่เรื่องราวเพื่อดูคำแนะนำต่อ",
+  "shiguang_guide_choose_event": "เปิดกิจกรรมที่กำลังจัดจากหน้าแรก หากยังไม่มีกิจกรรม ให้ลองอีกครั้งเมื่อกิจกรรมเริ่มขึ้น"
 }

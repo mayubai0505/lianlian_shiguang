@@ -7397,6 +7397,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get encounter_category_all => 'All';
 
   @override
+  String get encounter_category_new_characters => 'New Characters';
+
+  @override
   String get encounter_category_xianxia => 'Xianxia';
 
   @override
@@ -14938,4 +14941,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shiguang_guide_step_29_body =>
       'Settings → Shiguang guide lets you revisit any guide without resetting completion records.';
+
+  @override
+  String get shiguang_guide_choose_chat =>
+      'Choose a character and open a chat. Xiao Lian will continue the guide there.';
+
+  @override
+  String get shiguang_guide_choose_world =>
+      'Choose a world and enter its story to continue the guide.';
+
+  @override
+  String get shiguang_guide_choose_event =>
+      'Open an available event from the home page to continue. If none is available, try again when an event starts.';
 }

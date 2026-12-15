@@ -6902,6 +6902,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get encounter_category_all => '全部';
 
   @override
+  String get encounter_category_new_characters => '新角色';
+
+  @override
   String get encounter_category_xianxia => '仙俠';
 
   @override
@@ -13962,6 +13965,15 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get shiguang_guide_step_29_body =>
       '設定 → 小戀導航｜拾光指南，可以隨時重看各項教學，不會清除已完成的紀錄。';
+
+  @override
+  String get shiguang_guide_choose_chat => '先選擇一位角色並進入聊天室，小戀會接著引導你。';
+
+  @override
+  String get shiguang_guide_choose_world => '先選擇一個開放世界並進入故事，小戀會接著引導你。';
+
+  @override
+  String get shiguang_guide_choose_event => '請從首頁進入目前開放的活動；若暫無活動，請等活動開始後再試。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -20859,6 +20871,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get encounter_category_all => '全部';
+
+  @override
+  String get encounter_category_new_characters => '新角色';
 
   @override
   String get encounter_category_xianxia => '仙侠';
@@ -27920,6 +27935,15 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get shiguang_guide_step_29_body =>
       '设定 → 小恋导航｜拾光指南，可以随时重看各项教学，不会清除已完成的纪录。';
+
+  @override
+  String get shiguang_guide_choose_chat => '先选择一位角色并进入聊天室，小恋会接着引导你。';
+
+  @override
+  String get shiguang_guide_choose_world => '先选择一个开放世界并进入故事，小恋会接着引导你。';
+
+  @override
+  String get shiguang_guide_choose_event => '请从首页进入当前开放的活动；如果暂无活动，请等活动开始后再试。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -34818,6 +34842,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get encounter_category_all => '全部';
+
+  @override
+  String get encounter_category_new_characters => '新角色';
 
   @override
   String get encounter_category_xianxia => '仙俠';
@@ -41880,4 +41907,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get shiguang_guide_step_29_body =>
       '設定 → 小戀導航｜拾光指南，可以隨時重看各項教學，不會清除已完成的紀錄。';
+
+  @override
+  String get shiguang_guide_choose_chat => '先選擇一位角色並進入聊天室，小戀會接著引導你。';
+
+  @override
+  String get shiguang_guide_choose_world => '先選擇一個開放世界並進入故事，小戀會接著引導你。';
+
+  @override
+  String get shiguang_guide_choose_event => '請從首頁進入目前開放的活動；若暫無活動，請等活動開始後再試。';
 }

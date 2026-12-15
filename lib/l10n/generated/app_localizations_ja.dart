@@ -7029,6 +7029,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get encounter_category_all => 'すべて';
 
   @override
+  String get encounter_category_new_characters => '新着キャラクター';
+
+  @override
   String get encounter_category_xianxia => '仙侠';
 
   @override
@@ -14278,4 +14281,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get shiguang_guide_step_29_body => '設定 → 拾光ガイドからいつでも見直せます。完了記録は消えません。';
+
+  @override
+  String get shiguang_guide_choose_chat => 'キャラクターを選んでチャットに入ると、小恋が案内を続けます。';
+
+  @override
+  String get shiguang_guide_choose_world => 'ワールドを選んで物語に入ると、ガイドが続きます。';
+
+  @override
+  String get shiguang_guide_choose_event =>
+      'ホームから開催中のイベントを開いてください。開催中のイベントがない場合は、開始後にもう一度お試しください。';
 }

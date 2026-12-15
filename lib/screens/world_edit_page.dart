@@ -818,8 +818,9 @@ class _WorldEditPageState extends State<WorldEditPage>
             icon: const Icon(Icons.arrow_back),
             onPressed: _busy ? null : _exit,
           ),
-          title: Text(AppLocalizations.of(context)!.world_edit_create_world1),
-          actions: [GuideButton(topic: GuideTopic.worldCreate, automatic: !_loading && _worldId == null && _draftId == null)],
+          title: GuideAnchor(topic: GuideTopic.worldCreate,
+            enabled: !_loading && _worldId == null && _draftId == null,
+            child: Text(AppLocalizations.of(context)!.world_edit_create_world1)),
           bottom: (kIsWeb && MediaQuery.sizeOf(context).width >= 900) ? null : TabBar(
             controller: _tabs,
             tabs: [

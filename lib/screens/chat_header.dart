@@ -168,14 +168,14 @@ class ChatHeader extends StatelessWidget implements PreferredSizeWidget {
                       ),
                     ),
                     const SizedBox(width: 3),
-                    Text(
+                    GuideAnchor(topic: GuideTopic.affection, automatic: false, enabled: guideEnabled, roomId: guideRoomId, child: Text(
                       '$friendship/$safeNextThreshold',
                       style: GoogleFonts.notoSerifTc(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w500,
                         color: primary.withValues(alpha: 0.78),
                       ),
-                    ),
+                    )),
 
                     // 稍微拉開好感度與花花的距離，讓好感度整組往左一些。
                     const SizedBox(width: 12),
@@ -224,7 +224,7 @@ class ChatHeader extends StatelessWidget implements PreferredSizeWidget {
 
                     // 回覆模型：花花右側顯示目前模式；
                     // 展開後保留模式圖片，並把通話放在最下方。
-                    GuideAnchor(topic: GuideTopic.chat, enabled: guideEnabled, roomId: guideRoomId, stepAnchors: guideStepAnchors, child: PopupMenuButton<String>(
+                    GuideAnchor(topic: GuideTopic.chat, manualTopics: const {GuideTopic.agreement}, enabled: guideEnabled, roomId: guideRoomId, stepAnchors: guideStepAnchors, child: PopupMenuButton<String>(
                       tooltip: l10n.reply_selection,                      initialValue: currentModeId,
                       onSelected: (value) {
                         if (value == '__call__') {
@@ -375,7 +375,7 @@ class ChatHeader extends StatelessWidget implements PreferredSizeWidget {
                 right: 0,
                 child: Builder(
                   builder: (context) {
-                    final menuButton = IconButton(
+                    final menuButton = GuideAnchor(topic: GuideTopic.chatSettings, automatic: false, enabled: guideEnabled, roomId: guideRoomId, child: IconButton(
                       tooltip: 'Menu',
                       onPressed: onMenuTap,
                       padding: EdgeInsets.zero,
@@ -388,7 +388,7 @@ class ChatHeader extends StatelessWidget implements PreferredSizeWidget {
                         color: onSurface,
                         size: 26,
                       ),
-                    );
+                    ));
 
                     final showcaseKey = menuShowcaseKey;
                     final showcaseDescription = menuShowcaseDescription;

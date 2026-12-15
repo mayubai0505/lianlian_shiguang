@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:card_swiper/card_swiper.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'dart:math';
+import 'package:card_swiper/card_swiper.dart';
 import 'character_model.dart';
 import 'character_profile_page.dart';
 import 'world_discovery_page.dart';
@@ -13,6 +13,7 @@ import 'public_worlds_page.dart';
 import 'search_character_page.dart';
 import 'saved_works_page.dart';
 import '../services/tutorial_seen_sync.dart';
+import '../services/encounter_recent_characters.dart';
 import 'package:showcaseview/showcaseview.dart';
 import 'package:flutter/rendering.dart' show RenderObject, RenderBox, RenderIndexedStack, RenderOffstage;
 import 'package:cloud_functions/cloud_functions.dart';
@@ -284,6 +285,7 @@ class SelectChatPageState extends State<SelectChatPage> {
   final String APP_ID = AppConfig.appId;
   String? _userId;
   List<Character>? _characters;
+  Map<String, DateTime> _publicationDates = {};
   Future<void>? _refreshInFlight;
   DateTime? _lastRefreshAttempt;
   bool _loadFailed = false;
@@ -386,6 +388,7 @@ class SelectChatPageState extends State<SelectChatPage> {
         _accountGeneration++;
         _userId = user?.uid;
         _characters = null;
+        _publicationDates = {};
         _blockedCharacterIds = {};
         _blockedCreatorIds = {};
         _lastFirstCharacterId = null;
@@ -469,6 +472,16 @@ class SelectChatPageState extends State<SelectChatPage> {
       final snapshot = results[0] as QuerySnapshot<Map<String, dynamic>>;
       final blockedCharacters = results[1] as Set<String>;
       final blockedCreators = results[2] as Set<String>;
+      // Read the real stored timestamps, not Character.createdAt's fallback to now.
+      DateTime? timestampDate(Object? value) => value is Timestamp ? value.toDate() : null;
+      final publicationDates = <String, DateTime>{};
+      for (final doc in snapshot.docs) {
+        final data = doc.data();
+        final date = encounterPublicationDate(
+          timestampDate(data['publishedAt']), timestampDate(data['createdAt']),
+        );
+        if (date != null) publicationDates[doc.id] = date;
+      }
       final characters = snapshot.docs.map(Character.fromFirestoreLite)
           .where((c) => !blockedCharacters.contains(c.id) &&
               !blockedCreators.contains(c.createdBy)).toList();
@@ -489,6 +502,8 @@ class SelectChatPageState extends State<SelectChatPage> {
       }
       setState(() {
         _characters = characters;
+        _publicationDates = {for (final c in characters)
+          if (publicationDates.containsKey(c.id)) c.id: publicationDates[c.id]!};
         _blockedCharacterIds = blockedCharacters;
         _blockedCreatorIds = blockedCreators;
         _lastFirstCharacterId = characters.isEmpty ? null : characters.first.id;
@@ -576,6 +591,7 @@ class SelectChatPageState extends State<SelectChatPage> {
               : _DiscoveryHallView(
                   key: ValueKey(_accountGeneration),
                   allCharacters: _characters!,
+                  publicationDates: _publicationDates,
                   blockedCharacterIds: _blockedCharacterIds,
                   blockedCreatorIds: _blockedCreatorIds,
                   revision: _refreshRevision,
@@ -639,6 +655,7 @@ class _DiscoveryHallView extends StatelessWidget {
   final int shuffleRevision;
   final bool isActive;
   final List<Character> allCharacters;
+  final Map<String, DateTime> publicationDates;
   final Future<void> Function() onRefresh;
   // ⭐ 新增
   final Set<String> blockedCharacterIds;
@@ -650,6 +667,7 @@ class _DiscoveryHallView extends StatelessWidget {
     required this.shuffleRevision,
     required this.isActive,
     required this.allCharacters,
+    required this.publicationDates,
     required this.onRefresh,
     // ⭐ 新增
     required this.blockedCharacterIds,
@@ -663,6 +681,7 @@ class _DiscoveryHallView extends StatelessWidget {
       shuffleRevision: shuffleRevision,
       isActive: isActive,
       allCharacters: allCharacters,
+      publicationDates: publicationDates,
       blockedCharacterIds: blockedCharacterIds,
       blockedCreatorIds: blockedCreatorIds,
       onRefresh: onRefresh,
@@ -676,6 +695,7 @@ class _LatestTab extends StatefulWidget {
   final int shuffleRevision;
   final bool isActive;
   final List<Character> allCharacters;
+  final Map<String, DateTime> publicationDates;
   final Future<void> Function() onRefresh;
   // ⭐ 新增
   final Set<String> blockedCharacterIds;
@@ -687,6 +707,7 @@ class _LatestTab extends StatefulWidget {
     required this.shuffleRevision,
     required this.isActive,
     required this.allCharacters,
+    required this.publicationDates,
     required this.onRefresh,
     // ⭐ 新增
     required this.blockedCharacterIds,
@@ -713,6 +734,7 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
   final ScrollController _verticalController = ScrollController(keepScrollOffset: false);
   final ScrollController _categoryController = ScrollController(keepScrollOffset: false);
   bool _bannerNearTop = true;
+  Timer? _recentExpiryTimer;
   bool _routeCovered = false;
   final List<VoidCallback> _imagePins = [];
   final List<VoidCallback> _tabImagePins = [];
@@ -837,7 +859,39 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
     return 600;
   }
 
+  static const String _newCharactersCategory = '__llsg_new_characters_7d__';
   String _selectedCategory = '全部';
+
+  void _scheduleRecentExpiry() {
+    _recentExpiryTimer?.cancel();
+    _recentExpiryTimer = null;
+    if (!mounted || !widget.isActive || _selectedCategory != _newCharactersCategory) return;
+    final now = DateTime.now();
+    // Re-evaluate when the next character expires, and periodically in case the
+    // device clock changes or a suspended application resumes.
+    var delay = const Duration(seconds: 30);
+    for (final date in widget.publicationDates.values) {
+      if (!isEncounterRecentPublication(date, now)) continue;
+      final remaining = date.add(encounterRecentWindow).difference(now);
+      if (remaining < delay) delay = remaining;
+    }
+    _recentExpiryTimer = Timer(delay, () {
+      if (!mounted) return;
+      if (widget.isActive && _selectedCategory == _newCharactersCategory) {
+        setState(() {});
+        _scheduleRecentExpiry();
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted && widget.isActive &&
+        _selectedCategory == _newCharactersCategory) {
+      setState(() {});
+      _scheduleRecentExpiry();
+    }
+  }
   List<_DiscoveryWorld> _worlds = [];
   List<_DiscoveryCategory> _dynamicCategories = [];
   bool _worldsLoading = true;
@@ -899,7 +953,7 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
           if (begin is Timestamp && now.isBefore(begin.toDate())) continue;
           if (end is Timestamp && !now.isBefore(end.toDate())) continue;
           final label = (d['label'] ?? '').toString().trim();
-          if (label.isEmpty || doc.id == '全部' ||
+          if (label.isEmpty || doc.id == '全部' || doc.id == _newCharactersCategory ||
               doc.id == '開放世界' || label == '開放世界') continue;
           cats.add(_DiscoveryCategory(doc.id, label,
             isEvent: d['type'] == 'event',
@@ -950,8 +1004,10 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
     final base = ordinary.isNotEmpty ? ordinary : _discoveryCategories
         .where((x) => x != '全部' && x != '開放世界')
         .map((x) => _DiscoveryCategory(x, x)).toList();
-    return [const _DiscoveryCategory('全部','全部'), ...events,
-      ...base.where((x) => x.id != '開放世界' && x.id != '全部')];
+    return [const _DiscoveryCategory('全部','全部'),
+      const _DiscoveryCategory(_newCharactersCategory, _newCharactersCategory, scope: 'character'),
+      ...events, ...base.where((x) => x.id != '開放世界' && x.id != '全部' &&
+          x.id != _newCharactersCategory)];
   }
 
 
@@ -983,6 +1039,8 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
     switch (category) {
       case '全部':
         return l10n.encounter_category_all;
+      case _newCharactersCategory:
+        return l10n.encounter_category_new_characters;
       case '霸總':
         return l10n.preference_tag_ceo;
       case '年上':
@@ -1132,6 +1190,7 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _recentExpiryTimer?.cancel();
     _releaseImagePins();
     _releaseTabViewport();
     _clearDecodedPins();
@@ -1145,6 +1204,7 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
       covariant _LatestTab oldWidget,
       ) {
     super.didUpdateWidget(oldWidget);
+    _scheduleRecentExpiry();
     if (!oldWidget.isActive && widget.isActive) {
       // Wait until Image widgets have reattached after the tab becomes visible.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1189,6 +1249,9 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
     // UI 顯示才交給 _categoryLabel() 翻譯，避免切換語言後「全部」失效，
     // 導致所有角色都被篩掉。
     if (category == '全部') return true;
+    if (category == _newCharactersCategory) {
+      return isEncounterRecentPublication(widget.publicationDates[character.id], DateTime.now());
+    }
     if (category == '開放世界') return false;
     for (final custom in _dynamicCategories) {
       if (custom.id != category) continue;
@@ -1231,17 +1294,26 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
     // 下方角色改成隨機順序。
     // 切換分類時只從同一份隨機清單裡篩選，
     // 不會因 setState 每次重新洗牌，避免畫面一直跳。
-    return _shuffledGridCharacters
+    final characters = _shuffledGridCharacters
         .where(
           (character) =>
       !widget.blockedCharacterIds.contains(character.id) &&
           _matchesCategory(character, _selectedCategory),
     )
         .toList();
+    if (_selectedCategory == _newCharactersCategory) {
+      // Latest first, deterministic ties. Other categories keep their shuffle.
+      characters.sort((a, b) {
+        final byDate = widget.publicationDates[b.id]!.compareTo(widget.publicationDates[a.id]!);
+        return byDate != 0 ? byDate : a.id.compareTo(b.id);
+      });
+    }
+    return characters;
   }
 
   List<Object> get _filteredEntries {
     final characterItems = _filteredCharacters;
+    if (_selectedCategory == _newCharactersCategory) return characterItems;
     final worlds = _worlds.where((world) {
       if (widget.blockedCreatorIds.contains(world.createdBy)) return false;
       if (_selectedCategory == '全部' || _selectedCategory == '開放世界') return true;
@@ -1332,6 +1404,7 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
                 setState(() {
                   _selectedCategory = category.id;
                 });
+                _scheduleRecentExpiry();
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
@@ -1580,69 +1653,6 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
         fontSize: useDesktopLayout ? 22 : 18,
         fontWeight: FontWeight.bold,
       ),
-    );
-  }
-
-  Widget _buildLatestSectionHeader(
-      BuildContext context,
-      bool useDesktopLayout, {
-        required bool showMore,
-      }) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            l10n.encounterRecentlyArrived,
-            style: TextStyle(
-              fontSize: useDesktopLayout ? 22 : 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        if (showMore)
-          TextButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => _AllLatestCharactersPage(
-                    allCharacters:
-                    _visibleAllCharacters,
-                    onRefresh:
-                    widget.onRefresh,
-                  ),
-                ),
-              );
-            },
-            style: TextButton.styleFrom(
-              foregroundColor: theme.colorScheme.primary,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 6,
-              ),
-              visualDensity: VisualDensity.compact,
-            ),
-            child:  Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n.encounterViewMore,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                SizedBox(width: 2),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18,
-                ),
-              ],
-            ),
-          ),
-      ],
     );
   }
 
@@ -2239,8 +2249,8 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
         character: char, characterId: char.id)));
     if (!mounted || result != true) return;
     setState(() {
-      _shuffledGridCharacters.removeWhere((c) => c.id == char.id);
       _shuffledBannerCharacters.removeWhere((c) => c.id == char.id);
+      _shuffledGridCharacters.removeWhere((c) => c.id == char.id);
     });
     await widget.onRefresh();
   }
@@ -2428,362 +2438,6 @@ class _LatestTabState extends State<_LatestTab> with WidgetsBindingObserver {
   }
 }
 
-// ✨ 全部最新角色頁
-class _AllLatestCharactersPage
-    extends StatefulWidget {
-  final List<Character> allCharacters;
-  final Future<void> Function() onRefresh;
-
-  const _AllLatestCharactersPage({
-    required this.allCharacters,
-    required this.onRefresh,
-  });
-
-  @override
-  State<_AllLatestCharactersPage>
-  createState() =>
-      _AllLatestCharactersPageState();
-}
-
-class _AllLatestCharactersPageState
-    extends State<_AllLatestCharactersPage> {
-  late List<Character> _visibleCharacters;
-  StreamSubscription<QuerySnapshot>?
-  _blockedCharactersSub;
-  @override
-  void initState() {
-    super.initState();
-
-    // 先放原始資料，避免畫面一開始空白
-    // 沿用探索大廳載入時已經洗牌的角色順序。
-    _visibleCharacters = List<Character>.from(
-      widget.allCharacters,
-    );
-
-    _listenBlockedCharacters();
-  }
-
-  void _listenBlockedCharacters() {
-    final currentUser =
-        FirebaseAuth.instance.currentUser;
-
-    if (currentUser == null) {
-      return;
-    }
-
-    _blockedCharactersSub =
-        FirebaseFirestore.instance
-            .collection('users')
-            .doc(currentUser.uid)
-            .collection('blockedCharacters')
-            .snapshots()
-            .listen(
-              (snapshot) {
-            if (!mounted) return;
-
-            final blockedIds =
-            snapshot.docs
-                .map((doc) => doc.id)
-                .toSet();
-
-            // 排除封鎖角色，但不重新依建立時間排序。
-            final visible = widget.allCharacters
-                .where(
-                  (character) =>
-              !blockedIds.contains(
-                character.id,
-              ),
-            )
-                .toList();
-
-            setState(() {
-              _visibleCharacters = visible;
-            });
-          },
-          onError: (e) {
-            debugPrint(
-              '❌ 查看更多讀取封鎖角色失敗：$e',
-            );
-          },
-        );
-  }
-
-  @override
-  void dispose() {
-    _blockedCharactersSub?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      appBar: AppBar(
-        title:
-        Text(l10n.encounterRecentlyArrivedPlain),
-      ),
-      body: _visibleCharacters.isEmpty
-          ? Center(
-        child: Text(
-          l10n.encounterNoCharacters,
-        ),
-      )
-          : LayoutBuilder(
-        builder: (
-            context,
-            constraints,
-            ) {
-          final bool
-          useDesktopLayout =
-              constraints.maxWidth >=
-                  800;
-
-          final int columnCount;
-
-          if (constraints.maxWidth >=
-              1200) {
-            columnCount = 4;
-          } else if (constraints
-              .maxWidth >=
-              800) {
-            columnCount = 3;
-          } else {
-            columnCount = 2;
-          }
-
-          return GridView.builder(
-            padding:
-            EdgeInsets.fromLTRB(
-              useDesktopLayout
-                  ? 32
-                  : 16,
-              20,
-              useDesktopLayout
-                  ? 32
-                  : 16,
-              32,
-            ),
-            gridDelegate:
-            SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount:
-              columnCount,
-              crossAxisSpacing:
-              useDesktopLayout
-                  ? 18
-                  : 12,
-              mainAxisSpacing:
-              useDesktopLayout
-                  ? 18
-                  : 12,
-              childAspectRatio:
-              useDesktopLayout
-                  ? 0.78
-                  : 0.72,
-            ),
-            itemCount:
-            _visibleCharacters
-                .length,
-            itemBuilder: (
-                context,
-                index,
-                ) {
-              final character =
-              _visibleCharacters[
-              index];
-
-              final String imageUrl =
-              character
-                  .galleryPaths
-                  .isNotEmpty
-                  ? character
-                  .galleryPaths
-                  .first
-                  .trim()
-                  : character
-                  .avatarPath
-                  .trim();
-
-              return MouseRegion(
-                cursor:
-                SystemMouseCursors
-                    .click,
-                child:
-                GestureDetector(
-                  onTap: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            CharacterProfilePage(
-                              character: character,
-                              characterId: character.id,
-                            ),
-                      ),
-                    );
-
-                    if (!mounted) return;
-
-                    final currentUser =
-                        FirebaseAuth.instance.currentUser;
-
-                    if (currentUser == null) return;
-
-                    // ⭐ 回到這個頁面後，直接確認角色是否已被封鎖
-                    final blockedDoc =
-                    await FirebaseFirestore.instance
-                        .collection('users')
-                        .doc(currentUser.uid)
-                        .collection('blockedCharacters')
-                        .doc(character.id)
-                        .get();
-
-                    if (!mounted) return;
-
-                    if (blockedDoc.exists) {
-                      // ⭐ 立即從目前畫面移除
-                      setState(() {
-                        _visibleCharacters.removeWhere(
-                              (item) =>
-                          item.id == character.id,
-                        );
-                      });
-
-                      // ⭐ 同時通知外層探索大廳重新整理
-                      await widget.onRefresh();
-                    }
-                  },
-                  child: ClipRRect(
-                    borderRadius:
-                    BorderRadius
-                        .circular(
-                      16,
-                    ),
-                    child: Stack(
-                      fit:
-                      StackFit.expand,
-                      children: [
-                        if (imageUrl
-                            .isNotEmpty)
-                          _buildEncounterCachedImage(
-                            context,
-                            imageUrl: imageUrl,
-                            fit: BoxFit.cover,
-                            alignment: Alignment.topCenter,
-                            cacheWidth:
-                            useDesktopLayout ? 900 : 720,
-                            placeholder: Container(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .surfaceContainerHighest,
-                            ),
-                          )
-                        else
-                          Image.asset(
-                            'assets/images/blank_avatar.webp',
-                            fit: BoxFit
-                                .cover,
-                          ),
-                        Container(
-                          decoration:
-                          BoxDecoration(
-                            gradient:
-                            LinearGradient(
-                              begin:
-                              Alignment
-                                  .topCenter,
-                              end:
-                              Alignment
-                                  .bottomCenter,
-                              colors: [
-                                Colors
-                                    .transparent,
-                                Colors.black
-                                    .withValues(
-                                  alpha:
-                                  0.8,
-                                ),
-                              ],
-                              stops:
-                              const [
-                                0.48,
-                                1,
-                              ],
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          left: 12,
-                          right: 12,
-                          bottom: 12,
-                          child: Column(
-                            crossAxisAlignment:
-                            CrossAxisAlignment
-                                .start,
-                            mainAxisSize:
-                            MainAxisSize
-                                .min,
-                            children: [
-                              Text(
-                                character
-                                    .name,
-                                maxLines:
-                                1,
-                                overflow:
-                                TextOverflow
-                                    .ellipsis,
-                                style:
-                                TextStyle(
-                                  color: Colors
-                                      .white,
-                                  fontWeight:
-                                  FontWeight
-                                      .bold,
-                                  fontSize:
-                                  useDesktopLayout
-                                      ? 17
-                                      : 15,
-                                ),
-                              ),
-                              if (character
-                                  .occupation
-                                  .trim()
-                                  .isNotEmpty) ...[
-                                const SizedBox(
-                                  height:
-                                  3,
-                                ),
-                                Text(
-                                  character
-                                      .occupation,
-                                  maxLines:
-                                  1,
-                                  overflow:
-                                  TextOverflow
-                                      .ellipsis,
-                                  style:
-                                  const TextStyle(
-                                    color: Colors
-                                        .white70,
-                                    fontSize:
-                                    12,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
-}
 // 🏷️ 全部標籤頁
 class _AllTagsPage extends StatelessWidget {
   final List<Character> allCharacters;

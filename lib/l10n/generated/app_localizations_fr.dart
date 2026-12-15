@@ -7555,6 +7555,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get encounter_category_all => 'Tout';
 
   @override
+  String get encounter_category_new_characters => 'Nouveaux personnages';
+
+  @override
   String get encounter_category_xianxia => 'Xianxia';
 
   @override
@@ -15208,4 +15211,16 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get shiguang_guide_step_29_body =>
       'Paramètres → Guide Shiguang permet de revoir les guides sans effacer les étapes terminées.';
+
+  @override
+  String get shiguang_guide_choose_chat =>
+      'Choisissez un personnage et ouvrez sa conversation pour poursuivre le guide.';
+
+  @override
+  String get shiguang_guide_choose_world =>
+      'Choisissez un monde et entrez dans son histoire pour poursuivre le guide.';
+
+  @override
+  String get shiguang_guide_choose_event =>
+      'Ouvrez un événement en cours depuis l’accueil. S’il n’y en a pas, réessayez lorsqu’un événement commence.';
 }

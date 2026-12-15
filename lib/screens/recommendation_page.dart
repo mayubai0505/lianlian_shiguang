@@ -1,4 +1,3 @@
-import '../widgets/shiguang_guide.dart';
 import '../widgets/web_catalog_image.dart';
 import '../services/event_access.dart';
 import 'dart:math';
@@ -789,11 +788,9 @@ class RecommendationPageState extends State<RecommendationPage> {
                           ],
                         ),
                       ),
-                      const GuideButton(topic: GuideTopic.home),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  const GuideAnnouncement(),
                   const _ActiveEventEntry(),
                   if (_preferredTags.isNotEmpty) ...[
                     const SizedBox(height: 14),
@@ -987,9 +984,8 @@ class RecommendationPageState extends State<RecommendationPage> {
             children: [
               Row(children: [Expanded(child: Text(l10n.recommendation_title, style: GoogleFonts.notoSerifTc(
                 fontSize: 28, fontWeight: FontWeight.w700, color: colors.onSurface,
-              ))), const GuideButton(topic: GuideTopic.home)]),
+              )))]),
               const SizedBox(height: 18),
-              const GuideAnnouncement(),
               const _ActiveEventEntry(),
               if (_preferredTags.isNotEmpty) ...[
                 const SizedBox(height: 14),

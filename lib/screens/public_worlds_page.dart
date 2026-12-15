@@ -1,3 +1,4 @@
+import '../widgets/shiguang_guide.dart';
 import '../widgets/web_catalog_image.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -157,7 +158,8 @@ class _PublicWorldsPageState extends State<PublicWorldsPage> with WidgetsBinding
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: Text(l10n.public_worlds_explore_title1),
+        title: GuideAnchor(topic: GuideTopic.world, automatic: false, allowManual: false,
+          hint: GuideHint.world, hintTopics: const {GuideTopic.world}, child: Text(l10n.public_worlds_explore_title1)),
         actions: [IconButton(
           tooltip: l10n.public_worlds_search_tooltip1,
           icon: const Icon(Icons.search_rounded),

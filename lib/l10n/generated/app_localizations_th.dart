@@ -7362,6 +7362,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get encounter_category_all => 'ทั้งหมด';
 
   @override
+  String get encounter_category_new_characters => 'ตัวละครใหม่';
+
+  @override
   String get encounter_category_xianxia => 'เซียน侠';
 
   @override
@@ -14865,4 +14868,16 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get shiguang_guide_step_29_body =>
       'การตั้งค่า → คู่มือ Shiguang ให้ดูคู่มือซ้ำได้โดยไม่ลบความคืบหน้า';
+
+  @override
+  String get shiguang_guide_choose_chat =>
+      'เลือกตัวละครและเปิดแชตเพื่อดูคำแนะนำต่อ';
+
+  @override
+  String get shiguang_guide_choose_world =>
+      'เลือกโลกและเข้าสู่เรื่องราวเพื่อดูคำแนะนำต่อ';
+
+  @override
+  String get shiguang_guide_choose_event =>
+      'เปิดกิจกรรมที่กำลังจัดจากหน้าแรก หากยังไม่มีกิจกรรม ให้ลองอีกครั้งเมื่อกิจกรรมเริ่มขึ้น';
 }

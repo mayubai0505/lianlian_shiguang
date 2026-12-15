@@ -688,7 +688,7 @@ class _WorldDiscoveryPageState extends State<WorldDiscoveryPage>
         final gallery = PageView(children:[
           for(final url in images) ColoredBox(
               color:theme.colorScheme.surfaceContainerHighest,
-              child:_image(url,fit:BoxFit.contain)),
+              child:_image(url,fit: (kIsWeb || landscape) ? BoxFit.contain : BoxFit.cover)),
           if(images.isEmpty) _image(''),
         ]);
         final shortPitch = _s(d,'shortPitch').trim().isNotEmpty

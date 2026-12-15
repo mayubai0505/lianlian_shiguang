@@ -66,14 +66,10 @@ class RoleAgreementNativeCalls {
       debugPrint('Role agreement notification permission check failed: $error');
     }
 
-    try {
-      final canUse = await FlutterCallkitIncoming.canUseFullScreenIntent();
-      if (!canUse) {
-        await FlutterCallkitIncoming.requestFullIntentPermission();
-      }
-    } catch (error) {
-      debugPrint('Role agreement full screen intent permission check failed: $error');
-    }
+    // Full-screen intent is optional special app access on Android 14+.
+    // Never open system settings automatically during push initialization.
+    // Respect the user's choice; Android can present a notification instead.
+    // Users may enable full-screen notifications manually in system settings.
   }
   static String? callIdFor(String agreementId) {
     if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(agreementId)) return null;

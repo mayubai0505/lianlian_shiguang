@@ -4051,6 +4051,7 @@
   "encounter_no_available_characters": "目前还没有可以邂逅的角色",
   "encounter_category_empty": "这个分类目前还没有角色",
   "encounter_category_all": "全部",
+  "encounter_category_new_characters": "新角色",
   "encounter_category_xianxia": "仙侠",
   "encounter_category_childhood_friend": "青梅竹马",
   "encounter_category_master_disciple": "师徒",
@@ -7772,5 +7773,8 @@
   "shiguang_guide_step_28_title": "装饰与收藏",
   "shiguang_guide_step_28_body": "个人主页与设定可管理个人资料、主题及已取得的装饰；聊天室专属背景及收藏品依各自入口操作。",
   "shiguang_guide_step_29_title": "重新查看教学",
-  "shiguang_guide_step_29_body": "设定 → 小恋导航｜拾光指南，可以随时重看各项教学，不会清除已完成的纪录。"
+  "shiguang_guide_step_29_body": "设定 → 小恋导航｜拾光指南，可以随时重看各项教学，不会清除已完成的纪录。",
+  "shiguang_guide_choose_chat": "先选择一位角色并进入聊天室，小恋会接着引导你。",
+  "shiguang_guide_choose_world": "先选择一个开放世界并进入故事，小恋会接着引导你。",
+  "shiguang_guide_choose_event": "请从首页进入当前开放的活动；如果暂无活动，请等活动开始后再试。"
 }

@@ -843,7 +843,8 @@ class _EventHeroCard extends StatelessWidget {
 
       if (!hasShop) return content;
 
-      return Material(
+      return GuideAnchor(topic: GuideTopic.shop, automatic: false, allowManual: false,
+        hint: GuideHint.shop, hintTopics: const {GuideTopic.shop}, child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(999),
@@ -867,7 +868,7 @@ class _EventHeroCard extends StatelessWidget {
           },
           child: content,
         ),
-      );
+      ));
     }
 
     return SizedBox(
@@ -936,11 +937,6 @@ class _EventHeroCard extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            right: 14, top: MediaQuery.of(context).padding.top + 10,
-            child: Material(color: Colors.black.withValues(alpha: .36), shape: const CircleBorder(),
-              child: const GuideButton(topic: GuideTopic.event, automatic: true, color: Colors.white)),
-          ),
           Padding(
             padding: EdgeInsets.fromLTRB(18, MediaQuery.of(context).padding.top + 58, 18, 18),
             child: Column(
@@ -957,7 +953,7 @@ class _EventHeroCard extends StatelessWidget {
                   ],
                 ),
                 const Spacer(),
-                Text(
+                GuideAnchor(topic: GuideTopic.event, child: Text(
                   name,
                   style: GoogleFonts.notoSerifTc(
                     fontSize: 29,
@@ -973,7 +969,7 @@ class _EventHeroCard extends StatelessWidget {
                     ]
                         : null,
                   ),
-                ),
+                )),
                 const SizedBox(height: 7),
                 Text(
                   subtitle,
@@ -2249,15 +2245,14 @@ class _EventShopPageState extends State<EventShopPage> {
         backgroundColor: widget.pageBackgroundColor,
         foregroundColor: widget.textPrimaryColor,
         surfaceTintColor: Colors.transparent,
-        actions: const [GuideButton(topic: GuideTopic.shop, automatic: true)],
-        title: Text(
+        title: GuideAnchor(topic: GuideTopic.shop, child: Text(
           AppLocalizations.of(context)!.event_shop_title1,
           style: GoogleFonts.notoSerifTc(
             fontSize: 18,
             fontWeight: FontWeight.w700,
             color: widget.textPrimaryColor,
           ),
-        ),
+        )),
       ),
       body: progressRef == null
           ? Center(

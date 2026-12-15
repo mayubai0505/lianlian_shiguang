@@ -1,4 +1,3 @@
-import '../widgets/shiguang_guide.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -2430,7 +2429,6 @@ class _ProfilePageState extends State<ProfilePage>
                     ),
                   ),
                   actions: [
-                    const GuideButton(topic: GuideTopic.profile),
                     IconButton(
                       tooltip: l10n.event_memory_collection_show_collection_intro_if_needed_message_collection,
                       constraints: const BoxConstraints(minWidth: 50, minHeight: 48),

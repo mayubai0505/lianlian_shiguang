@@ -4030,6 +4030,7 @@
   "encounter_no_available_characters": "Aún no hay personajes disponibles para conocer",
   "encounter_category_empty": "Actualmente no hay personajes en esta categoría",
   "encounter_category_all": "Todo",
+  "encounter_category_new_characters": "Personajes nuevos",
   "encounter_category_xianxia": "Xianxia",
   "encounter_category_childhood_friend": "Amigos de la infancia",
   "encounter_category_master_disciple": "Maestro y discípulo",
@@ -7806,5 +7807,8 @@
   "shiguang_guide_step_28_title": "Decoración y colecciones",
   "shiguang_guide_step_28_body": "Gestiona perfil, temas y decoración adquirida en perfil y ajustes. Los fondos de chat y colecciones tienen sus propios accesos.",
   "shiguang_guide_step_29_title": "Volver a ver las guías",
-  "shiguang_guide_step_29_body": "Ajustes → Guía Shiguang te permite repetir cualquier guía sin borrar el progreso."
+  "shiguang_guide_step_29_body": "Ajustes → Guía Shiguang te permite repetir cualquier guía sin borrar el progreso.",
+  "shiguang_guide_choose_chat": "Elige un personaje y abre su chat para continuar la guía.",
+  "shiguang_guide_choose_world": "Elige un mundo y entra en su historia para continuar la guía.",
+  "shiguang_guide_choose_event": "Abre un evento disponible desde el inicio. Si no hay ninguno, vuelve a intentarlo cuando comience un evento."
 }

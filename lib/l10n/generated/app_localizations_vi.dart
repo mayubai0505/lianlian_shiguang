@@ -7446,6 +7446,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get encounter_category_all => 'Tất cả';
 
   @override
+  String get encounter_category_new_characters => 'Nhân vật mới';
+
+  @override
   String get encounter_category_xianxia => 'Tiên hiệp';
 
   @override
@@ -15007,4 +15010,16 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get shiguang_guide_step_29_body =>
       'Cài đặt → Hướng dẫn Shiguang cho phép xem lại hướng dẫn mà không xóa tiến độ.';
+
+  @override
+  String get shiguang_guide_choose_chat =>
+      'Chọn một nhân vật và mở cuộc trò chuyện để tiếp tục hướng dẫn.';
+
+  @override
+  String get shiguang_guide_choose_world =>
+      'Chọn một thế giới và bước vào câu chuyện để tiếp tục hướng dẫn.';
+
+  @override
+  String get shiguang_guide_choose_event =>
+      'Mở sự kiện đang diễn ra từ trang chủ. Nếu chưa có, hãy thử lại khi sự kiện bắt đầu.';
 }

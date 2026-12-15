@@ -487,7 +487,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ScrollViewKeyboardDismissBehavior.onDrag,
                 children: <Widget>[
                   ListTile(
-                    leading: Icon(Icons.help_outline_rounded, color: primaryColor),
+                    leading: const GuideMascotAvatar(size: 36),
                     title: Text(guideTitle(context)),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(

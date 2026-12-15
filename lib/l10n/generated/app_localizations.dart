@@ -12832,6 +12832,12 @@ abstract class AppLocalizations {
   /// **'全部'**
   String get encounter_category_all;
 
+  /// No description provided for @encounter_category_new_characters.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'新角色'**
+  String get encounter_category_new_characters;
+
   /// No description provided for @encounter_category_xianxia.
   ///
   /// In zh_Hant, this message translates to:
@@ -25559,6 +25565,24 @@ abstract class AppLocalizations {
   /// In zh_Hant, this message translates to:
   /// **'設定 → 小戀導航｜拾光指南，可以隨時重看各項教學，不會清除已完成的紀錄。'**
   String get shiguang_guide_step_29_body;
+
+  /// No description provided for @shiguang_guide_choose_chat.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'先選擇一位角色並進入聊天室，小戀會接著引導你。'**
+  String get shiguang_guide_choose_chat;
+
+  /// No description provided for @shiguang_guide_choose_world.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'先選擇一個開放世界並進入故事，小戀會接著引導你。'**
+  String get shiguang_guide_choose_world;
+
+  /// No description provided for @shiguang_guide_choose_event.
+  ///
+  /// In zh_Hant, this message translates to:
+  /// **'請從首頁進入目前開放的活動；若暫無活動，請等活動開始後再試。'**
+  String get shiguang_guide_choose_event;
 }
 
 class _AppLocalizationsDelegate

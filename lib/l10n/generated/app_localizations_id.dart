@@ -7447,6 +7447,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get encounter_category_all => 'Semua';
 
   @override
+  String get encounter_category_new_characters => 'Karakter baru';
+
+  @override
   String get encounter_category_xianxia => 'Xianxia';
 
   @override
@@ -14997,4 +15000,16 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get shiguang_guide_step_29_body =>
       'Pengaturan → Panduan Shiguang memungkinkan Anda melihat ulang panduan tanpa menghapus progres.';
+
+  @override
+  String get shiguang_guide_choose_chat =>
+      'Pilih karakter dan buka obrolannya untuk melanjutkan panduan.';
+
+  @override
+  String get shiguang_guide_choose_world =>
+      'Pilih dunia dan masuk ke ceritanya untuk melanjutkan panduan.';
+
+  @override
+  String get shiguang_guide_choose_event =>
+      'Buka acara yang tersedia dari beranda. Jika belum ada, coba lagi saat acara dimulai.';
 }

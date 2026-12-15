@@ -1,4 +1,3 @@
-import '../widgets/shiguang_guide.dart';
 import '../services/tutorial_seen_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -281,7 +280,6 @@ class MomentsPageState extends State<MomentsPage> {
                       ],
                     ),
                     actions: [
-                      const GuideButton(topic: GuideTopic.moments),
                       IconButton(
                         icon: Icon(
                           Icons.search_rounded,

@@ -1,0 +1,11 @@
+{
+  "functions/open_world/clock_transition_guard.js": null,
+  "functions/src/text/conservative_traditional.js": null,
+  "functions/src/text/normalization.js": "c30524e1986700f6cb05a08a5ff234b43c965c21c15ab38635a703508fa1e52e",
+  "functions/src/account/text/normalization.js": "cf59c9db9dbc7d7309dd0c22e43af011bbcf2773fad30deac826ebdbd9d99839",
+  "functions/open_world/universal_scene_time.js": "e69a6076535fc7906149311b3750fb81687981f7b277d50f560ffd97e26984bf",
+  "functions/open_world/index.js": "8d29b200863366ee29a3321985e6b25dc1f0cb607f849b1ba1a24274280aba4c",
+  "functions/src/core.js": "e6cb3876cfd9de2013df1cec14e08ffe9aab61e41e4c54741091244e924ed75d",
+  "functions/src/chat/regular_clock_intent_v5.js": "63a95a1dd647219a32a9a505bc0eeaf79dbdb3087f8c73a939fc8035b4af6656",
+  "functions/open_world/story_clock.js": "b0cd3cadef092c6dd222674888e3cf6adc00489cd541935cd3ba2ce6f1215b2f"
+}

@@ -7051,6 +7051,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get encounter_category_all => '전체';
 
   @override
+  String get encounter_category_new_characters => '신규 캐릭터';
+
+  @override
   String get encounter_category_xianxia => '선협';
 
   @override
@@ -14328,4 +14331,14 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get shiguang_guide_step_29_body =>
       '설정 → 습광 가이드에서 언제든 다시 볼 수 있어요. 완료 기록은 삭제되지 않아요.';
+
+  @override
+  String get shiguang_guide_choose_chat => '캐릭터를 선택하고 채팅방에 들어가면 가이드가 이어집니다.';
+
+  @override
+  String get shiguang_guide_choose_world => '월드를 선택하고 이야기에 들어가면 가이드가 이어집니다.';
+
+  @override
+  String get shiguang_guide_choose_event =>
+      '홈에서 진행 중인 이벤트를 열어 주세요. 진행 중인 이벤트가 없다면 시작 후 다시 시도해 주세요.';
 }

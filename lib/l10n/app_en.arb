@@ -4008,6 +4008,7 @@
   "encounter_no_available_characters": "There are no characters available to encounter yet",
   "encounter_category_empty": "There are currently no characters in this category",
   "encounter_category_all": "All",
+  "encounter_category_new_characters": "New Characters",
   "encounter_category_xianxia": "Xianxia",
   "encounter_category_childhood_friend": "Childhood Friends",
   "encounter_category_master_disciple": "Master & Disciple",
@@ -7792,5 +7793,8 @@
   "shiguang_guide_step_28_title": "Decorations and collection",
   "shiguang_guide_step_28_body": "Manage your profile, themes and owned decorations in your profile and settings. Chat backgrounds and collections have their own entry points.",
   "shiguang_guide_step_29_title": "Replay guides",
-  "shiguang_guide_step_29_body": "Settings → Shiguang guide lets you revisit any guide without resetting completion records."
+  "shiguang_guide_step_29_body": "Settings → Shiguang guide lets you revisit any guide without resetting completion records.",
+  "shiguang_guide_choose_chat": "Choose a character and open a chat. Xiao Lian will continue the guide there.",
+  "shiguang_guide_choose_world": "Choose a world and enter its story to continue the guide.",
+  "shiguang_guide_choose_event": "Open an available event from the home page to continue. If none is available, try again when an event starts."
 }

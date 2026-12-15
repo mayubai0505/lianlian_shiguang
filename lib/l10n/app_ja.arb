@@ -4030,6 +4030,7 @@
   "encounter_no_available_characters": "現在、出会えるキャラクターはいません",
   "encounter_category_empty": "現在、このカテゴリーにキャラクターはいません",
   "encounter_category_all": "すべて",
+  "encounter_category_new_characters": "新着キャラクター",
   "encounter_category_xianxia": "仙侠",
   "encounter_category_childhood_friend": "幼なじみ",
   "encounter_category_master_disciple": "師弟",
@@ -7806,5 +7807,8 @@
   "shiguang_guide_step_28_title": "装飾とコレクション",
   "shiguang_guide_step_28_body": "プロフィールや設定で個人情報、テーマ、入手済み装飾を管理できます。チャット背景などは各機能から設定します。",
   "shiguang_guide_step_29_title": "ガイドを見直す",
-  "shiguang_guide_step_29_body": "設定 → 拾光ガイドからいつでも見直せます。完了記録は消えません。"
+  "shiguang_guide_step_29_body": "設定 → 拾光ガイドからいつでも見直せます。完了記録は消えません。",
+  "shiguang_guide_choose_chat": "キャラクターを選んでチャットに入ると、小恋が案内を続けます。",
+  "shiguang_guide_choose_world": "ワールドを選んで物語に入ると、ガイドが続きます。",
+  "shiguang_guide_choose_event": "ホームから開催中のイベントを開いてください。開催中のイベントがない場合は、開始後にもう一度お試しください。"
 }

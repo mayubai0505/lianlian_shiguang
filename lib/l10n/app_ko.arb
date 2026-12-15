@@ -4030,6 +4030,7 @@
   "encounter_no_available_characters": "아직 만날 수 있는 캐릭터가 없습니다",
   "encounter_category_empty": "현재 이 카테고리에 캐릭터가 없습니다",
   "encounter_category_all": "전체",
+  "encounter_category_new_characters": "신규 캐릭터",
   "encounter_category_xianxia": "선협",
   "encounter_category_childhood_friend": "소꿉친구",
   "encounter_category_master_disciple": "사제",
@@ -7806,5 +7807,8 @@
   "shiguang_guide_step_28_title": "장식과 컬렉션",
   "shiguang_guide_step_28_body": "프로필과 설정에서 개인정보, 테마, 보유 장식을 관리하세요. 채팅 배경과 컬렉션은 각 메뉴에서 설정할 수 있어요.",
   "shiguang_guide_step_29_title": "가이드 다시 보기",
-  "shiguang_guide_step_29_body": "설정 → 습광 가이드에서 언제든 다시 볼 수 있어요. 완료 기록은 삭제되지 않아요."
+  "shiguang_guide_step_29_body": "설정 → 습광 가이드에서 언제든 다시 볼 수 있어요. 완료 기록은 삭제되지 않아요.",
+  "shiguang_guide_choose_chat": "캐릭터를 선택하고 채팅방에 들어가면 가이드가 이어집니다.",
+  "shiguang_guide_choose_world": "월드를 선택하고 이야기에 들어가면 가이드가 이어집니다.",
+  "shiguang_guide_choose_event": "홈에서 진행 중인 이벤트를 열어 주세요. 진행 중인 이벤트가 없다면 시작 후 다시 시도해 주세요."
 }

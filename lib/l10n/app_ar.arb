@@ -4085,6 +4085,7 @@
   "encounter_no_available_characters": "لا توجد حاليًا شخصيات متاحة للقائها",
   "encounter_category_empty": "لا توجد حاليًا شخصيات ضمن هذه الفئة",
   "encounter_category_all": "الكل",
+  "encounter_category_new_characters": "شخصيات جديدة",
   "encounter_category_xianxia": "فانتازيا الخلود",
   "encounter_category_childhood_friend": "صديق الطفولة",
   "encounter_category_master_disciple": "المعلم والتلميذ",
@@ -7866,5 +7867,8 @@
   "shiguang_guide_step_28_title": "الزينة والمجموعات",
   "shiguang_guide_step_28_body": "أدر ملفك والسمات والزينة المكتسبة من الملف والإعدادات. لخلفيات الدردشة والمجموعات مداخل خاصة بها.",
   "shiguang_guide_step_29_title": "مراجعة الأدلة",
-  "shiguang_guide_step_29_body": "من الإعدادات ← دليل Shiguang يمكنك مراجعة أي دليل دون حذف تقدمك."
+  "shiguang_guide_step_29_body": "من الإعدادات ← دليل Shiguang يمكنك مراجعة أي دليل دون حذف تقدمك.",
+  "shiguang_guide_choose_chat": "اختر شخصية وافتح محادثتها لمتابعة الدليل.",
+  "shiguang_guide_choose_world": "اختر عالماً وادخل قصته لمتابعة الدليل.",
+  "shiguang_guide_choose_event": "افتح فعالية متاحة من الصفحة الرئيسية. إذا لم تتوفر أي فعالية، فحاول مجدداً عند بدء فعالية جديدة."
 }

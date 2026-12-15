@@ -7324,6 +7324,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get encounter_category_all => 'الكل';
 
   @override
+  String get encounter_category_new_characters => 'شخصيات جديدة';
+
+  @override
   String get encounter_category_xianxia => 'فانتازيا الخلود';
 
   @override
@@ -14824,4 +14827,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get shiguang_guide_step_29_body =>
       'من الإعدادات ← دليل Shiguang يمكنك مراجعة أي دليل دون حذف تقدمك.';
+
+  @override
+  String get shiguang_guide_choose_chat =>
+      'اختر شخصية وافتح محادثتها لمتابعة الدليل.';
+
+  @override
+  String get shiguang_guide_choose_world =>
+      'اختر عالماً وادخل قصته لمتابعة الدليل.';
+
+  @override
+  String get shiguang_guide_choose_event =>
+      'افتح فعالية متاحة من الصفحة الرئيسية. إذا لم تتوفر أي فعالية، فحاول مجدداً عند بدء فعالية جديدة.';
 }

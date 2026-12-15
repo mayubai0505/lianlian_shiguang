@@ -1,4 +1,3 @@
-import '../widgets/shiguang_guide.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_fonts/google_fonts.dart';
@@ -197,8 +196,6 @@ class _ChatSideMenuState extends State<ChatSideMenu> {
           ListView(
             padding: const EdgeInsets.fromLTRB(22, 26, 18, 30),
             children: [
-              const GuideButton(topic: GuideTopic.chat, listTile: true),
-              const GuideButton(topic: GuideTopic.chatSettings, listTile: true),
               _SectionTitle(label: l10n.chat_side_menu_section_chat),
 
               // 新版所有一般聊天室共用同一組回覆模型。

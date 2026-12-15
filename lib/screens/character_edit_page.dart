@@ -1999,11 +1999,20 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
           for (final key in const ['createdAt', 'playCount', 'likesCount', 'isNew', 'publishedAt']) {
             if (preserved.containsKey(key)) data[key] = preserved[key];
           }
+          // Keep the first publication date through visibility moves. Legacy
+          // public roles use their stored creation date rather than becoming new again.
+          if (sourceWasPublic == true && data['publishedAt'] == null && preserved['createdAt'] != null) {
+            data['publishedAt'] = preserved['createdAt'];
+          }
+          if (_isPublic && data['publishedAt'] == null) {
+            data['publishedAt'] = FieldValue.serverTimestamp();
+          }
           tx.set(charDocRef, data);
           tx.delete(sourceRef!);
         } else {
           data['playCount'] = 0;
           data['isNew'] = true;
+          if (_isPublic) data['publishedAt'] = FieldValue.serverTimestamp();
           tx.set(charDocRef, data);
         }
         for (final write in writes) { write(tx); }
@@ -3627,7 +3636,8 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               centerTitle: true,
-              title: Text(
+              title: GuideAnchor(topic: GuideTopic.character,
+                enabled: !isEditing && widget.draftDoc == null, child: Text(
                 _updatesExistingCharacter
                     ? l10n.edit_character_title(widget.character?.name ?? _nameController.text)
                     : l10n.createCharacterTitle,
@@ -3636,14 +3646,13 @@ class _CharacterEditPageState extends State<CharacterEditPage> {
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
-              ),
+              )),
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back_ios_new_rounded),
                 color: theme.colorScheme.onSurface,
                 onPressed: _handleExitPressed,
               ),
               actions: [
-                GuideButton(topic: GuideTopic.character, automatic: !isEditing && widget.draftDoc == null),
                 TextButton.icon(
                   onPressed: _openTestChat,
                   icon: Icon(

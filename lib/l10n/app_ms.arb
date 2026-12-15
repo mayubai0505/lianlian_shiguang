@@ -4030,6 +4030,7 @@
   "encounter_no_available_characters": "Belum ada watak yang boleh ditemui",
   "encounter_category_empty": "Belum ada watak dalam kategori ini",
   "encounter_category_all": "Semua",
+  "encounter_category_new_characters": "Watak baharu",
   "encounter_category_xianxia": "Xianxia",
   "encounter_category_childhood_friend": "Rakan Sejak Kecil",
   "encounter_category_master_disciple": "Guru dan Murid",
@@ -7755,5 +7756,8 @@
   "shiguang_guide_step_28_title": "Hiasan dan koleksi",
   "shiguang_guide_step_28_body": "Urus profil, tema dan hiasan yang diperoleh melalui profil dan tetapan. Latar sembang dan koleksi mempunyai laluan tersendiri.",
   "shiguang_guide_step_29_title": "Lihat semula panduan",
-  "shiguang_guide_step_29_body": "Tetapan → Panduan Shiguang membolehkan anda melihat semula panduan tanpa memadam kemajuan."
+  "shiguang_guide_step_29_body": "Tetapan → Panduan Shiguang membolehkan anda melihat semula panduan tanpa memadam kemajuan.",
+  "shiguang_guide_choose_chat": "Pilih watak dan buka sembangnya untuk meneruskan panduan.",
+  "shiguang_guide_choose_world": "Pilih dunia dan masuk ke ceritanya untuk meneruskan panduan.",
+  "shiguang_guide_choose_event": "Buka acara yang tersedia dari halaman utama. Jika tiada, cuba lagi apabila acara bermula."
 }
